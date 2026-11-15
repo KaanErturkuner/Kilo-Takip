@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilo Girişi C — Eğilim</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:20px;line-height:1.25;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px;min-width:0}
+.frame .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:1px solid var(--accentDeep);border-radius:12px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px;margin-top:10px;cursor:pointer}
+.frame .btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.frame .btn svg{flex:none}
+.frame .field{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;margin-top:8px}
+.frame .field .val{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.frame .field .unit{font-size:14px;color:var(--dim)}
+.frame .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.frame .seg span{font-size:12px;text-align:center;border:1px solid var(--dim);border-radius:10px;padding:7px 4px;color:var(--dim)}
+.frame .seg span.on{background:var(--soft);border-color:var(--accent);color:var(--text);font-weight:700}
+.frame .bar{display:flex;justify-content:flex-end;margin-top:8px}
+.frame .bar span{font-size:13px;font-weight:700;color:var(--accent);padding:6px 4px}
+.frame svg text{fill:var(--dim);font-size:10px;font-family:inherit}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kilo girişi — C</h1>
+  <p>Ana ekrandaki kilo kartına dokununca açılır. Tartı simgeli "Kilo gir" düğmesi, yeni değerin girildiği alan ve grafik. Ana çizgi haftalık trend; her günlük kayıt soluk nokta. Yeni giriş, grafikte kesikli halka olarak gösterilir ve nötr renkte kalır. Palet A (Sakin Teal). Taslak önizlemedir. Kilo ve tarih değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı kilosunu seyrek ve kendi zamanında girmek istediğinde; ana ekrandan tek dokunuşla ulaşmak için.</p>
+    <p><b>Kime hitap eder:</b> Kilo değişimini günlük dalgalanmadan ayırıp haftalık yönü izlemek isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> "Kilo gir" dili kullanıcıya baskı gibi gelebilir (psikoloji raporu "gir" yerine "ekle" öneriyor; karar ürün sahibinde). Davet sıklığı ayardan seçilir; varsayılan haftalık.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Kilo</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Kilo eğilimi</h1>
+  <p class="small" style="margin:0">Son kayıt: 3 gün önce · örnek</p>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div style="min-width:0">
+        <div class="kick">Son kayıt</div>
+        <b style="font-size:24px;font-variant-numeric:tabular-nums">78,4 kg</b>
+        <div class="small">Haftalık ortalama 78,6 kg · örnek</div>
+      </div>
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="13" width="50" height="39" rx="8" fill="var(--card)" stroke="var(--text)" stroke-width="2"/><circle cx="32" cy="32.5" r="11" fill="var(--soft)" stroke="var(--text)" stroke-width="2"/><path d="M32 32.5 L35.5 26.4" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="32.5" r="1.8" fill="var(--accent)"/><path d="M14 52V55M50 52V55" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:10px">
+    <div class="kick">Kilo gir</div>
+    <div class="field">
+      <span class="val">78,2</span>
+      <span class="unit">kg</span>
+    </div>
+    <div class="small" style="margin-top:6px">Tarih: Bugün, 5 Kasım</div>
+    <button class="btn" type="button">
+      <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="13" width="50" height="39" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32.5" r="11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 32.5 L35.5 26.4" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 52V55M50 52V55" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      <span>Kilo gir</span>
+    </button>
+    <div class="bar"><span>Bitti</span></div>
+  </div>
+
+  <div class="card">
+    <div class="kick" style="margin-bottom:4px">Eğilim · 14 gün</div>
+    <svg viewBox="0 0 300 130" width="100%" height="130" role="img" aria-label="Son 14 günlük kilo: haftalık trend çizgisi, günlük kayıtlar soluk nokta, yeni giriş kesikli halka (örnek)">
+      <line x1="0" y1="30" x2="300" y2="30" stroke="var(--border)" stroke-width="1"/>
+      <line x1="0" y1="65" x2="300" y2="65" stroke="var(--border)" stroke-width="1"/>
+      <line x1="0" y1="100" x2="300" y2="100" stroke="var(--border)" stroke-width="1"/>
+      <g fill="var(--dim)" fill-opacity=".5">
+        <circle cx="10" cy="36" r="2"/><circle cx="32" cy="44" r="2"/><circle cx="54" cy="40" r="2"/>
+        <circle cx="76" cy="52" r="2"/><circle cx="98" cy="47" r="2"/><circle cx="120" cy="58" r="2"/>
+        <circle cx="142" cy="55" r="2"/><circle cx="164" cy="63" r="2"/><circle cx="186" cy="58" r="2"/>
+        <circle cx="208" cy="70" r="2"/><circle cx="230" cy="64" r="2"/><circle cx="252" cy="76" r="2"/>
+      </g>
+      <polyline points="10,40 60,47 110,52 160,60 210,66 252,72" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <line x1="252" y1="72" x2="280" y2="78" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <circle cx="284" cy="80" r="7" fill="none" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="284" y="103" text-anchor="middle" style="fill:var(--text)">78,2</text>
+      <text x="284" y="116" text-anchor="middle">yeni giriş</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="kick">Kilo kartı hatırlatması</div>
+    <div class="seg"><span>Kapalı</span><span class="on">Haftalık</span><span>Günlük</span></div>
+  </div>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

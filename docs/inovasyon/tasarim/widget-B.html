@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget B — Su odaklı</title>
+<style>
+/* ---------- Sayfa (önizleme çerçevesi) ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
+  background:#0F0E22;color:#ECEBFA;line-height:1.45;padding:24px 16px 64px;overflow-x:hidden}
+a{color:#5BC0BE}
+.top{max-width:1240px;margin:0 auto 28px}
+.draft{display:inline-block;background:#E8B65A;color:#0A1626;font-weight:800;font-size:12px;letter-spacing:.06em;
+  text-transform:uppercase;padding:5px 10px;border-radius:999px}
+h1{font-size:26px;letter-spacing:-.5px;margin:12px 0 6px}
+.lead{color:#AFAACF;max-width:760px}
+.sample{color:#7A76A0;font-size:13px;margin-top:6px}
+.other{font-size:13px;margin-top:10px;color:#AFAACF}
+main{max-width:1240px;margin:0 auto}
+section.platform{margin-top:36px}
+h2{font-size:19px;margin-bottom:14px}
+h2 small{display:block;font-size:13px;color:#7A76A0;font-weight:500;margin-top:2px}
+.row{display:grid;grid-template-columns:minmax(0,413px) minmax(0,413px) minmax(240px,1fr);gap:24px;align-items:start}
+@media (max-width:1150px){.row{grid-template-columns:minmax(0,413px) minmax(0,413px)}.row .notes{grid-column:1/-1}}
+@media (max-width:880px){.row{grid-template-columns:minmax(0,1fr)}.row>*{max-width:413px;width:100%;margin:0 auto}}
+figure{min-width:0}
+figcaption{font-size:13px;color:#AFAACF;font-weight:700;margin-bottom:8px}
+.notes{background:#1B1937;border:1px solid #36325E;border-radius:16px;padding:16px 18px;font-size:13.5px}
+.notes h3{font-size:14px;margin:12px 0 4px;color:#ECEBFA}
+.notes h3:first-child{margin-top:0}
+.notes p,.notes li{color:#AFAACF}
+.notes ul{padding-left:18px}
+.notes b{color:#ECEBFA}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(232,182,90,.18);color:#E8B65A;vertical-align:1px}
+.general{margin-top:40px;background:#1B1937;border:1px solid #36325E;border-radius:16px;padding:18px 20px;font-size:14px}
+.general h2{font-size:17px}
+.general li{color:#AFAACF;margin-left:18px;margin-top:4px}
+
+/* ---------- Telefon ---------- */
+.phone-fit{width:100%;overflow:hidden}
+.phone{width:413px;border-radius:56px;padding:10px;background:#050510;box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 0 0 2px #2a2a3a}
+.os-android .phone,.phone.os-android{border-radius:40px}
+.screen{border-radius:46px;overflow:hidden;position:relative;padding-bottom:18px;min-height:560px}
+.phone.os-android .screen{border-radius:30px}
+.status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:700;font-size:16px}
+.phone.os-android .status{height:40px;padding:0 22px;font-size:14px;font-weight:500}
+.status .ic{display:flex;gap:6px;align-items:center}
+.status .ic i{display:block;background:currentColor;border-radius:2px}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000}
+.phone.os-android .island{width:12px;height:12px;top:14px;border-radius:50%}
+.grid{display:flex;flex-wrap:wrap;gap:24px 24px;padding:14px 14.5px 0}
+.phone.os-android .grid{gap:20px 24px;padding-top:18px}
+.slot{display:flex;flex-direction:column;align-items:center}
+.wlabel{font-size:12px;margin-top:6px;font-weight:500;opacity:.92}
+.apps{display:flex;justify-content:space-between;padding:22px 26px 0}
+.app{width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px}
+.app i{display:block;width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.phone.os-android .app i{border-radius:50%;width:56px;height:56px}
+.app i.kt{background:linear-gradient(135deg,#5BC0BE,#7C9CF5 60%,#E79BC3)}
+.dock{margin:22px 12px 0;padding:14px 14px;border-radius:34px;background:rgba(255,255,255,.18);display:flex;justify-content:space-between}
+.dock i{display:block;width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.28)}
+.phone.os-android .dock{background:transparent;padding:0 14px}
+.phone.os-android .dock i{border-radius:50%;width:56px;height:56px}
+.search{margin:16px 18px 0;height:52px;border-radius:26px;background:rgba(255,255,255,.28)}
+.navpill{width:110px;height:4px;border-radius:2px;margin:14px auto 0;background:currentColor;opacity:.6}
+.homebar{width:134px;height:5px;border-radius:3px;margin:16px auto 0;background:currentColor;opacity:.75}
+
+/* Duvar kağıtları — telefonun kendi arka planı, uygulama paleti değil */
+.phone.t-dark .screen{color:#fff;background:
+  radial-gradient(120% 70% at 15% 0%,#3B2F80 0%,rgba(59,47,128,0) 62%),
+  radial-gradient(90% 60% at 100% 100%,#0F5163 0%,rgba(15,81,99,0) 65%),
+  linear-gradient(180deg,#17154A 0%,#0A0A20 100%)}
+.phone.t-light .screen{color:#1A1C2B;background:
+  radial-gradient(120% 70% at 10% 0%,#FFD8C4 0%,rgba(255,216,196,0) 60%),
+  radial-gradient(100% 70% at 100% 100%,#BCD6FF 0%,rgba(188,214,255,0) 62%),
+  linear-gradient(180deg,#F7EAF4 0%,#DDE8FA 100%)}
+.phone.os-android.t-dark .screen{background:
+  radial-gradient(110% 70% at 90% 0%,#2B3E7A 0%,rgba(43,62,122,0) 60%),
+  radial-gradient(90% 60% at 0% 100%,#4A2A66 0%,rgba(74,42,102,0) 65%),
+  linear-gradient(180deg,#121433 0%,#08081A 100%)}
+.phone.os-android.t-light .screen{background:
+  radial-gradient(110% 70% at 90% 0%,#D3E4FF 0%,rgba(211,228,255,0) 60%),
+  radial-gradient(90% 60% at 0% 100%,#FBD9E7 0%,rgba(251,217,231,0) 65%),
+  linear-gradient(180deg,#EEF1FB 0%,#E6E3F6 100%)}
+.phone.t-light .app i:not(.kt),.phone.t-light .dock i{background:rgba(255,255,255,.65)}
+.phone.os-ios.t-light .dock,.phone.t-light .search{background:rgba(255,255,255,.45)}
+
+/* ---------- Uygulama belirteçleri (src/theme.ts) ---------- */
+.t-dark{--bg:#13122A;--bgEl:#1B1937;--card:#1E1C3D;--cardAlt:#27244B;--border:#36325E;--text:#ECEBFA;--dim:#AFAACF;--faint:#7A76A0;
+  --accent:#5BC0BE;--accentDeep:#50A9A7;--accentSoft:rgba(91,192,190,.16);--onAccent:#0A1626;--g1:#5BC0BE;--g2:#7C9CF5;--g3:#E79BC3;
+  --good:#5CCB91;--bad:#EF7D7D;--warn:#E8B65A;--violet:#A99BF0;--shadow:0 6px 12px rgba(0,0,0,.25)}
+.t-light{--bg:#F4F7FC;--bgEl:#FFFFFF;--card:#FFFFFF;--cardAlt:#EAF0F9;--border:#D7E0EE;--text:#0D1726;--dim:#4E5F7A;--faint:#8192A8;
+  --accent:#0E7490;--accentDeep:#0C667F;--accentSoft:rgba(14,116,144,.16);--onAccent:#F4FAFF;--g1:#0E7490;--g2:#4338CA;--g3:#BE185D;
+  --good:#0F7A52;--bad:#C2322F;--warn:#8A5A00;--violet:#6D4ACC;--shadow:0 3px 10px rgba(27,42,74,.10)}
+/* Açık temada boş ray için kart üstünde seçilen ton */
+.t-light{--track:#EAF0F9}.t-dark{--track:#27244B}
+
+/* ---------- Widget ---------- */
+.w{background:var(--card);color:var(--text);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;position:relative;padding:15px}
+.phone.os-android .w{border-radius:24px}
+.w-s{width:170px;height:170px}
+.w-m{width:364px;height:170px}
+.w-l{width:364px;height:382px}
+.phone.os-android .w-l{height:364px}
+.lbl{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--faint);text-transform:uppercase}
+.big{font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.unit{font-size:13px;font-weight:700;color:var(--dim);margin-left:3px;letter-spacing:0}
+.dim{color:var(--dim)}.faint{color:var(--faint)}
+.bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+.chip{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px}
+.chip.good{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.head{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2))}
+.btn{display:flex;align-items:center;justify-content:center;gap:4px;height:34px;border-radius:999px;font-size:13.5px;font-weight:800;
+  background:var(--accentDeep);color:var(--onAccent)}
+.btn.ghost{background:var(--accentSoft);color:var(--accent)}
+.sep{width:1px;background:var(--border);align-self:stretch}
+
+/* Konsept B */
+.b-s{display:flex;flex-direction:column;height:100%}
+.b-s .top{display:flex;gap:12px;align-items:flex-end;flex:1}
+.b-s .txt{display:flex;flex-direction:column;padding-bottom:4px}
+.b-s .btn{margin-top:10px}
+.b-m{display:flex;gap:14px;height:100%}
+.b-m .col{flex:1;display:flex;flex-direction:column;min-width:0}
+.b-m .btns{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin-top:auto}
+.b-m .btn{height:32px;font-size:12.5px}
+.meta{font-size:11px;color:var(--faint);margin-top:4px}
+.chip.ok{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="draft">Önizleme — taslak</span>
+  <h1>Widget B · Su odaklı</h1>
+  <p class="lead">Uygulamadaki şişe göstergesinin widget hâli. Tek dokunuşla bardak eklenir; uygulamayı açmaya gerek kalmaz. Orta boyutta uygulamadaki hazır miktarlar (200 ml, 500 ml, 1 L) ve su hedefi serisi de görünür.</p>
+  <p class="sample">Tüm sayılar örnek veridir (su hedefi 2,5 L → cam şişe, her bölme 750 ml); kişisel veri değildir.</p>
+  <p class="other">Diğer seçenekler: <a href="widget-A.html">A — Günün özeti</a> · <a href="widget-C.html">C — Haftalık ilerleme</a> · <a href="README.md">README</a></p>
+</header>
+
+<main>
+  <section class="platform">
+    <h2>iOS <small>WidgetKit · küçük 170×170 pt, orta 364×170 pt · düğmeler iOS 17+ (App Intents)</small></h2>
+    <div class="row">
+      <figure><figcaption>Gece (koyu tema)</figcaption><div class="phone-fit"><div class="phone" data-os="ios" data-theme="dark"></div></div></figure>
+      <figure><figcaption>Gündüz (açık tema)</figcaption><div class="phone-fit"><div class="phone" data-os="ios" data-theme="light"></div></div></figure>
+      <aside class="notes">
+        <h3>Küçük · devam ediyor / hedef tamam</h3>
+        <p><b>Gösterir:</b> şişe göstergesi, içilen / hedef, yüzde. Hedef dolunca şişe ve yazı yeşile döner.<br>
+        <b>Düğme:</b> "+1 bardak" 200 ml ekler (uygulamadaki ilk hazır miktar).<br>
+        <b>Dokununca (düğme dışı):</b> Su ekranı açılır.<br>
+        <b>Sınır:</b> düğme yalnızca <b>iOS 17 ve üstünde</b> App Intents ile uygulamayı açmadan çalışır. iOS 16'da düğme çalışmaz, dokunuş uygulamayı açar. Uygulamadaki konfeti ve sallanma widget'ta olmaz — widget'lar sürekli animasyon desteklemez.</p>
+        <h3>Orta</h3>
+        <p><b>Gösterir:</b> şişe, ilerleme çubuğu, kap türü, son ekleme saati, su hedefi serisi.<br>
+        <b>Düğmeler:</b> +200 ml, +500 ml, +1 L (uygulamadaki hazır miktarlar). "Kendi miktarın" seçeneği widget'ta yok; o iş uygulamada kalır.<br>
+        <b>Sınır:</b> widget'tan eklenen su önce telefonda paylaşılan alana yazılır; buluta (Supabase) uygulama açılınca ya da arka planda eşitlenir. İki cihazdan aynı anda ekleme olursa birleştirme kuralı gerekir.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="platform">
+    <h2>Android <small>App Widget · 2×2 ≈ 170×170 dp, 4×2 ≈ 364×170 dp · düğmeler bütün sürümlerde çalışır</small></h2>
+    <div class="row">
+      <figure><figcaption>Gece (koyu tema)</figcaption><div class="phone-fit"><div class="phone" data-os="android" data-theme="dark"></div></div></figure>
+      <figure><figcaption>Gündüz (açık tema)</figcaption><div class="phone-fit"><div class="phone" data-os="android" data-theme="light"></div></div></figure>
+      <aside class="notes">
+        <h3>2×2 ve 4×2</h3>
+        <p><b>Gösterir:</b> iOS ile aynı.<br>
+        <b>Düğmeler:</b> Android'de widget düğmeleri sürüm sınırı olmadan çalışır; dokunuş uygulamayı açmadan kaydı yapar ve widget'ı hemen yeniler.<br>
+        <b>Dokununca (düğme dışı):</b> Su ekranı açılır.</p>
+        <h3>Sınır</h3>
+        <p>Şişe şekli klasik App Widget'ta resim olarak çizilir (ya da Jetpack Glance). Buluta eşitleme widget'ın kendisinden değil, arka plan işiyle yapılmalı; Android ağır işleri widget içinde kısıtlar.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="general">
+    <h2>Bu seçenek hakkında</h2>
+    <ul>
+      <li><b>Ne zaman iyi çalışır:</b> su hedefini tutturmakta zorlanan, günde birçok kez kısa kayıt yapan kullanıcı için. Uygulamayı açma sayısını değil, kaydı kolaylaştırır.</li>
+      <li><b>Güçlü yanı:</b> üç seçenek içinde tek gerçek "eylem" widget'ı; uygulamanın en tanıdık görseli olan şişeyi taşır.</li>
+      <li><b>Riski:</b> widget'tan veri <b>yazılır</b> — paylaşılan depolama, çevrimdışı kuyruk ve Supabase'e eşitleme native tarafta ayrıca kurulur. A'ya göre belirgin şekilde daha çok iş. iOS 16 kullanıcıları düğmeyi kullanamaz.</li>
+      <li><b>Renkler:</b> şişe ve düğme src/theme.ts accent / accentDeep / onAccent; hedef tamam rengi good.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+/* Örnek veri — kişisel değil */
+const GOAL = 2500, STEP = 750;
+const GLASS = 'M 60 24 L 80 24 L 80 58 L 126 106 L 126 236 C 126 246, 118 251, 108 251 L 32 251 C 22 251, 14 246, 14 236 L 14 106 L 60 58 Z';
+const L = (ml) => ml >= 1000 ? (ml / 1000).toFixed(ml % 1000 ? 1 : 0).replace('.', ',') + ' L' : ml + ' ml';
+
+/* BottleGauge.tsx'teki cam şişe şekli ve ölçek çizgileri */
+function bottle(h, ml, id) {
+  const lvl = Math.min(1, ml / GOAL), full = lvl >= 1, TOP = 28, SPAN = 222, w = h * 140 / 260;
+  let ticks = '';
+  for (let m = STEP; m < GOAL; m += STEP) { const y = TOP + SPAN * (1 - m / GOAL); ticks += `<line x1="0" x2="140" y1="${y}" y2="${y}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="4 6"/>`; }
+  const c1 = full ? 'var(--good)' : 'var(--accent)', c2 = full ? 'var(--good)' : 'var(--accentDeep)';
+  return `<svg width="${w}" height="${h}" viewBox="0 0 140 260" style="flex:none">
+    <defs><clipPath id="c${id}"><path d="${GLASS}"/></clipPath>
+    <linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}" stop-opacity=".95"/><stop offset="1" stop-color="${c2}" stop-opacity=".75"/></linearGradient></defs>
+    <rect x="56" y="8" width="28" height="20" rx="6" fill="var(--border)"/>
+    <path d="${GLASS}" fill="var(--bgEl)"/>
+    <g clip-path="url(#c${id})"><rect x="0" width="140" y="${TOP + SPAN * (1 - lvl)}" height="${SPAN * lvl + 10}" fill="url(#g${id})"/></g>
+    <g clip-path="url(#c${id})" opacity=".3">${ticks}</g>
+    <path d="${GLASS}" fill="none" stroke="var(--border)" stroke-width="4"/></svg>`;
+}
+
+const small = (ml, id) => {
+  const full = ml >= GOAL, p = Math.round(Math.min(1, ml / GOAL) * 100);
+  return `<div class="b-s"><div class="top">${bottle(98, ml, id)}
+    <div class="txt"><span class="lbl">Su</span>
+      <span class="big" style="${full ? 'color:var(--good)' : ''}">${L(ml).replace(' L', '')}<span class="unit">L</span></span>
+      <span class="dim" style="font-size:12px;font-weight:700">/ ${L(GOAL)}</span>
+      <span style="margin-top:5px">${full ? '<span class="chip ok" style="white-space:nowrap">✓ Tamam</span>' : `<span class="faint" style="font-size:12px;font-weight:700">%${p}</span>`}</span>
+    </div></div>
+    <div class="btn">+1 bardak <span style="opacity:.75;font-weight:700;font-size:11.5px">· 200 ml</span></div></div>`;
+};
+
+const medium = (ml, id) => {
+  const p = Math.round(Math.min(1, ml / GOAL) * 100);
+  return `<div class="b-m">${bottle(140, ml, id)}<div class="col">
+    <span class="lbl">Su · bugün</span>
+    <span class="big" style="margin-top:3px">${L(ml).replace(' L', '')}<span class="unit">/ ${L(GOAL)}</span></span>
+    <div style="margin-top:7px" class="bar"><i style="width:${p}%;background:var(--accent)"></i></div>
+    <div class="meta">%${p} · Cam şişe, her bölme 750 ml</div>
+    <div class="meta">Son ekleme 14:20 · Hedef serisi 3 gün</div>
+    <div class="btns"><div class="btn">+200 ml</div><div class="btn ghost">+500 ml</div><div class="btn ghost">+1 L</div></div>
+  </div></div>`;
+};
+
+const slot = (os, size, inner, label = 'Kilo Takip') =>
+  `<div class="slot"><div class="w w-${size}">${inner}</div>${os === 'ios' ? `<div class="wlabel">${label}</div>` : ''}</div>`;
+
+function layout(os, key) {
+  return slot(os, 's', small(1200, 'a' + key)) + slot(os, 's', small(2500, 'b' + key)) + slot(os, 'm', medium(1200, 'm' + key));
+}
+
+/* ---------- Ortak telefon çizimi ---------- */
+function statusBar(os) {
+  return `<div class="island"></div><div class="status"><span>9:41</span><span class="ic">
+    <i style="width:17px;height:10px"></i><i style="width:15px;height:10px;border-radius:5px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span></div>`;
+}
+const apps = (os) => `<div class="apps">${['Takvim', 'Saat', 'Notlar'].map(n => `<div class="app"><i></i>${n}</div>`).join('')}<div class="app"><i class="kt"></i>Kilo Takip</div></div>`;
+const bottom = (os) => os === 'ios'
+  ? `<div class="dock"><i></i><i></i><i></i><i></i></div><div class="homebar"></div>`
+  : `<div class="dock"><i></i><i></i><i></i><i></i></div><div class="search"></div><div class="navpill"></div>`;
+
+document.querySelectorAll('.phone').forEach((el, i) => {
+  const os = el.dataset.os, th = el.dataset.theme;
+  el.classList.add('os-' + os, 't-' + th);
+  el.innerHTML = `<div class="screen">${statusBar(os)}<div class="grid">${layout(os, i)}</div>${apps(os)}${bottom(os)}</div>`;
+});
+
+/* Dar ekranda telefonu orantılı küçült — yatay kaydırma olmasın */
+function fit() {
+  document.querySelectorAll('.phone-fit').forEach(w => {
+    const p = w.firstElementChild; const z = Math.min(1, w.clientWidth / 413);
+    p.style.zoom = z;
+  });
+}
+fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

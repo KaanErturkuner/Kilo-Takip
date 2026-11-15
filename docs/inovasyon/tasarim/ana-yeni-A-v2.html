@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana Ekran A v2 — Sade</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+.frame a{color:inherit;text-decoration:none;display:block}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:20px;line-height:1.25;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px;min-width:0}
+.frame .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame .arrow{flex:none;font-size:20px;color:var(--dim);line-height:1}
+.frame .focus{border:1px solid var(--accent);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;transition:transform 120ms ease-out,background-color 120ms ease-out}
+.frame .focus .t{font-size:19px;font-weight:700;margin-top:4px}
+.frame .focus.press{transform:scale(.98);background:var(--soft)}
+.frame .focus:active{transform:scale(.98);background:var(--soft)}
+.frame .hint{font-size:11px;color:var(--dim);margin:8px 0 0}
+.frame .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.frame .tile{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:11px;min-width:0}
+.frame .tile .v{font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.frame .tile.wide{grid-column:1 / -1}
+.frame .glasses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.frame .glass{background:transparent;border:0;padding:4px 0;cursor:pointer;min-height:44px;color:var(--dim)}
+.frame .glass.on{color:var(--accent)}
+.frame .glass svg{display:block;margin:0 auto;width:26px;height:30px}
+.frame .addrow{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;margin-top:10px}
+.frame .search{display:flex;align-items:center;gap:8px;min-height:52px;border:1px solid var(--dim);border-radius:14px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px;padding:10px 12px;cursor:pointer;text-align:left;min-width:0}
+.frame .search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frame .camb{display:flex;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);cursor:pointer}
+.frame .toast{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:10px 12px;margin-top:10px}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ana ekran — A v2 (Sade)</h1>
+  <p>Ana ekranın tek işi: sıradaki adımı göstermek. "Sırada" kartının tamamı dokunulabilir; ayrı düğme yok. Su bardak simgeleriyle kaydedilir (250 ml, örnek). Kilo sabit artış düğmesi olmadan, değer girişi için kilo ekranını açar. "Öğün ekle" tek akış: besin arama önde, kamera yanda, soru yok. Rozet bildirimi görselini gösterir. Palet A (Sakin Teal). Taslak önizlemedir. Kilo, kalori ve su değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı uygulamayı açıp tek bir adım atmak istediğinde: antrenmana geçmek ya da öğün eklemek.</p>
+    <p><b>Kime hitap eder:</b> Günlük rutini net olan, az bilgiyle hızlı ilerlemek isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> Ana ekranın bilgi yoğunluğu düşük kalır; ayrıntı için her kart bir ekrana açılmalı. Bardak simgesi ile kayıt, 250 ml'lik bardağın kullanıcının gerçek bardağına uymasına bağlı.</p>
+    <h2 style="margin-top:12px">Revizyon v2 ile değişenler</h2>
+    <ul>
+      <li>"Sırada" kartı: "bitir" ya da başka düğme yok; kartın tamamı dokunulabilir, basınca küçülüp vurgulanır (120 ms).</li>
+      <li>Su: sabit "+200 ml" yok; 10 bardak (250 ml), dolu bardağa basınca kayıt, son dolu bardağa basınca geri alma.</li>
+      <li>Kilo: "+0,2 / −0,2" yok; kilo kartı <code>kilo-giris-C.html</code> açar.</li>
+      <li>"Öğün ekle": tek akış, besin arama önde; yanında kamera simgesi.</li>
+      <li>Rozet bildirimi: rozet görseli bildirim kartında görünür (örnek rozet).</li>
+    </ul>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Ana ekran</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Günaydın, Örnek kullanıcı</h1>
+  <p class="small" style="margin:0">Perşembe, 5 Kasım</p>
+
+  <div class="card focus sirada" role="button" tabindex="0" aria-label="Sırada: Üst gövde A. Antrenmana geçmek için dokun">
+    <div class="row">
+      <div style="min-width:0">
+        <div class="kick">Sırada</div>
+        <div class="t">Üst gövde A</div>
+        <p class="small" style="margin:2px 0 0">18:30 · 4 hareket · yaklaşık 50 dk</p>
+      </div>
+      <span class="arrow" aria-hidden="true">›</span>
+    </div>
+    <p class="hint">Karta dokun: antrenmana geç</p>
+  </div>
+
+  <div class="tiles">
+    <a href="kilo-giris-C.html" class="tile" aria-label="Kilo, kilo girişine git">
+      <div class="kick">Kilo</div>
+      <div class="v">78,4 kg</div>
+      <div class="small">Son kayıt 3 gün önce · Kilo gir ›</div>
+    </a>
+    <div class="tile">
+      <div class="kick">Kalan kalori</div>
+      <div class="v">1.240</div>
+      <div class="small">Akşam öğünü bekliyor</div>
+    </div>
+    <div class="tile">
+      <div class="kick">Bu hafta</div>
+      <div class="v">2 / 4</div>
+      <div class="small">antrenman tamam</div>
+    </div>
+    <div class="tile wide">
+      <div class="row">
+        <div class="kick">Su · 1,25 / 2,5 L</div>
+        <span class="small" data-water-note>5 bardak</span>
+      </div>
+      <div class="glasses" role="group" aria-label="Su bardakları, her biri 250 ml (örnek)">
+        <!-- 10 bardak; ilk beşi dolu -->
+        <button class="glass on" type="button" aria-label="Bardak 1 dolu"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        <button class="glass on" type="button" aria-label="Bardak 2 dolu"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        <button class="glass on" type="button" aria-label="Bardak 3 dolu"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        <button class="glass on" type="button" aria-label="Bardak 4 dolu"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        <button class="glass on" type="button" aria-label="Bardak 5 dolu"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="glasses" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:0" data-row2></div>
+    </div>
+  </div>
+
+  <div class="addrow">
+    <button class="search" type="button"><span>Öğün ekle · besin ara</span></button>
+    <button class="camb" type="button" aria-label="Fotoğrafla öğün ekle">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+  </div>
+
+  <div class="card row">
+    <div style="min-width:0"><div class="kick">Hedefe kalan</div><div style="font-size:16px;font-weight:700;margin-top:2px">3,4 kg</div><div class="small">hedef 75 kg · örnek</div></div>
+    <span class="arrow" aria-hidden="true">›</span>
+  </div>
+
+  <div class="card row">
+    <div style="min-width:0"><div class="kick">Rozetler</div><div style="font-size:14px;margin-top:2px">12 / 40 açıldı</div></div>
+    <span class="arrow" aria-hidden="true">›</span>
+  </div>
+
+  <div class="toast" role="status" aria-label="Yeni rozet bildirimi (örnek)">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M22 11l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L22 28.4l-6.8 3.7 1.3-7.6-5.5-5.4 7.6-1.1z" fill="var(--accent)"/>
+    </svg>
+    <div style="min-width:0">
+      <div class="kick">Yeni rozet</div>
+      <div style="font-weight:700">Örnek rozet adı</div>
+      <div class="small">Rozet görseli bildirimde de görünür · örnek</div>
+    </div>
+  </div>
+
+  <p class="foot">Örnek veri: kilo, kalori, su ve rozet değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  var glassSvg = '<svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2h20l-2.5 26h-15z" fill="currentColor" fill-opacity="{f}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+  function fmt(n) { return (n * 0.25).toFixed(2).replace('.', ','); }
+
+  function bindWater(frame) {
+    var glasses = Array.prototype.slice.call(frame.querySelectorAll('.glass'));
+    /* Ikinci sira: bardak 6-10 */
+    var row2 = frame.querySelector('[data-row2]');
+    if (row2) {
+      for (var k = 6; k <= 10; k++) {
+        var b = document.createElement('button');
+        b.className = 'glass';
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Bardak ' + k + ' boş');
+        b.innerHTML = glassSvg.replace('{f}', '0');
+        row2.appendChild(b);
+      }
+      glasses = Array.prototype.slice.call(frame.querySelectorAll('.glass'));
+    }
+    var label = frame.querySelector('.tile.wide .kick');
+    var note = frame.querySelector('[data-water-note]');
+    function render() {
+      var n = glasses.filter(function (g) { return g.classList.contains('on'); }).length;
+      glasses.forEach(function (g, i) {
+        var on = i < n;
+        g.classList.toggle('on', on);
+        g.innerHTML = glassSvg.replace('{f}', on ? '.85' : '0');
+        g.setAttribute('aria-label', 'Bardak ' + (i + 1) + (on ? ' dolu' : ' boş'));
+      });
+      if (label) label.textContent = 'Su · ' + fmt(n) + ' / 2,5 L';
+      if (note) note.textContent = n + ' bardak';
+    }
+    glasses.forEach(function (g, i) {
+      g.addEventListener('click', function () {
+        var n = glasses.filter(function (x) { return x.classList.contains('on'); }).length;
+        /* Bos bardaga dokununca ekle, son dolu bardaga dokununca geri al */
+        if (i >= n) { n = i + 1; } else if (i === n - 1) { n = i; }
+        glasses.forEach(function (x, j) { x.classList.toggle('on', j < n); });
+        render();
+      });
+    });
+    render();
+  }
+
+  function bindPress(frame) {
+    var card = frame.querySelector('.sirada');
+    if (!card) return;
+    function down() { card.classList.add('press'); }
+    function up() { card.classList.remove('press'); }
+    card.addEventListener('pointerdown', down);
+    card.addEventListener('pointerup', up);
+    card.addEventListener('pointerleave', up);
+    card.addEventListener('pointercancel', up);
+  }
+
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+      bindWater(frame);
+      bindPress(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

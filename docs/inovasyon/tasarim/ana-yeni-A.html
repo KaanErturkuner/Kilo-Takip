@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana Ekran Yeni Seçenek A — Sade</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:20px;line-height:1.25;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .focus{border:1px solid var(--accent)}
+.frame .focus .t{font-size:19px;font-weight:700;margin-top:4px}
+.frame .btn{display:block;width:100%;min-height:44px;border:1px solid var(--accentDeep);border-radius:12px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:11px;margin-top:10px;cursor:pointer}
+.frame .btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.frame .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.frame .tile{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:11px;min-width:0}
+.frame .tile .v{font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.frame .bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:8px}
+.frame .bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.frame .arrow{flex:none;font-size:20px;color:var(--dim);line-height:1}
+.frame .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ana ekran — Yeni Seçenek A (Sade)</h1>
+  <p>Ana ekranın tek işi: sıradaki adımı göstermek. Bir büyük kart, dört küçük kart, bir satır. Her kartın değeri bir bakışta okunur; uyarı ya da kırmızı yoktur. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir. Kilo ve kalori değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı uygulamayı açıp tek bir eylem yapmak istediğinde, örneğin antrenmana başlamak ya da öğün eklemek.</p>
+    <p><b>Kime hitap eder:</b> Günlük rutini net olan, az bilgiyle hızlı ilerlemek isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> Ana ekranın bilgi yoğunluğu düşük kalır. Ayrıntıyı arayan kullanıcı için her kart bir ekrana açılmalı; bu da bir dokunuş fazlası demektir.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Karışık kart dizilimi yerine tek "sırada" kartı ve dört ölçüt kartı. Rozetler ve tarifler ana ekrandan çıkarılır, tek satır olarak kalır.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Ana ekran</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Günaydın, Örnek kullanıcı</h1>
+  <p class="small" style="margin:0">Çarşamba, 5 Kasım</p>
+
+  <div class="card focus">
+    <div class="kick">Sırada</div>
+    <div class="t">Üst gövde A</div>
+    <p class="small" style="margin:2px 0 0">18:30 · 4 hareket · yaklaşık 50 dk</p>
+    <button class="btn" type="button">Antrenmana başla</button>
+    <button class="btn ghost" type="button">Öğün ekle</button>
+  </div>
+
+  <div class="tiles">
+    <div class="tile">
+      <div class="kick">Kilo</div>
+      <div class="v">78,4 kg</div>
+      <div class="small">dün 78,4 · örnek</div>
+    </div>
+    <div class="tile">
+      <div class="kick">Su</div>
+      <div class="v">1,2 / 2,5 L</div>
+      <div class="bar"><i style="width:48%"></i></div>
+    </div>
+    <div class="tile">
+      <div class="kick">Kalan kalori</div>
+      <div class="v">1.240</div>
+      <div class="small">Akşam öğünü bekliyor</div>
+    </div>
+    <div class="tile">
+      <div class="kick">Bu hafta</div>
+      <div class="v">2 / 4</div>
+      <div class="small">antrenman tamam</div>
+    </div>
+  </div>
+
+  <div class="card row">
+    <div style="min-width:0">
+      <div class="kick">Hedefe kalan</div>
+      <div style="font-size:16px;font-weight:700;margin-top:2px">3,4 kg</div>
+      <div class="small">hedef 75 kg · örnek</div>
+    </div>
+    <span class="arrow" aria-hidden="true">›</span>
+  </div>
+
+  <div class="card row">
+    <div style="min-width:0"><div class="kick">Rozetler</div><div style="font-size:14px;margin-top:2px">12 / 40 açıldı</div></div>
+    <span class="arrow" aria-hidden="true">›</span>
+  </div>
+
+  <p class="foot">Örnek veri: kilo, kalori ve hedef değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

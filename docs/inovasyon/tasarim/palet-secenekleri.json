@@ -1,0 +1,44 @@
+{
+  "not": "Üç palet yönü. Değerler taslaktır; kontrast denetiminden geçmeden uygulamaya alınmaz. Rol adları src/theme.ts ile aynıdır.",
+  "paletler": {
+    "A_sakin_teal": {
+      "ad": "Sakin Teal (koyu)",
+      "scheme": "dark",
+      "bg": "#0B1220",
+      "card": "#131D2E",
+      "text": "#F1F5F9",
+      "textDim": "#A8B5C7",
+      "accent": "#5BC0BE",
+      "good": "#34D399",
+      "warn": "#F59E0B",
+      "bad": "#F87171",
+      "border": "#26364D"
+    },
+    "B_enerji_mercan": {
+      "ad": "Enerji Mercan (koyu)",
+      "scheme": "dark",
+      "bg": "#111018",
+      "card": "#1C1A24",
+      "text": "#F5F3FF",
+      "textDim": "#B9B5C9",
+      "accent": "#FB7185",
+      "good": "#4ADE80",
+      "warn": "#FBBF24",
+      "bad": "#EF4444",
+      "border": "#2E2B3B"
+    },
+    "C_acik_guven": {
+      "ad": "Açık Güven (açık)",
+      "scheme": "light",
+      "bg": "#F7FAFC",
+      "card": "#FFFFFF",
+      "text": "#0F172A",
+      "textDim": "#475569",
+      "accent": "#0E7490",
+      "good": "#15803D",
+      "warn": "#B45309",
+      "bad": "#B91C1C",
+      "border": "#CBD5E1"
+    }
+  }
+}

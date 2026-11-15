@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurulum hareket v3</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{max-width:375px;margin:0 auto}
+h1{font-size:20px;line-height:1.25;margin:0 0 4px}
+.cap{font-size:13px;color:#475569;margin:0 0 12px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;align-items:center}
+.ctrl button{min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid #64748B;background:#FFFFFF;color:#1E293B;font:inherit;font-size:14px;cursor:pointer}
+.ctrl label{font-size:13px;display:flex;align-items:center;gap:6px;min-height:32px}
+.ctrl input{width:18px;height:18px}
+.note{font-size:13px;color:#475569;margin:12px 0 0}
+
+/* Ekran: Palet A (Sakin Teal), koyu varsayılan */
+.screen{position:relative;width:375px;max-width:100%;height:600px;margin:0 auto;overflow:hidden;border-radius:24px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:pan-y}
+.screen.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.screen.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+/* Adım kaydırma: panel genişliği ekran genişliği; iz 4 panel */
+.track{position:absolute;top:0;left:0;height:100%;width:400%;display:flex;transform:translateX(calc(var(--i,0) * -25%));transition:transform 300ms cubic-bezier(.33,1,.68,1)}
+.track.drag,.track.jump{transition:none}
+.panel{position:relative;flex:0 0 25%;width:25%;height:100%;padding:18px 20px 48px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+
+/* İlerleme noktaları: dolum ve uzama transform ile (native sürücü) */
+.dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px;z-index:3;pointer-events:none}
+.dot{position:relative;display:block;width:6px;height:6px;border-radius:3px;border:1px solid var(--dim);overflow:hidden;transition:transform 180ms ease-out}
+.dot::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center;transition:transform 180ms ease-out}
+.dot.done{border-color:var(--accent)}
+.dot.done::after{transform:scaleX(1);opacity:.5}
+.dot.cur{transform:scaleX(3);border-color:var(--accent)}
+.dot.cur::after{transform:scaleX(1)}
+
+/* Giriş animasyonları: yalnız aktif panelde oynar */
+.fx{opacity:0;transform:translateY(8px)}
+.panel.on .fx{opacity:1;transform:none;transition:opacity 280ms ease-out,transform 280ms ease-out;transition-delay:var(--d,0ms)}
+.panel.on .fx.r{transition-duration:180ms}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+h1,h2{color:var(--text);margin:0}
+h1{font-size:22px;line-height:1.2;margin-top:6px}
+h2{font-size:20px;line-height:1.25;margin-top:6px}
+.lead,.hint,.sub{color:var(--dim);margin:0}
+.lead{font-size:14px}
+.hint{font-size:13px}
+.sub{font-size:12px}
+.strong{font-size:17px;font-weight:700;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.rows{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.rows > div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:11px 14px;border-top:1px solid var(--border);font-size:14px}
+.rows > div:first-child{border-top:0}
+.rows span{color:var(--dim);font-size:13px}
+.rows b{font-weight:600}
+.stack-end{margin-top:auto}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:10px 12px;border-radius:14px;border:1px solid var(--accentDeep);background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;text-align:center;cursor:pointer;transition:transform 160ms ease-out,opacity 200ms ease-out}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.btn.press{transform:scale(.98);transition-duration:120ms}
+.btn.gone{opacity:0;pointer-events:none}
+
+.field{display:grid;gap:4px;margin-top:6px}
+.field label{font-size:12px;color:var(--dim);font-weight:600}
+.field input{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--dim);background:var(--card);color:var(--text);font-family:inherit;font-weight:600;font-size:18px;padding:8px 12px}
+.field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+
+.notice{background:var(--soft);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.nrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.msgs{display:grid;margin:0}
+.msgs span{grid-area:1/1;font-size:13px;color:var(--text);transition:opacity 200ms ease-out}
+.msgs .m2{opacity:0}
+.notice.undone .msgs .m1{opacity:0}
+.notice.undone .msgs .m2{opacity:1}
+
+/* Pencereler: alt sayfa, karartma */
+.scrim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity 200ms ease-out}
+.scrim.open{opacity:.5;pointer-events:auto;transition-duration:250ms}
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity 200ms ease-out,transform 200ms ease-out}
+.sheet.open{opacity:1;transform:none;pointer-events:auto;transition-duration:250ms}
+.sheet h2{font-size:18px;margin:0}
+.sheet p{margin:0;font-size:14px;color:var(--text)}
+.sheet p.sub{color:var(--dim);font-size:12px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp > div{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmp > div.new{border-color:var(--accent);background:var(--soft)}
+.cmp b{font-size:14px;font-weight:600}
+
+/* Hareketi azalt: önizleme anahtarı ve sistem ayarı */
+.screen.rm *,.screen.rm *::after{transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  .screen *,.screen *::after{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kurulum hareket v3 · önizleme</h1>
+  <p class="cap">Adım kaydırma, önerilenle başla, kalori uyarısı, kaydet onayı ve tek geri alma. 375 px. Değerler örnektir.</p>
+
+  <div class="screen dark" id="screen">
+    <div class="track" id="track">
+
+      <!-- 0: Giriş -->
+      <section class="panel" data-i="0">
+        <div class="top"><span class="kick">Kurulum</span><span class="tag">Önizleme</span></div>
+        <h1>Programını kuralım</h1>
+        <p class="lead">Önerilen programla hemen başlayabilir ya da kendin ayarlayabilirsin.</p>
+        <div class="card" style="margin-top:6px">
+          <div class="kick">Önerilen program · örnek</div>
+          <div class="strong">Yeni başlıyorum · 4 gün</div>
+          <div class="sub" style="margin-top:4px">Spor salonu · Tüm vücut</div>
+        </div>
+        <div class="stack-end" style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn" type="button" data-act="recommend">Önerilenle başla</button>
+          <button class="btn ghost" type="button" data-go="1">Kendim ayarlayayım</button>
+        </div>
+      </section>
+
+      <!-- 1: Kalori (diyet adımı) -->
+      <section class="panel" data-i="1">
+        <div class="top"><span class="kick">Günlük kalori</span><span class="tag">Örnek</span></div>
+        <h2>Günlük kalorin?</h2>
+        <div class="field">
+          <label for="kc">Günlük kalori (kcal)</label>
+          <input id="kc" type="text" inputmode="numeric" value="900" aria-describedby="kch">
+        </div>
+        <p class="hint" id="kch">Örnek değer 900 kcal; devam edince uyarı penceresi açılır. Engel yok.</p>
+        <div class="stack-end row2">
+          <button class="btn ghost" type="button" data-go="prev">Geri</button>
+          <button class="btn" type="button" data-act="cal-next">Devam</button>
+        </div>
+      </section>
+
+      <!-- 2: Özet -->
+      <section class="panel" data-i="2">
+        <div class="top"><span class="kick">Özet · örnek</span><span class="tag">Önizleme</span></div>
+        <h2>Programın hazır</h2>
+        <div class="card fx" style="--d:120ms">
+          <div class="kick">Program</div>
+          <div class="strong">Tüm vücut · 4 gün</div>
+          <div class="sub" style="margin-top:2px">Spor salonu · Yeni başlıyorum</div>
+        </div>
+        <div class="rows">
+          <div class="fx r" style="--d:240ms"><span>Hedef</span><b>Kilo vermek</b></div>
+          <div class="fx r" style="--d:280ms"><span>Kalori</span><b>900 kcal · örnek</b></div>
+          <div class="fx r" style="--d:320ms"><span>Gün</span><b>4 gün</b></div>
+          <div class="fx r" style="--d:360ms"><span>Yer</span><b>Spor salonu</b></div>
+        </div>
+        <div class="stack-end row2">
+          <button class="btn ghost" type="button" data-go="1">Düzenle</button>
+          <button class="btn" type="button" data-act="save">Kaydet</button>
+        </div>
+      </section>
+
+      <!-- 3: Kaydedildi ve tek geri alma -->
+      <section class="panel" data-i="3">
+        <div class="top"><span class="kick">Kaydedildi</span><span class="tag">Önizleme</span></div>
+        <h2>Programın kaydedildi</h2>
+        <p class="hint">Yeni program kullanımda.</p>
+        <div class="notice fx" style="--d:300ms" role="status" aria-live="polite">
+          <div class="nrow"><b>Önceki programa dön</b><span class="sub">24 sa örnek</span></div>
+          <p class="msgs" style="margin:0"><span class="m1">Tek dokunuşla bir kez geri alabilirsin.</span><span class="m2">Önceki programa döndün.</span></p>
+          <button class="btn ghost" id="undo" type="button" data-act="undo">Geri al</button>
+        </div>
+        <div class="stack-end">
+          <button class="btn" type="button" data-go="0">Tamam</button>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="dots" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+
+    <!-- Pencereler -->
+    <div class="scrim" data-scrim="warn"></div>
+    <div class="sheet" id="sh-warn" role="dialog" aria-modal="true" aria-labelledby="w-t">
+      <h2 id="w-t">Emin misin?</h2>
+      <p>Girdiğin değer <b>1000 kcal</b>'in altında. Bu değerle devam edersen menü de bu hedefe göre kurulur.</p>
+      <p class="sub">Engel yok. Bir sağlık durumun varsa devam etmeden bir hekim ya da diyetisyenle konuş.</p>
+      <div class="row2">
+        <button class="btn" type="button" data-act="warn-back">Geri dön</button>
+        <button class="btn" type="button" data-act="warn-yes">Evet</button>
+      </div>
+    </div>
+
+    <div class="scrim" data-scrim="save"></div>
+    <div class="sheet" id="sh-save" role="dialog" aria-modal="true" aria-labelledby="s-t">
+      <h2 id="s-t">Programın değişecek</h2>
+      <div class="cmp">
+        <div><span class="kick">Mevcut</span><b>Üst / Alt</b><span class="sub">4 gün · örnek</span></div>
+        <div class="new"><span class="kick">Yeni</span><b>Tüm vücut</b><span class="sub">4 gün · örnek</span></div>
+      </div>
+      <p class="sub">Önceki program 24 saat saklanır (örnek süre). Kaydettiğin set kayıtların silinmez.</p>
+      <div class="row2">
+        <button class="btn ghost" type="button" data-act="save-cancel">Vazgeç</button>
+        <button class="btn" type="button" data-act="save-ok">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <button id="prev" type="button">Önceki adım</button>
+    <button id="next" type="button">Sonraki adım</button>
+    <button id="replay" type="button">Tekrar oynat</button>
+  </div>
+  <div class="ctrl">
+    <label><input type="checkbox" id="has" checked> Mevcut program var (kaydet onayı açılır)</label>
+  </div>
+  <div class="ctrl">
+    <label><input type="checkbox" id="rm"> Hareketi azalt (önizleme)</label>
+    <label><input type="checkbox" id="lt"> Açık tema</label>
+  </div>
+  <p class="note">Ekranı yatay sürükleyerek adım değiştirilir; ekran kenarının 20 px içinden başlayan sürükleme yoksayılır. Tekrar oynat, seçili adıma kadar hareketi baştan gösterir.</p>
+</div>
+
+<script>
+(function () {
+  var screen = document.getElementById('screen');
+  var track = document.getElementById('track');
+  var panels = [].slice.call(track.children);
+  var dots = [].slice.call(screen.querySelectorAll('.dot'));
+  var sysReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var idx = 0, timers = [];
+  var active = false, dragging = false, suppress = false;
+  var sx = 0, sy = 0, dx = 0, t0 = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function reduced() { return sysReduce || screen.classList.contains('rm'); }
+  function dur(ms) { return reduced() ? 0 : ms; }
+  function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
+
+  function paint() {
+    panels.forEach(function (p, k) { p.classList.toggle('on', k === idx); });
+    dots.forEach(function (d, k) { d.className = 'dot' + (k < idx ? ' done' : (k === idx ? ' cur' : '')); });
+    track.style.setProperty('--i', String(idx));
+  }
+
+  function go(i, instant) {
+    i = Math.max(0, Math.min(panels.length - 1, i));
+    if (instant) track.classList.add('jump');
+    idx = i;
+    paint();
+    if (instant) { void track.offsetWidth; track.classList.remove('jump'); }
+  }
+
+  function scrimEl(name) { return screen.querySelector('[data-scrim="' + name + '"]'); }
+  function sheetEl(name) { return $('sh-' + name); }
+
+  function openSheet(name) {
+    scrimEl(name).classList.add('open');
+    sheetEl(name).classList.add('open');
+    later(function () {
+      var f = sheetEl(name).querySelector('button');
+      if (f) f.focus({ preventScroll: true });
+    }, dur(250));
+  }
+
+  function closeSheet(name, cb) {
+    scrimEl(name).classList.remove('open');
+    sheetEl(name).classList.remove('open');
+    later(cb || function () {}, dur(200));
+  }
+
+  var actions = {
+    recommend: function (b) {
+      b.classList.add('press');
+      later(function () { b.classList.remove('press'); go(2); }, dur(120));
+    },
+    'cal-next': function () {
+      var raw = $('kc').value.trim(), v = parseInt(raw, 10);
+      if (raw !== '' && !isNaN(v) && v < 1000) openSheet('warn');
+      else go(2);
+    },
+    'warn-back': function () {
+      closeSheet('warn', function () { $('kc').focus({ preventScroll: true }); });
+    },
+    'warn-yes': function () {
+      closeSheet('warn', function () { go(2); });
+    },
+    save: function () {
+      if ($('has').checked) openSheet('save');
+      else go(3);
+    },
+    'save-cancel': function () { closeSheet('save'); },
+    'save-ok': function () { closeSheet('save', function () { go(3); }); },
+    undo: function (b) {
+      screen.querySelector('.notice').classList.add('undone');
+      b.classList.add('gone');
+      later(function () { b.hidden = true; }, dur(200));
+    }
+  };
+
+  screen.addEventListener('click', function (e) {
+    if (suppress) { suppress = false; e.preventDefault(); e.stopPropagation(); return; }
+    var scrim = e.target.closest && e.target.closest('[data-scrim]');
+    if (scrim) {
+      if (scrim.getAttribute('data-scrim') === 'warn') actions['warn-back']();
+      else closeSheet('save');
+      return;
+    }
+    var b = e.target.closest && e.target.closest('button');
+    if (!b || !screen.contains(b)) return;
+    var g = b.getAttribute('data-go');
+    if (g) { go(g === 'next' ? idx + 1 : g === 'prev' ? idx - 1 : parseInt(g, 10)); return; }
+    var a = b.getAttribute('data-act');
+    if (a && actions[a]) actions[a](b);
+  });
+
+  /* Sürükleme: yatay adım kaydırma; kenar bandı ve pencere açıkken yok sayılır */
+  function inEdge(x, r) { return x < 20 || x > r.width - 20; }
+
+  screen.addEventListener('pointerdown', function (e) {
+    if (screen.querySelector('.sheet.open')) return;
+    if (e.target.closest && e.target.closest('input')) return;
+    var r = screen.getBoundingClientRect();
+    if (inEdge(e.clientX - r.left, r)) return;
+    active = true; dragging = false;
+    sx = e.clientX; sy = e.clientY; dx = 0; t0 = e.timeStamp;
+  });
+
+  screen.addEventListener('pointermove', function (e) {
+    if (!active) return;
+    var mx = e.clientX - sx, my = e.clientY - sy;
+    if (!dragging) {
+      if (Math.abs(my) > 8 && Math.abs(my) > Math.abs(mx)) { active = false; return; }
+      if (Math.abs(mx) < 8) return;
+      dragging = true;
+      track.classList.add('drag');
+      try { screen.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    dx = mx;
+    var w = screen.clientWidth;
+    var edge = (idx === 0 && dx > 0) || (idx === panels.length - 1 && dx < 0);
+    var shown = edge ? dx * 0.35 : dx;
+    track.style.transform = 'translateX(' + (-idx * w + shown) + 'px)';
+  });
+
+  function release(e) {
+    if (!active) return;
+    active = false;
+    if (!dragging) return;
+    dragging = false;
+    suppress = true;
+    window.setTimeout(function () { suppress = false; }, 60);
+    var w = screen.clientWidth;
+    var v = dx / Math.max(1, e.timeStamp - t0);
+    var next = idx;
+    if (dx < -w * 0.25 || v < -0.3) next = idx + 1;
+    else if (dx > w * 0.25 || v > 0.3) next = idx - 1;
+    track.classList.remove('drag');
+    track.style.transform = '';
+    go(next);
+  }
+  screen.addEventListener('pointerup', release);
+  screen.addEventListener('pointercancel', release);
+
+  function resetState() {
+    timers.forEach(function (t) { window.clearTimeout(t); });
+    timers = [];
+    [].forEach.call(screen.querySelectorAll('.scrim.open,.sheet.open'), function (el) { el.classList.remove('open'); });
+    var n = screen.querySelector('.notice'), u = $('undo');
+    n.classList.remove('undone');
+    u.hidden = false;
+    u.classList.remove('gone');
+    $('kc').value = '900';
+  }
+
+  $('replay').addEventListener('click', function () {
+    var target = idx;
+    resetState();
+    track.classList.remove('drag');
+    track.style.transform = '';
+    go(0, true);
+    later(function () { go(target); }, dur(400));
+  });
+
+  $('prev').addEventListener('click', function () { go(idx - 1); });
+  $('next').addEventListener('click', function () { go(idx + 1); });
+  $('rm').addEventListener('change', function () { screen.classList.toggle('rm', this.checked); });
+  $('lt').addEventListener('change', function () {
+    screen.classList.toggle('light', this.checked);
+    screen.classList.toggle('dark', !this.checked);
+  });
+
+  go(0, true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+import { File } from 'expo-file-system';
+import { FoodDef, visibleFoods } from './foods';
+import { getLang, t } from './i18n';
+import { supabase } from './supabase';
+
+/** Fotoğraftan çıkan tek besin. `amount` ve `unit` modelin tahmini miktarı. */
+export type PhotoFood = {
+  name: string;
+  amount: number;
+  unit: 'g' | 'ml' | 'adet';
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
+};
+
+const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+/** Sunucu sınırının biraz altı: base64 büyütmesinden sonra da sığsın. */
+const MAX_BYTES = 4_400_000;
+
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Baytları base64'e çevirir. Parçalar dizi olarak birleşir: büyük fotoğrafta hızlıdır. */
+export function toBase64(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i];
+    const b = bytes[i + 1] ?? 0;
+    const c = bytes[i + 2] ?? 0;
+    const n = (a << 16) | (b << 8) | c;
+    parts.push(
+      ALPHA[(n >> 18) & 63],
+      ALPHA[(n >> 12) & 63],
+      i + 1 < bytes.length ? ALPHA[(n >> 6) & 63] : '=',
+      i + 2 < bytes.length ? ALPHA[n & 63] : '='
+    );
+  }
+  return parts.join('');
+}
+
+/** Dosya okunup kontrol edilir: biçim ve boyut. Hatalı dosyada açıklayıcı hata atar. */
+async function readAsset(uri: string, rawMime: string): Promise<{ base64: string; mime: string }> {
+  const mime = rawMime.toLowerCase();
+  if (!ALLOWED.includes(mime)) {
+    throw new Error(t('diet.photo.err.format'));
+  }
+  const buf = await new File(uri).arrayBuffer();
+  if (buf.byteLength > MAX_BYTES) {
+    throw new Error(t('diet.photo.err.tooLarge'));
+  }
+  return { base64: toBase64(new Uint8Array(buf)), mime };
+}
+
+/**
+ * Galeriden bir fotoğraf seçtirir. Kütüphane izni verilmezse açıklayıcı hata
+ * atar; seçim iptalinde null. expo-image-picker dinamik yüklenir (bkz. captureFoodPhoto).
+ */
+export async function pickFoodPhoto(): Promise<{ base64: string; mime: string } | null> {
+  const ImagePicker = await import('expo-image-picker');
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    throw new Error(t('diet.photo.err.galleryPerm'));
+  }
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+  if (res.canceled || !res.assets?.length) return null;
+  const asset = res.assets[0];
+  return readAsset(asset.uri, asset.mimeType ?? 'image/jpeg');
+}
+
+/**
+ * Kameradan çeker. expo-image-picker dinamik yüklenir: bu paketi olmayan eski
+ * build'lerde uygulama açılışta çökmez, yalnızca bu düğmede hata verir.
+ */
+export async function captureFoodPhoto(): Promise<{ base64: string; mime: string } | null> {
+  const ImagePicker = await import('expo-image-picker');
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) {
+    throw new Error(t('diet.photo.err.cameraPerm'));
+  }
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+  if (res.canceled || !res.assets?.length) return null;
+  const asset = res.assets[0];
+  return readAsset(asset.uri, asset.mimeType ?? 'image/jpeg');
+}
+
+/**
+ * Ana ekrandan açılan fotoğraf ekranı, kaynağı (kamera/galeri) hemen başlatsın
+ * diye bekleyen isteği burada tutar. Ekran açılınca bir kez okunup temizlenir.
+ */
+export type PhotoSource = 'camera' | 'library';
+let pendingSource: PhotoSource | null = null;
+export function requestPhotoSource(source: PhotoSource): void {
+  pendingSource = source;
+}
+export function takePendingSource(): PhotoSource | null {
+  const s = pendingSource;
+  pendingSource = null;
+  return s;
+}
+
+/**
+ * Fotoğrafı işlev üzerinden analiz eder. Sonuç yalnızca önerilir: kullanıcı
+ * onaylamadan hiçbir şey kaydedilmez, bu yüzden burada yazma yok.
+ */
+export async function analyzeFoodPhoto(base64: string, mime: string): Promise<PhotoFood[]> {
+  const { data, error } = await supabase.functions.invoke<{
+    items?: PhotoFood[];
+    error?: string;
+  }>('food-photo', { body: { image: base64, mime, lang: getLang() } });
+
+  if (error) {
+    const raw = String((error as { message?: string }).message ?? error);
+    if (raw.includes('503')) throw new Error(t('diet.photo.err.notConfigured'));
+    if (raw.includes('429')) throw new Error(t('common.busy'));
+    if (raw.includes('413')) throw new Error(t('diet.photo.err.tooLarge'));
+    throw new Error(t('diet.photo.err.offline'));
+  }
+  if (data?.error) throw new Error(t('diet.photo.err.unparsed'));
+  return data?.items ?? [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Ad değişince değer: önce besin havuzu, yoksa tahmin                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Karşılaştırma için ad: küçük harf, parantez içi ve fazla boşluk atılır.
+ * Havuz Türkçe olduğu için arayüz dilinden bağımsız olarak 'tr-TR' kullanılır.
+ */
+function normName(s: string): string {
+  return s.toLocaleLowerCase('tr-TR').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Kullanıcının yazdığı ada en uygun havuz besini. Önce tam eşleşme; yoksa
+ * kısa aramalarda yanlış besin çıkmasın diye en az 4 harf şartı ile içeren
+ * ya da içerilen ad aranır (en kısa / en uzun ad kazanır). Eşleşme yoksa null.
+ */
+export function findPoolFood(name: string): FoodDef | null {
+  const q = normName(name);
+  if (q.length < 2) return null;
+  const pool = visibleFoods();
+  const exact = pool.find((f) => normName(f.name) === q);
+  if (exact) return exact;
+  if (q.length >= 4) {
+    const within = pool.filter((f) => normName(f.name).includes(q)).sort(
+      (a, b) => normName(a.name).length - normName(b.name).length
+    );
+    if (within[0]) return within[0];
+  }
+  const inside = pool.filter((f) => {
+    const n = normName(f.name);
+    return n.length >= 3 && q.includes(n);
+  }).sort((a, b) => normName(b.name).length - normName(a.name).length);
+  return inside[0] ?? null;
+}
+
+/**
+ * Havuzda olmayan bir ad için tahmin: verilen miktara göre değerler. Sonuç
+ * yalnızca önerilir; kaydetmeden önce kullanıcı onaylar.
+ */
+export async function estimateFood(name: string, amount: number, unit: 'g' | 'ml' | 'adet'): Promise<PhotoFood> {
+  const { data, error } = await supabase.functions.invoke<{ items?: PhotoFood[]; error?: string }>(
+    'food-photo',
+    { body: { name, amount, unit, lang: getLang() } }
+  );
+  if (error) throw new Error(t('diet.photo.err.estimate'));
+  const item = data?.items?.[0];
+  if (!item) throw new Error(t('diet.photo.err.notFound'));
+  return item;
+}

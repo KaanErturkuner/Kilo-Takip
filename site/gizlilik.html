@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kilo Takip — Gizlilik Politikası</title>
+  <meta name="description" content="Kilo Takip gizlilik politikası: hangi veriler işlenir, nerede tutulur ve nasıl silinir.">
+  <style>
+    :root {
+      --bg:#F4F7FC; --card:#FFFFFF; --cardAlt:#EAF0F9; --border:#D7E0EE;
+      --text:#0D1726; --dim:#4E5F7A; --faint:#8192A8;
+      --accent:#0E7490; --accentSoft:rgba(14,116,144,.12); --onAccent:#FFFFFF;
+      --good:#0F7A52; --goodSoft:rgba(15,122,82,.12); --warn:#8A5A00; --warnSoft:rgba(138,90,0,.12);
+      --g1:#0E7490; --g2:#4338CA; --g3:#BE185D;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:#13122A; --card:#1E1C3D; --cardAlt:#27244B; --border:#36325E;
+        --text:#ECEBFA; --dim:#AFAACF; --faint:#7A76A0;
+        --accent:#5BC0BE; --accentSoft:rgba(91,192,190,.16); --onAccent:#13122A;
+        --good:#5CCB91; --goodSoft:rgba(92,203,145,.15); --warn:#E8B65A; --warnSoft:rgba(232,182,90,.15);
+        --g1:#5BC0BE; --g2:#7C9CF5; --g3:#E79BC3;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:#13122A; --card:#1E1C3D; --cardAlt:#27244B; --border:#36325E;
+      --text:#ECEBFA; --dim:#AFAACF; --faint:#7A76A0;
+      --accent:#5BC0BE; --accentSoft:rgba(91,192,190,.16); --onAccent:#13122A;
+      --good:#5CCB91; --goodSoft:rgba(92,203,145,.15); --warn:#E8B65A; --warnSoft:rgba(232,182,90,.15);
+      --g1:#5BC0BE; --g2:#7C9CF5; --g3:#E79BC3;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; min-height:100vh; }
+    .wrap { max-width:620px; margin:0 auto; padding:34px 18px 56px; }
+    .top { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+    .mark { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3)); flex:none; }
+    .brand { font-weight:800; font-size:15px; color:var(--dim); letter-spacing:.2px; }
+    h1 { font-size:30px; line-height:1.15; letter-spacing:-.5px; margin:14px 0 8px; }
+    .meta { color:var(--faint); font-size:13.5px; margin:0 0 18px; }
+    .lead { color:var(--dim); margin:0 0 18px; }
+    .bar { height:4px; width:64px; border-radius:2px; background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3)); margin:0 0 22px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:14px; }
+    .head { display:flex; align-items:center; gap:12px; margin:0 0 12px; }
+    .num { width:30px; height:30px; border-radius:10px; background:var(--accentSoft); color:var(--accent); font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; flex:none; }
+    h2 { font-size:17px; margin:0; }
+    p { margin:0 0 10px; }
+    p:last-child { margin-bottom:0; }
+    .dim { color:var(--dim); }
+    .data { display:grid; grid-template-columns:1fr; gap:10px; }
+    .item { background:var(--cardAlt); border-radius:14px; padding:12px 14px; }
+    .item b { display:block; margin-bottom:2px; }
+    .item span { color:var(--dim); font-size:14.5px; }
+    .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .tag { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--accentSoft); color:var(--accent); }
+    .tag.ok { background:var(--goodSoft); color:var(--good); }
+    .tag.opt { background:var(--warnSoft); color:var(--warn); }
+    .callout { border-radius:14px; padding:14px; background:var(--goodSoft); color:var(--text); }
+    .callout b { color:var(--good); }
+    ul { padding-left:0; margin:0; list-style:none; }
+    li { position:relative; padding:6px 0 6px 22px; color:var(--text); }
+    li::before { content:""; position:absolute; left:2px; top:14px; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+    a { color:var(--accent); font-weight:700; text-decoration:none; }
+    a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+    details { border-top:1px solid var(--border); margin-top:14px; padding-top:14px; }
+    summary { cursor:pointer; font-weight:800; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+    summary::-webkit-details-marker { display:none; }
+    summary::after { content:"+"; color:var(--accent); font-size:20px; line-height:1; }
+    details[open] summary::after { content:"–"; }
+    details p { margin-top:10px; color:var(--dim); }
+    .foot { text-align:center; color:var(--faint); font-size:13px; margin-top:20px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top"><div class="mark" aria-hidden="true"></div><span class="brand">Kilo Takip</span></div>
+    <h1>Gizlilik politikası</h1>
+    <p class="meta">Son güncelleme: 6 Kasım 2026 · <a href="mailto:kaan.erturkuner.00@gmail.com">kaan.erturkuner.00@gmail.com</a></p>
+    <p class="lead">Kilo Takip, hangi verileri neden kullandığını ve bu verilerin nasıl silineceğini burada açıklar. Uygulama tıbbi bir cihaz değildir ve sağlık tavsiyesi vermez.</p>
+    <div class="bar"></div>
+
+    <section class="card">
+      <div class="head"><span class="num">1</span><h2>Hangi veriler işlenir</h2></div>
+      <div class="data">
+        <div class="item"><b>Hesap</b><span>E-posta adresi ve şifre. Şifre, kimlik sağlayıcısında korunur.</span><div class="tags"><span class="tag">Zorunlu</span></div></div>
+        <div class="item"><b>Takip kayıtları</b><span>Kilo, öğün, antrenman, su ve hedefler.</span><div class="tags"><span class="tag">Zorunlu</span></div></div>
+        <div class="item"><b>Laboratuvar sonucu</b><span>Eklediğin dosya telefonunda durur. Analiz istediğinde dosya, analiz için Anthropic'e gönderilir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
+        <div class="item"><b>Adım verisi</b><span>Apple Sağlık veya Health Connect'ten yalnızca okunur, bugünkü sayın gösterilir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
+        <div class="item"><b>Yemek fotoğrafı</b><span>Besin tahmini için analiz edilir. Kaydı sen onaylarsın.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
+        <div class="item"><b>Mini yardımcı</b><span>Yazdığın metin ve ilgili kayıtlar, yanıt üretmek için gönderilir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">2</span><h2>Veriler nerede tutulur</h2></div>
+      <ul>
+        <li><b>Telefonunda:</b> Kayıtların bir kopyası cihazda durur; uygulama çevrimdışı da çalışır. Laboratuvar dosyaların yalnızca bu telefonda saklanır ve buluta yüklenmez.</li>
+        <li><b>Bulutta:</b> Hesabına bağlı yedek Supabase altyapısında tutulur. Yalnızca sen, kimlik doğrulamasıyla erişebilirsin.</li>
+        <li><b>Yapay zekâ:</b> Yemek fotoğrafı analizi, Mini istekleri ve laboratuvar dosyası analizi Anthropic API'sine iletilir. Bu isteklerde veri, yanıt üretmek için kullanılır; uygulama bu veriyi ayrıca saklamaz. Anthropic'in kendi saklama politikası geçerlidir. Laboratuvar analizini yalnızca sen başlattığında gönderilir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">3</span><h2>Verileri neden kullanıyoruz</h2></div>
+      <p>Yalnızca uygulamanın çalışması için: kayıtlarını senkronize etmek, grafik ve özetleri göstermek, öneri üretmek ve hesabını yönetmek.</p>
+      <p><b>Reklam için kullanmıyor, satmıyoruz.</b></p>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">4</span><h2>Üçüncü taraflar</h2></div>
+      <div class="data">
+        <div class="item"><b>Supabase</b><span>Kimlik doğrulama ve bulut yedeği.</span></div>
+        <div class="item"><b>Anthropic</b><span>Fotoğraf analizi ve Mini yanıtları, yalnızca bu özellikleri kullandığında.</span></div>
+        <div class="item"><b>Apple Sağlık / Health Connect</b><span>Adım verisi okuması, yalnızca izin verirsen.</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">5</span><h2>Verilerini silmek</h2></div>
+      <div class="callout">
+        <p><b>Hesabını ve tüm verilerini uygulama ayarlarından silebilirsin.</b></p>
+        <p>Silme kalıcıdır: kilo, beslenme, antrenman, su ve laboratuvar kayıtların, bulut yedeğin ve hesabın kaldırılır. Telefondaki kopya da silinir. Uygulamayı silmek tek başına bulut verisini silmez; önce hesabı sil.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">6</span><h2>İzinler</h2></div>
+      <p>Kamera, fotoğraf kitaplığı, bildirim ve sağlık verisi izinleri isteğe bağlıdır. İstediğin zaman iPhone veya Android ayarlarından geri alabilirsin; ilgili özellik kapanır, diğerleri çalışmaya devam eder.</p>
+    </section>
+
+    <section class="card">
+      <div class="head"><span class="num">7</span><h2>Değişiklikler ve iletişim</h2></div>
+      <p>Bu politika değişirse bu sayfada güncellenir. Soru ve talepler için <a href="mailto:kaan.erturkuner.00@gmail.com">kaan.erturkuner.00@gmail.com</a>.</p>
+      <details>
+        <summary>English summary</summary>
+        <p>Kilo Takip stores your account (email, password), weight, meal, workout, water and lab records, and optional step data (read-only, from Apple Health or Health Connect). Records stay on your phone and are backed up to Supabase cloud storage linked to your account. Lab files stay on your phone and are never uploaded to cloud storage, but when you ask for a lab analysis the file is sent to Anthropic's API. Food photos and Mini requests also go to Anthropic's API. We do not store these requests; Anthropic's own retention policy applies. We do not sell your data or use it for advertising. Delete your account and all cloud data from the app settings; this is permanent. Contact: kaan.erturkuner.00@gmail.com.</p>
+      </details>
+    </section>
+
+    <p class="foot">Kilo Takip · 2026 · <a href="index.html">Destek</a></p>
+  </main>
+</body>
+</html>

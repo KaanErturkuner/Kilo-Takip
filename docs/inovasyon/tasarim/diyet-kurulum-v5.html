@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet Kurulum v5 — Üç bölgeli kalori çubuğu ve onaylı Mini metni</title>
+<style>
+*{box-sizing:border-box}
+:root{--page-bg:#EEF2F8;--page-ink:#1E293B;--page-card:#FFFFFF;--page-line:#CBD5E1;--page-dim:#475569}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--page-bg);color:var(--page-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:var(--page-dim);margin:0 0 6px}
+.note{background:var(--page-card);border:1px solid var(--page-line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+/* Palet A (Sakin Teal). Kalori bölgeleri: mavi (altında), teal (hedef aralığı), ocher (üstünde). Kırmızı ve yeşil yok. */
+.frame{position:relative;overflow:hidden;min-width:0;max-width:380px;height:680px;margin:0 auto;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--zone-low:#6F9FD8;--zone-goal:#8FE3D6;--zone-high:#C9A36A;--dot:#F1F5F9}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--zone-low:#4A7FC0;--zone-goal:#0E7490;--zone-high:#B7791F;--dot:#0D1726}
+
+.track{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;width:100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:18px 24px 20px;display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame h1{font-size:22px;line-height:1.2;margin:6px 0 0}
+.frame h2{font-size:20px;line-height:1.25;margin:6px 0 0}
+.frame .lead{margin:0;color:var(--dim);font-size:14px}
+.frame .hint{margin:2px 0 0;color:var(--dim);font-size:13px;line-height:1.45}
+.frame .sub{font-size:12px;color:var(--dim)}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.frame .rows{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.frame .rows div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:11px 14px;border-top:1px solid var(--border);font-size:14px}
+.frame .rows div:first-child{border-top:0}
+.frame .rows > div > span{color:var(--dim);font-size:13px}
+.frame .rows b{font-weight:600}
+
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;padding:6px 2px;border-radius:14px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;cursor:pointer;min-width:0;text-align:center}
+.chip b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip small{font-size:11px;color:var(--dim)}
+.chip[aria-checked="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip[aria-checked="true"] small{color:var(--text);font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:14px;cursor:pointer}
+.pill[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:700}
+
+/* Kalori çubuğu: 8 px, üç bölge, ortada çizgi ve gri ölçek yok */
+.kcal-bar{position:relative;height:8px;margin:18px 0 6px}
+.seg{position:absolute;top:0;bottom:0;display:block}
+.seg.low{left:0;width:46.6667%;background:var(--zone-low);border-right:2px solid var(--card)}
+.seg.goal{left:46.6667%;width:13.3333%;background:var(--zone-goal);border-right:2px solid var(--card)}
+.seg.high{left:60%;width:40%;background:var(--zone-high)}
+.kcal-bar .dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 2px var(--card);left:30%;transition:left 160ms ease-out}
+.axis{position:relative;height:16px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;top:0;white-space:nowrap}
+.axis .a0{left:0}
+.axis .a1{left:33.3333%;transform:translateX(-50%)}
+.axis .a2{right:0}
+.legend{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:6px}
+.legend li{display:flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:14px;height:8px;border-radius:2px;flex:0 0 auto}
+.sw.low{background:var(--zone-low)}
+.sw.goal{background:var(--zone-goal)}
+.sw.high{background:var(--zone-high)}
+
+.field{display:grid;gap:4px;margin-top:8px}
+.field > span{font-size:12px;color:var(--dim);font-weight:600}
+.field input,.field textarea{width:100%;border-radius:12px;border:1px solid var(--dim);background:var(--card);color:var(--text);font-family:inherit;font-size:16px;padding:10px 12px}
+.field input{min-height:48px}
+.field textarea{min-height:96px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.field textarea::placeholder{color:var(--dim);opacity:1}
+
+.warn{border:1px solid var(--zone-low);background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px}
+.notice{border:1px dashed var(--dim);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--text)}
+.decision{font-size:12px;color:var(--text);border:1px dashed var(--dim);border-radius:10px;padding:6px 10px;margin:0}
+.mk{display:inline-block;font-size:11px;font-style:normal;font-weight:600;color:var(--text);border:1px dashed var(--dim);border-radius:8px;padding:2px 7px;margin-left:4px;white-space:nowrap}
+.aydinlatma{border:1px solid var(--accent);background:var(--soft);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--text);display:flex;flex-direction:column;gap:6px}
+.medical{font-size:12px;color:var(--text);border-left:3px solid var(--accent);padding:4px 0 4px 10px;margin:0}
+
+.nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:auto;padding-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px 12px;text-align:center;text-decoration:none;cursor:pointer;line-height:1.2}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.btn:disabled{opacity:.5;cursor:default}
+.frame a.btn{color:var(--onAccent)}
+.frame a.btn.ghost{color:var(--text)}
+
+.frame details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px}
+.frame summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+.frame summary::-webkit-details-marker{display:none}
+.frame summary::after{content:"+";font-size:18px;color:var(--dim);line-height:1}
+.frame details[open] summary::after{content:"−"}
+.frame details .inner{padding:4px 0 6px;font-size:13px;color:var(--dim)}
+
+/* Mini onay satırları: varsayılan onay yok */
+.frame .rows .map{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--border);font-size:14px}
+.frame .rows .map:first-child{border-top:0}
+.frame .rows .map span{color:var(--text);font-size:14px}
+.frame .rows .map small{display:block;color:var(--dim);font-size:12px}
+.frame .rows .map.no small{color:var(--text)}
+.pressbtn{min-height:40px;min-width:96px;padding:4px 12px;border-radius:999px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer}
+.pressbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:700}
+.pressbtn[disabled]{border-style:dashed;color:var(--dim);cursor:default}
+
+.foot{font-size:11px;color:var(--dim);margin:8px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Diyet kurulumu — Kurulum v5</h1>
+  <p>Kalori çubuğu üç bölgeli: mavi (hedefin altında), teal (hedef aralığı), ocher (hedefin üstünde). Her bölgenin yanında metin etiketi var; kırmızı ve yeşil kullanılmaz. Uyarı yalnızca 1000 kcal altında çıkar. Öğün varsayılanı 3, seçim 1–4. Alerji sorusu yapısaldır ve Mini'ye gitmez; tercih metni Mini'ye gider ve her maddeyi sen onaylarsın. Palet A (Sakin Teal). Tüm sayılar örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Değişenler (v4'e göre)</h2>
+    <ul>
+      <li><b>Kalori çubuğu:</b> 8 px, üç bölge (mavi, teal, ocher), her bölgenin metin etiketi. Ortadaki çizgi ve gri ölçek kalktı. Eksen "1000" etiketi gerçek konumunda (%33,3).</li>
+      <li><b>Uyarı:</b> eşik 1000 kcal. "Emin misin?" yalnızca altındayken çıkar; "Evet" girişe izin verir, "Geri dön" kalori ekranına döner.</li>
+      <li><b>Öğün:</b> varsayılan 3. 1–4 tek seçim.</li>
+      <li><b>Alerji:</b> yapısal seçim, "Kategori listesi karar bekliyor" işaretiyle. Mini'ye gönderilmez.</li>
+      <li><b>Tercih:</b> serbest metin kutusu; metni yalnızca bu alan Mini'ye gönderir. Metin boşsa "yok" sayılır ve devam edilir.</li>
+      <li><b>Mini onayı:</b> maddeler varsayılan "Onaylı" gelmez; her maddeyi sen onaylarsın. Eşleşmeyen madde kaydedilmez.</li>
+      <li><b>Özet:</b> boş satır "Belirtilmedi (güvence değildir)" yazar.</li>
+    </ul>
+  </section>
+
+  <section class="note">
+    <h2>Açık karar noktaları</h2>
+    <ul>
+      <li>Alerjen kategorileri (yumurta, soya, kabuklu deniz ürünü, susam): karar bekliyor. `foods.ts` ve `beslenme.md` §7 gerekir.</li>
+      <li>Kalori uyarı eşiği: tasarım 1000 kcal, `beslenme.md` §3 taban 1200 kcal. Diyetisyen teyidi bekliyor.</li>
+      <li>Mini'ye metin gönderimi: sağlayıcı adı ve saklama süresi karar bekliyor. Aydınlatma metni bu karara bağlı.</li>
+      <li>Tıbbi güvence notu ve kalori eşiği: diyetisyen onayı.</li>
+    </ul>
+  </section>
+</div>
+
+<template id="flow">
+  <div class="track">
+
+    <!-- 1: Hedef onayı (rakam yok) -->
+    <section class="panel" data-name="hedef">
+      <div class="top"><span class="kick">Diyet · Hedef</span><span class="tag">Önizleme · taslak</span></div>
+      <h1>Hedefin hazır</h1>
+      <p class="lead">Hedefin profiline göre önerildi. Aralığın içindeysen değiştirmene gerek yok.</p>
+      <div class="card" style="margin-top:6px">
+        <div class="kick">Hedefin</div>
+        <div style="font-size:17px;font-weight:700;margin-top:4px">Kilo vermek</div>
+        <div class="sub" style="margin-top:2px">Profilinden geldi · örnek</div>
+      </div>
+      <div class="nav" style="grid-template-columns:minmax(0,1fr)">
+        <button class="btn" type="button" data-go="ogun">Devam et</button>
+        <button class="btn ghost" type="button" data-go="kalori">Hedefi ayarla</button>
+      </div>
+      <p class="hint" style="margin-top:6px">Bu bir tıbbi tavsiye değildir. Sağlık durumun varsa bir hekim ya da diyetisyenle birlikte kontrol et.</p>
+    </section>
+
+    <!-- 2: Kalori (girdiye bağlı çubuk) -->
+    <section class="panel" data-name="kalori">
+      <div class="top"><span class="kick">Adım 1 / 4 · Hedef</span><span class="tag">Taslak</span></div>
+      <h2>Günlük kalori</h2>
+      <p class="hint">Hedef aralığı profilinden hesaplanır (örnek). Kaloriyi elle yazabilirsin.</p>
+
+      <label class="field" style="margin-top:4px"><span>Günlük kalori (kcal)</span><input class="kc" type="number" inputmode="numeric" value="1600" aria-label="Günlük kalori, kcal"></label>
+
+      <div class="kcal-bar" role="img" aria-label="Kalori bölgeleri, 0 ile 3000 kcal arası. Hedefin altında: 0 ile 1400 kcal. Hedef aralığında: 1400 ile 1800 kcal (örnek). Hedefin üstünde: 1800 ile 3000 kcal.">
+        <i class="seg low"></i><i class="seg goal"></i><i class="seg high"></i>
+        <i class="dot"></i>
+      </div>
+      <div class="axis"><span class="a0">0</span><span class="a1">1000</span><span class="a2">3000 kcal</span></div>
+      <ul class="legend">
+        <li><i class="sw low"></i><span>Hedefin altında · 0–1.400 kcal</span></li>
+        <li><i class="sw goal"></i><span>Hedef aralığında · 1.400–1.800 kcal (örnek)</span></li>
+        <li><i class="sw high"></i><span>Hedefin üstünde · 1.800 kcal ve üzeri</span></li>
+      </ul>
+      <p class="sub kcs" aria-live="polite" style="margin:8px 0 0"></p>
+
+      <details style="margin-top:4px">
+        <summary>Makrolar (ayrıntı)</summary>
+        <div class="inner">
+          <label class="field" style="margin-top:4px"><span>Protein (g) · örnek boş</span><input type="number" inputmode="numeric" placeholder="örnek 120" aria-label="Günlük protein hedefi, gram"></label>
+          <label class="field"><span>Karbonhidrat (g) · örnek boş</span><input type="number" inputmode="numeric" placeholder="örnek 200" aria-label="Günlük karbonhidrat hedefi, gram"></label>
+          <label class="field"><span>Yağ (g) · örnek boş</span><input type="number" inputmode="numeric" placeholder="örnek 60" aria-label="Günlük yağ hedefi, gram"></label>
+          <p class="sub" style="margin:8px 0 0">Boş bırakırsan önerilen dağılım kullanılır.</p>
+        </div>
+      </details>
+
+      <div class="nav">
+        <button class="btn ghost" type="button" data-go="hedef">Geri</button>
+        <button class="btn" type="button" data-kcal-ok>Tamam</button>
+      </div>
+    </section>
+
+    <!-- 3: Uyarı, yalnızca 1000 kcal altında -->
+    <section class="panel" data-name="uyari">
+      <div class="top"><span class="kick">Hedef · uyarı</span><span class="tag">Taslak</span></div>
+      <h2>Emin misin?</h2>
+      <div class="warn" role="alert" style="margin-top:6px">
+        <span data-val="kcal-warn">Girdiğin değer 900 kcal</span>, 1000 kcal'in altında. Bu değerle devam edersen menü de bu hedefe göre kurulur.
+      </div>
+      <p class="hint">Engel yok. Bir sağlık durumun varsa devam etmeden bir hekim ya da diyetisyenle konuş.</p>
+      <p class="decision">Eşik 1000 kcal (tasarım kararı). Diyetisyen teyidi bekliyor: 1000 ya da 1200 kcal.</p>
+      <div class="nav" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:auto">
+        <button class="btn" type="button" data-go="ogun">Evet</button>
+        <button class="btn ghost" type="button" data-back-kcal>Geri dön</button>
+      </div>
+    </section>
+
+    <!-- 4: Öğün (tek seçim, 1–4, varsayılan 3) -->
+    <section class="panel" data-name="ogun">
+      <div class="top"><span class="kick">Adım 2 / 4 · Öğün</span><span class="tag">Taslak</span></div>
+      <h2>Günde kaç öğün?</h2>
+      <div class="chips" role="radiogroup" aria-label="Günlük öğün sayısı" data-key="meals">
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="1" data-label="1 öğün" data-low="1"><b>1</b><small>öğün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="2" data-label="2 öğün" data-low="1"><b>2</b><small>öğün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="true" data-v="3" data-label="3 öğün" data-def="1"><b>3</b><small>varsayılan</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="4" data-label="4 öğün"><b>4</b><small>öğün</small></button>
+      </div>
+      <p class="hint">Öğün sayın menünün yapısını belirler. Porsiyonları sonra düzenleyicide ayarlarsın.</p>
+      <div class="notice" data-low-note hidden>1–2 öğünde porsiyonları sen paylaştırırsın; menü elle kurulur. Bu bir tıbbi tavsiye değildir.</div>
+      <div class="nav" style="margin-top:auto"><button class="btn ghost" type="button" data-go="kalori">Geri</button><button class="btn" type="button" data-go="alerji">Devam</button></div>
+    </section>
+
+    <!-- 5: Alerji ve sağlık nedeni (yapısal, Mini'ye gitmez) -->
+    <section class="panel" data-name="alerji">
+      <div class="top"><span class="kick">Adım 3 / 4 · Alerji</span><span class="tag">Taslak</span></div>
+      <h2>Alerjin ya da sağlık nedenin var mı?</h2>
+      <p class="hint">İşaretlediklerin menüden hiç çıkarılır. Bu soru yapısaldır; yazdığın metin buraya girmez.</p>
+      <div class="pills" role="group" aria-label="Alerji ve sağlık nedeni" data-multi="allergy">
+        <button class="pill" type="button" data-pill data-v="Laktozsuz" aria-pressed="false">Laktozsuz</button>
+        <button class="pill" type="button" data-pill data-v="Glutensiz" aria-pressed="false">Glutensiz</button>
+        <button class="pill" type="button" data-pill data-v="Kuruyemişsiz" aria-pressed="false">Kuruyemişsiz</button>
+      </div>
+      <div class="notice" style="margin-top:8px">
+        <b>Kategori listesi karar bekliyor.</b> Yumurta, soya, kabuklu deniz ürünü ve susam kategorileri henüz eklenmedi; bu liste eksiktir.
+      </div>
+      <p class="medical" style="margin-top:6px"><b>Tıbbi güvence değildir.</b> Alerjin varsa ürün etiketini her zaman kendin kontrol et.</p>
+      <p class="sub" style="margin:0">Hiçbirini seçmezsen özette "Belirtilmedi (güvence değildir)" yazar.</p>
+      <div class="nav" style="margin-top:auto"><button class="btn ghost" type="button" data-go="ogun">Geri</button><button class="btn" type="button" data-go="tercih">Devam</button></div>
+    </section>
+
+    <!-- 6: Beslenme tercihi (Mini metin kutusu) -->
+    <section class="panel" data-name="tercih">
+      <div class="top"><span class="kick">Adım 3 / 4 · Tercih</span><span class="tag">İsteğe bağlı</span></div>
+      <h2>Beslenme tercihin var mı?</h2>
+      <div class="aydinlatma" role="note">
+        <b>Yazdığın metin bir yapay zekâ servisine gönderilir.</b>
+        <span>Bu alanı boş bırakırsan hiçbir metin gönderilmez ve menü yine oluşturulur.</span>
+        <span><span class="mk">Karar bekliyor</span> Sağlayıcı adı ve saklama süresi.</span>
+      </div>
+      <label class="field" style="margin-top:6px"><span>Beslenme tercihin (serbest metin)</span><textarea class="avoid" placeholder="örn. kırmızı et yok, mantar olmasın">kırmızı et yok, mantar, ıspanak, hindistan cevizi</textarea></label>
+      <div class="nav" style="margin-top:auto">
+        <button class="btn ghost" type="button" data-go="alerji">Geri</button>
+        <div style="display:grid;gap:6px">
+          <button class="btn" type="button" data-send>Metni gönder</button>
+          <button class="btn ghost" type="button" data-skip>Yazmadan devam et</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7: Mini onayı (her madde kullanıcı onayı) -->
+    <section class="panel" data-name="mini">
+      <div class="top"><span class="kick">Adım 3 / 4 · Mini onayı</span><span class="tag">Örnek eşleme</span></div>
+      <h2>Şunu anladım, doğru mu?</h2>
+      <p class="hint">Mini metnini şu maddelere ayırdı. Hiçbir madde kendiliğinden onaylı gelmez; onayladığın madde kaydedilir.</p>
+      <div class="rows" style="margin-top:6px">
+        <div class="map" data-item="kirmizi" data-label="Kırmızı et yok"><span>Kırmızı et yok<small>Tercih · metninde: "kırmızı et yok"</small></span><button class="pressbtn" type="button" data-approve aria-pressed="false">Onayla</button></div>
+        <div class="map" data-item="mantar" data-label="Mantar"><span>Mantar<small>İstemediğin · metninde: "mantar"</small></span><button class="pressbtn" type="button" data-approve aria-pressed="false">Onayla</button></div>
+        <div class="map" data-item="ispanak" data-label="Ispanak"><span>Ispanak<small>İstemediğin · metninde: "ıspanak"</small></span><button class="pressbtn" type="button" data-approve aria-pressed="false">Onayla</button></div>
+        <div class="map no" data-item="hindistan"><span>Hindistan cevizi<small>Eşleşmedi. Kaydedilmez.</small></span><button class="pressbtn" type="button" disabled>Eşleşmedi</button></div>
+      </div>
+      <p class="sub" data-count style="margin:6px 0 0">0 madde onaylandı. Onaylamadığın madde kaydedilmez.</p>
+      <p class="sub" style="margin:0">Örnek eşleme; gerçek Mini yanıtı değildir.</p>
+      <div class="nav" style="margin-top:auto"><button class="btn ghost" type="button" data-go="tercih">Geri</button><button class="btn" type="button" data-go="ozet">Devam</button></div>
+    </section>
+
+    <!-- 8: Özet -->
+    <section class="panel" data-name="ozet">
+      <div class="top"><span class="kick">Adım 4 / 4 · Özet · örnek</span><span class="tag">Taslak</span></div>
+      <h2>Menün için özet</h2>
+      <div class="rows" style="margin-top:6px">
+        <div><span>Hedef</span><b>Kilo vermek · hedef aralığında</b></div>
+        <div><span>Kalori</span><b data-val="kcal">1.600 kcal · hedef aralığında</b></div>
+        <div><span>Öğün</span><b data-val="meals">3 öğün · varsayılan</b></div>
+        <div><span>Alerji</span><b data-val="allergy">Belirtilmedi (güvence değildir)</b></div>
+        <div><span>Onaylanan tercih ve istemedikler</span><b data-val="approved">Belirtilmedi (güvence değildir)</b></div>
+      </div>
+
+      <details style="margin-top:6px">
+        <summary>Makrolar (önerilen dağılım)</summary>
+        <div class="inner">
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Protein</span><b style="color:var(--text)">örnek 120 g</b></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Karbonhidrat</span><b style="color:var(--text)">örnek 200 g</b></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Yağ</span><b style="color:var(--text)">örnek 60 g</b></div>
+        </div>
+      </details>
+
+      <p class="medical">Bu kayıt tıbbi güvence değildir. Alerjin varsa ürün etiketini kontrol et.</p>
+
+      <div class="nav" style="margin-top:auto">
+        <button class="btn ghost" type="button" data-go="hedef">Düzenle</button>
+        <a class="btn" href="kurulum-kaydet-onay-v5.html">Menüyü oluştur</a>
+      </div>
+      <p class="foot">Örnek veri. Menüyü kaydetmeden önce onay ekranı açılır.</p>
+    </section>
+
+  </div>
+</template>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var tpl = document.getElementById('flow');
+  var MAX = 3000, LOW = 1000, ZONE_MIN = 1400, ZONE_MAX = 1800;
+
+  function init(frame) {
+    var track = frame.querySelector('.track');
+    var panels = Array.prototype.slice.call(track.children);
+    var kc = frame.querySelector('.kc');
+    var dot = frame.querySelector('.kcal-bar .dot');
+    var kcs = frame.querySelector('.kcs');
+    var warnVal = frame.querySelector('[data-val="kcal-warn"]');
+    var avoid = frame.querySelector('.avoid');
+    var sendBtn = frame.querySelector('[data-send]');
+    var countEl = frame.querySelector('[data-count]');
+    var S = { approved: [] };
+
+    function idxOf(name) {
+      for (var i = 0; i < panels.length; i++) {
+        if (panels[i].getAttribute('data-name') === name) return i;
+      }
+      return 0;
+    }
+    function go(name) {
+      track.scrollTo({ left: idxOf(name) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function setText(key, text) {
+      frame.querySelectorAll('[data-val="' + key + '"]').forEach(function (el) { el.textContent = text; });
+    }
+
+    /* Kalori: çubuk ve durum metni girdiğe bağlı. Renk yerine konum ve metin. */
+    function paintKcal() {
+      var v = parseFloat(kc.value);
+      if (isNaN(v)) {
+        dot.hidden = true;
+        kcs.textContent = 'Değer girilmedi. Hedef aralığı örnek olarak gösterilir.';
+        setText('kcal', 'Girilmedi');
+        return;
+      }
+      dot.hidden = false;
+      dot.style.left = (Math.max(0, Math.min(MAX, v)) / MAX * 100) + '%';
+      var where = v < ZONE_MIN ? 'hedefin altında' : (v <= ZONE_MAX ? 'hedef aralığında' : 'hedefin üstünde');
+      kcs.textContent = 'Girdiğin ' + Math.round(v) + ' kcal · ' + where + ' (aralık örnek).';
+      if (warnVal) warnVal.textContent = 'Girdiğin değer ' + Math.round(v) + ' kcal';
+      setText('kcal', Math.round(v).toLocaleString('tr-TR') + ' kcal · ' + where);
+    }
+
+    function pickMeal(opt) {
+      frame.querySelectorAll('[data-key="meals"] [role=radio]').forEach(function (o) {
+        o.setAttribute('aria-checked', o === opt ? 'true' : 'false');
+      });
+      var txt = opt.getAttribute('data-label') + (opt.hasAttribute('data-def') ? ' · varsayılan' : '');
+      setText('meals', txt);
+      frame.querySelector('[data-low-note]').hidden = !opt.hasAttribute('data-low');
+    }
+
+    function togglePill(p) {
+      var on = p.getAttribute('aria-pressed') !== 'true';
+      p.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var picked = Array.prototype.slice.call(frame.querySelectorAll('[data-multi="allergy"] [aria-pressed="true"]'))
+        .map(function (x) { return x.getAttribute('data-v'); });
+      setText('allergy', picked.length ? picked.join(', ') : 'Belirtilmedi (güvence değildir)');
+    }
+
+    function renderApproved() {
+      setText('approved', S.approved.length ? S.approved.join(', ') : 'Belirtilmedi (güvence değildir)');
+      if (countEl) countEl.textContent = S.approved.length + ' madde onaylandı. Onaylamadığın madde kaydedilmez.';
+    }
+    function toggleApprove(b) {
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? 'Onaylandı' : 'Onayla';
+      S.approved = Array.prototype.slice.call(frame.querySelectorAll('[data-item]'))
+        .filter(function (row) {
+          var x = row.querySelector('[data-approve]');
+          return x && x.getAttribute('aria-pressed') === 'true';
+        })
+        .map(function (row) { return row.getAttribute('data-label'); });
+      renderApproved();
+    }
+    function resetApprove() {
+      frame.querySelectorAll('[data-approve]').forEach(function (b) {
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = 'Onayla';
+      });
+      S.approved = [];
+      renderApproved();
+    }
+
+    kc.addEventListener('input', paintKcal);
+    avoid.addEventListener('input', function () { sendBtn.disabled = !avoid.value.trim(); });
+
+    frame.addEventListener('click', function (e) {
+      var t = e.target.closest('button');
+      if (!t || t.disabled) return;
+      if (t.hasAttribute('data-kcal-ok')) {
+        var v = parseFloat(kc.value);
+        if (!isNaN(v) && v < LOW) { paintKcal(); go('uyari'); } else { paintKcal(); go('ogun'); }
+        return;
+      }
+      if (t.hasAttribute('data-back-kcal')) {
+        go('kalori');
+        setTimeout(function () { kc.focus(); }, 320);
+        return;
+      }
+      if (t.hasAttribute('data-send')) {
+        resetApprove();
+        go('mini');
+        return;
+      }
+      if (t.hasAttribute('data-skip')) {
+        resetApprove();
+        go('ozet');
+        return;
+      }
+      if (t.hasAttribute('data-approve')) { toggleApprove(t); return; }
+      if (t.hasAttribute('data-pill')) { togglePill(t); return; }
+      if (t.getAttribute('role') === 'radio') { pickMeal(t); return; }
+      if (t.hasAttribute('data-go')) {
+        if (t.getAttribute('data-go') === 'ozet') renderApproved();
+        go(t.getAttribute('data-go'));
+      }
+    });
+
+    frame.querySelectorAll('[data-key="meals"] [aria-checked="true"]').forEach(function (c) { pickMeal(c); });
+    paintKcal();
+    sendBtn.disabled = !avoid.value.trim();
+    renderApproved();
+  }
+
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+      init(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor hareket önizlemesi</title>
+<style>
+:root{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}}
+:root[data-theme="dark"]{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{max-width:460px;margin:0 auto}
+h1{font-size:20px;margin:6px 0 4px}
+.lead{font-size:13px;color:var(--dim);margin:0 0 12px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.btn:active{opacity:.75}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);min-height:44px}
+.demo{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;min-width:0}
+.demo h2{font-size:16px;margin:0 0 2px}
+.meta{font-size:12px;color:var(--dim);margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kick{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.num{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:8px}
+.track>i{display:block;height:100%;background:var(--accent);border-radius:4px;transform-origin:left center;transform:scaleX(var(--p,0));transition:transform 300ms cubic-bezier(.33,1,.68,1)}
+.dots{display:flex;gap:8px;margin:10px 0}
+.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--dim);background:transparent;transition:background-color 180ms ease-out,border-color 180ms ease-out}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.dot.hit{animation:hit 180ms cubic-bezier(.33,1,.68,1)}
+@keyframes hit{from{transform:scale(.8)}to{transform:scale(1)}}
+.hint{font-size:12px;color:var(--dim);margin:8px 0 0}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.slot{position:relative;font-size:12px;text-align:center;border:1px solid var(--dim);border-radius:10px;padding:8px 2px;color:var(--dim);overflow:hidden}
+.slot .fill{position:absolute;inset:0;background:var(--soft);opacity:0;transition:opacity 200ms ease-out}
+.slot .ring{position:absolute;inset:-1px;border:2px solid var(--accent);border-radius:10px;opacity:0;transition:opacity 250ms ease-out}
+.slot span{position:relative}
+.slot.done{color:var(--text);border-color:var(--accent)}
+.slot.done .fill{opacity:1}
+.slot.now .ring{opacity:1}
+.slot.now{color:var(--text);font-weight:700}
+.enter{opacity:1}
+.demo.play .enter{animation:enter 280ms cubic-bezier(.33,1,.68,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.demo.play .e2{animation-delay:40ms}
+.demo.play .e3{animation-delay:80ms}
+.card-sm{border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;background:var(--bg)}
+.ex-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
+.ex-row:first-child{border-top:0;padding-top:0}
+.nxt{transition:opacity 280ms cubic-bezier(.33,1,.68,1),transform 280ms cubic-bezier(.33,1,.68,1)}
+.nxt.hide{opacity:0;transform:translateX(16px)}
+.ring-wrap{display:flex;align-items:center;gap:14px}
+.ring-wrap svg{flex:none}
+.ring-bg{stroke:var(--border)}
+.ring-fg{stroke:var(--accent);transition:stroke-dashoffset 300ms cubic-bezier(.33,1,.68,1)}
+.fade{transition:opacity 200ms ease-out}
+.fade.off{opacity:0}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.choice{min-height:44px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;transition:box-shadow 160ms ease-out,border-color 160ms ease-out}
+.choice.sel{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.sheet{margin-top:10px;border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--bg);transition:transform 300ms cubic-bezier(.33,1,.68,1),opacity 300ms cubic-bezier(.33,1,.68,1)}
+.sheet.hidden{transform:translateY(24px);opacity:0}
+.sk{background:var(--border);border-radius:8px;height:14px;margin-top:8px}
+.sk.w70{width:70%}.sk.w40{width:40%}
+.content{transition:opacity 250ms cubic-bezier(.33,1,.68,1)}
+.content.pending{opacity:0}
+.reducelbl{font-size:13px}
+/* Hareketi azalt: sistem ayarı ya da el ile anahtar */
+body.rm *,body.rm *::before,body.rm *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spor: hareket önizlemesi</h1>
+  <p class="lead">Taslak. Renkler gösterim içindir; anlam renkle değil metin ve şekille taşınır. Süre ve easing değerleri spec ile aynıdır (<code>spor-hareket.md</code>). Döngü yok.</p>
+
+  <div class="ctrl">
+    <button class="btn pri" id="replayAll" type="button">Tümünü tekrar oynat</button>
+    <label class="toggle"><input type="checkbox" id="rmToggle"> Hareketi azalt (önizleme)</label>
+  </div>
+
+  <!-- 1. Giriş -->
+  <section class="demo play" id="d1" data-replay>
+    <h2>S1 Giriş</h2>
+    <p class="meta">Tetikleyici: ekran ilk açılışı. 280 ms, ease-out, kartlar 40 ms aralıkla.</p>
+    <div class="card-sm enter">
+      <div class="kick">Sıradaki antrenman</div>
+      <div style="font-weight:700;font-size:18px">Üst gövde A</div>
+      <div class="meta" style="margin:2px 0 0">4 hareket · yaklaşık 50 dk</div>
+    </div>
+    <div class="card-sm enter e2"><div class="kick">Bu hafta</div><div>2 / 4 antrenman</div></div>
+    <div class="card-sm enter e3"><div class="kick">Hareketler</div><div>3 hareket listelendi</div></div>
+    <button class="btn" type="button" data-replay-btn="d1" style="margin-top:10px">Tekrar oynat</button>
+  </section>
+
+  <!-- 2. Set kaydı, sayaç, ilerleme -->
+  <section class="demo" id="d2">
+    <h2>S5, S7, S8, S18 Set kaydı</h2>
+    <p class="meta">Tetikleyici: Yaptım ve +/−. Nokta 180 ms, çubuk 300 ms, sayı 160 ms adım. Hedef 12 tekrar.</p>
+    <div class="row">
+      <span class="kick">Tekrar</span>
+      <div class="row" style="gap:6px">
+        <button class="btn" type="button" id="minus" aria-label="Tekrarı azalt" style="min-width:44px;padding:0">−</button>
+        <span class="num" id="reps" aria-live="polite">0</span>
+        <button class="btn" type="button" id="plus" aria-label="Tekrarı artır" style="min-width:44px;padding:0">+</button>
+      </div>
+    </div>
+    <div class="track"><i id="bar"></i></div>
+    <div class="dots" id="dots" aria-label="3 set"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="row">
+      <button class="btn pri" type="button" id="doSet">Seti yaptım</button>
+      <button class="btn" type="button" id="undoSet">Geri al</button>
+    </div>
+    <p class="hint" id="over">Hedef 12 tekrar.</p>
+    <button class="btn" type="button" data-replay-btn="d2" style="margin-top:10px">Sıfırla ve tekrar oynat</button>
+  </section>
+
+  <!-- 3. Hafta şeridi -->
+  <section class="demo play" id="d3" data-replay>
+    <h2>S3, S4 Hafta şeridi</h2>
+    <p class="meta">Tamamlanan yuva 200 ms ile dolar. Şimdiki yuva açılışta bir kez belirir ve sabit kalır.</p>
+    <div class="slots">
+      <div class="slot done enter"><div class="fill"></div><span>✓ Üst A</span></div>
+      <div class="slot done enter e2"><div class="fill"></div><span>✓ Alt A</span></div>
+      <div class="slot now enter e3"><div class="fill"></div><div class="ring"></div><span>Üst B</span></div>
+      <div class="slot"><div class="fill"></div><span>Alt B</span></div>
+    </div>
+    <button class="btn" type="button" id="fillSlot" style="margin-top:10px">Üst B'yi tamamla</button>
+    <button class="btn" type="button" data-replay-btn="d3" style="margin-top:10px">Tekrar oynat</button>
+  </section>
+
+  <!-- 4. Halka ve tamamlama -->
+  <section class="demo" id="d4">
+    <h2>S14, S15 Halka ve tamamlama</h2>
+    <p class="meta">Halka 300 ms ile dolar. "Bugün tamam" metni 200 ms ile belirir. Konfeti yok.</p>
+    <div class="ring-wrap">
+      <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+        <circle class="ring-bg" cx="44" cy="44" r="36" fill="none" stroke-width="8"></circle>
+        <circle class="ring-fg" id="ring" cx="44" cy="44" r="36" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 44 44)"></circle>
+      </svg>
+      <div>
+        <div class="num" style="font-size:22px" id="ringTxt">0 / 4</div>
+        <div class="fade off" id="doneTxt" style="font-weight:600;color:var(--accent)">Bugün tamam</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" type="button" id="finishBtn">Antrenmanı bitir</button>
+      <button class="btn" type="button" id="resetRing">Sıfırla</button>
+    </div>
+  </section>
+
+  <!-- 5. Dinlenme sayacı -->
+  <section class="demo" id="d5">
+    <h2>S16 Dinlenme sayacı (planlı)</h2>
+    <p class="meta">Metin saniyede bir değişir, animasyonsuz. Süre bitince "Sıradaki set" 200 ms ile belirir. Önizlemede 10 sn.</p>
+    <div class="row">
+      <div class="num" id="rest">0:10</div>
+      <div class="fade off" id="nextSet" style="font-weight:600">Sıradaki set</div>
+    </div>
+    <button class="btn" type="button" id="startRest" style="margin-top:10px">Dinlenmeyi başlat</button>
+  </section>
+
+  <!-- 6. Ağrı check-in -->
+  <section class="demo" id="d6">
+    <h2>S17 Ağrı check-in (planlı)</h2>
+    <p class="meta">Alt sayfa 300 ms kayar. Seçim 160 ms ile çerçeve değiştirir; sallanma ve renk yargısı yok. Metin her zaman seçeneğin anlamını söyler.</p>
+    <button class="btn" type="button" id="openSheet">Oturum sonu: ağrı kaydı</button>
+    <div class="sheet hidden" id="sheet">
+      <div class="kick">Bu oturumda ağrı var mıydı?</div>
+      <div class="choices" role="group" aria-label="Ağrı durumu">
+        <button class="choice sel" type="button" data-c="yok">Yok</button>
+        <button class="choice" type="button" data-c="dikkat">Dikkat</button>
+        <button class="choice" type="button" data-c="dur">Dur</button>
+      </div>
+      <p class="hint" id="adv">Ağrı yok. Kaydı kaydedebilirsin.</p>
+    </div>
+  </section>
+
+  <!-- 7. Yükleme -->
+  <section class="demo" id="d7">
+    <h2>S19, S20 Yükleme ve boş durum</h2>
+    <p class="meta">İskelet sabit, döngüsüz. Veri gelince içerik 250 ms ile belirir.</p>
+    <div id="skel">
+      <div class="sk w70"></div><div class="sk"></div><div class="sk w40"></div>
+    </div>
+    <div id="loaded" class="content pending" style="display:none">
+      <div style="font-weight:700">Üst gövde A</div>
+      <div class="meta">Son antrenman: 2 gün önce</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" type="button" id="loadBtn">Veriyi yükle</button>
+      <button class="btn" type="button" id="resetLoad">Yükleniyor durumuna dön</button>
+    </div>
+  </section>
+
+  <p class="hint">Önizleme yalnızca tasarım kanıtıdır. Tutma etkisi için A/B testi gerekir.</p>
+</div>
+
+<script>
+(function () {
+  var body = document.body;
+  var rmToggle = document.getElementById('rmToggle');
+  var prefersRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function reduced() { return body.classList.contains('rm') || (prefersRM && prefersRM.matches); }
+  rmToggle.addEventListener('change', function () { body.classList.toggle('rm', rmToggle.checked); });
+
+  function replay(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('play');
+    void el.offsetWidth;
+    el.classList.add('play');
+  }
+  document.querySelectorAll('[data-replay-btn]').forEach(function (b) {
+    b.addEventListener('click', function () { replay(b.getAttribute('data-replay-btn')); });
+  });
+  document.getElementById('replayAll').addEventListener('click', function () {
+    document.querySelectorAll('[data-replay]').forEach(function (s) { replay(s.id); });
+  });
+
+  /* Sayı tween: 160 ms adım, hızlı basışta yeniden başlar */
+  var repsEl = document.getElementById('reps');
+  var shown = 0, raf = null;
+  function tweenTo(target, dur) {
+    cancelAnimationFrame(raf);
+    if (reduced()) { shown = target; repsEl.textContent = target; return; }
+    var from = shown, t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      shown = Math.round(from + (target - from) * e);
+      repsEl.textContent = shown;
+      if (k < 1) raf = requestAnimationFrame(step);
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  /* Set kaydı: hedef 12, aşımda yalnızca nötr metin */
+  var reps = 0, sets = 0, TARGET = 12, SETS = 3;
+  var bar = document.getElementById('bar');
+  var dots = document.querySelectorAll('#dots .dot');
+  var over = document.getElementById('over');
+  function renderSet() {
+    var p = Math.min(1, reps / TARGET);
+    bar.style.setProperty('--p', p);
+    tweenTo(reps, 160);
+    if (reps > TARGET) {
+      over.textContent = 'Hedefin ' + (reps - TARGET) + ' tekrar üstünde. Bu bilgi nötr.';
+    } else {
+      over.textContent = 'Hedef ' + TARGET + ' tekrar.';
+    }
+  }
+  function renderDots(hitIdx) {
+    dots.forEach(function (d, i) {
+      d.classList.toggle('on', i < sets);
+      if (i === hitIdx) {
+        d.classList.remove('hit'); void d.offsetWidth;
+        if (!reduced()) d.classList.add('hit');
+      }
+    });
+  }
+  document.getElementById('plus').addEventListener('click', function () { reps = Math.min(reps + 1, 15); renderSet(); });
+  document.getElementById('minus').addEventListener('click', function () { reps = Math.max(reps - 1, 0); renderSet(); });
+  document.getElementById('doSet').addEventListener('click', function () {
+    if (sets >= SETS) return;
+    sets++; renderDots(sets - 1);
+  });
+  document.getElementById('undoSet').addEventListener('click', function () {
+    if (sets <= 0) return;
+    sets--; renderDots(-1);
+  });
+  dots.forEach(function (d) {
+    d.addEventListener('animationend', function () { d.classList.remove('hit'); });
+  });
+  renderSet();
+
+  /* Hafta şeridi */
+  document.getElementById('fillSlot').addEventListener('click', function () {
+    var s = document.querySelector('#d3 .slot.now');
+    if (!s) return;
+    s.classList.remove('now');
+    s.classList.add('done');
+    this.disabled = true;
+  });
+
+  /* Halka */
+  var ring = document.getElementById('ring');
+  var C = 226.2, done = 0, N = 4;
+  function setRing(v) {
+    var p = Math.min(1, v / N);
+    ring.style.strokeDashoffset = (C * (1 - p)).toFixed(1);
+    document.getElementById('ringTxt').textContent = v + ' / ' + N;
+  }
+  document.getElementById('finishBtn').addEventListener('click', function () {
+    if (done < N) done++;
+    setRing(done);
+    var t = document.getElementById('doneTxt');
+    t.classList.toggle('off', done < N);
+  });
+  document.getElementById('resetRing').addEventListener('click', function () {
+    done = 0; setRing(0);
+    document.getElementById('doneTxt').classList.add('off');
+  });
+  setRing(0);
+
+  /* Dinlenme sayacı: yalnızca metin, döngüsüz bir zamanlayıcı yok; süre bitince tek sefer */
+  var restTimer = null;
+  document.getElementById('startRest').addEventListener('click', function () {
+    clearInterval(restTimer);
+    var left = 10;
+    var out = document.getElementById('rest');
+    var nx = document.getElementById('nextSet');
+    out.textContent = '0:' + String(left).padStart(2, '0');
+    nx.classList.add('off');
+    restTimer = setInterval(function () {
+      left--;
+      out.textContent = '0:' + String(left).padStart(2, '0');
+      if (left <= 0) {
+        clearInterval(restTimer);
+        nx.classList.remove('off');
+      }
+    }, 1000);
+  });
+
+  /* Ağrı check-in: seçim çerçeve ve metin; sallanma yok */
+  var sheet = document.getElementById('sheet');
+  var adv = document.getElementById('adv');
+  var msgs = {
+    yok: 'Ağrı yok. Kaydı kaydedebilirsin.',
+    dikkat: 'Hafif ağrı. Sonraki oturumda bu hareketi dikkatle yap.',
+    dur: 'Bu hareketi bırak. Ağrı sürerse bir uzmana danış.'
+  };
+  document.getElementById('openSheet').addEventListener('click', function () {
+    sheet.classList.toggle('hidden');
+  });
+  document.querySelectorAll('.choice').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('.choice').forEach(function (x) { x.classList.remove('sel'); });
+      c.classList.add('sel');
+      adv.textContent = msgs[c.getAttribute('data-c')];
+    });
+  });
+
+  /* Yükleme */
+  var skel = document.getElementById('skel');
+  var loaded = document.getElementById('loaded');
+  var loadT = null;
+  document.getElementById('loadBtn').addEventListener('click', function () {
+    clearTimeout(loadT);
+    loaded.style.display = '';
+    loaded.classList.add('pending');
+    skel.style.display = 'none';
+    void loaded.offsetWidth;
+    loaded.classList.remove('pending');
+  });
+  document.getElementById('resetLoad').addEventListener('click', function () {
+    skel.style.display = '';
+    loaded.style.display = 'none';
+    loaded.classList.add('pending');
+  });
+})();
+</script>
+</body>
+</html>

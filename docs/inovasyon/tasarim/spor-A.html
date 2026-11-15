@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor Seçenek A — Sade</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:22px;line-height:1.2;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .sub{font-size:13px;color:var(--dim);margin:0}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .btn{display:block;width:100%;min-height:44px;border:1px solid var(--accentDeep);border-radius:12px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:11px;margin-top:10px;cursor:pointer}
+.frame .btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.frame .bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:6px}
+.frame .bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.frame .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border)}
+.frame .row:first-child{border-top:0;padding-top:0}
+.frame .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.frame .slot{font-size:12px;text-align:center;border:1px solid var(--dim);border-radius:10px;padding:7px 2px;color:var(--dim)}
+.frame .slot.done{background:var(--soft);border-color:var(--accent);color:var(--text);font-weight:600}
+.frame .slot.now{border:2px solid var(--accent);color:var(--text);font-weight:700}
+.frame .dots{display:flex;gap:5px;flex:none}
+.frame .dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--dim)}
+.frame .dots i.on{background:var(--accent);border-color:var(--accent)}
+.frame .ex-name{font-weight:600}
+.frame .ex-meta{font-size:12px;color:var(--dim);margin-top:2px}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spor — Seçenek A (Sade)</h1>
+  <p>Tek odak: bugünkü antrenman ve haftanın durumu. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir, uygulamaya kurulu değildir. Tüm set, kilo ve kalori değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı uygulamayı açtığında tek soruya cevap aramıyorsa, yani "bugün ne yapacağım?" diyorsa.</p>
+    <p><b>Kime hitap eder:</b> Programa sadık, az ekranla hızlı ilerlemek isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> Blok ve hafta bilgisi küçük kaldığı için uzun vadeli ilerlemeyi görmek zorlaşır. Ayrıntı için ilerleme ekranına geçiş gerekir.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Haftalık halka ve çok sayıda kart yerine tek bir "bugün" kartı ve dört yuvalı bir hafta şeridi.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Spor</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Bugün</h1>
+  <p class="sub">Çarşamba, 5 Kasım · Blok 2, hafta 3 / 8</p>
+
+  <div class="card">
+    <div class="kick">Sıradaki antrenman</div>
+    <div style="font-size:19px;font-weight:700;margin-top:4px">Üst gövde A</div>
+    <p class="small" style="margin:2px 0 0">4 hareket · yaklaşık 50 dk · Gün 2 / 4</p>
+    <button class="btn" type="button">Antrenmanı başlat</button>
+    <button class="btn ghost" type="button">Programı gör</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="border:0;padding:0"><span>Bu hafta</span><span class="small">2 / 4 antrenman</span></div>
+    <div class="slots">
+      <span class="slot done">✓ Üst A</span>
+      <span class="slot done">✓ Alt A</span>
+      <span class="slot now">Üst B</span>
+      <span class="slot">Alt B</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="kick" style="margin-bottom:4px">Hareketler</div>
+
+    <div class="row">
+      <div style="min-width:0"><div class="ex-name">Eğimli Dumbbell Press</div><div class="ex-meta">3 set × 8–10 · geçen 22,5 kg × 8</div></div>
+      <div class="dots" aria-label="2 / 3 set"><i class="on"></i><i class="on"></i><i></i></div>
+    </div>
+    <div class="row">
+      <div style="min-width:0"><div class="ex-name">Barfiks</div><div class="ex-meta">3 set × 6–8 · geçen +5 kg × 6</div></div>
+      <div class="dots" aria-label="0 / 3 set"><i></i><i></i><i></i></div>
+    </div>
+    <div class="row">
+      <div style="min-width:0"><div class="ex-name">Geniş Tutuş Lat Pulldown</div><div class="ex-meta">3 set × 10–12 · geçen 55 kg × 11</div></div>
+      <div class="dots" aria-label="0 / 3 set"><i></i><i></i><i></i></div>
+    </div>
+    <div class="row">
+      <div style="min-width:0"><div class="ex-name">Tek Kol Dumbbell Row</div><div class="ex-meta">3 set × 10 · geçen 20 kg × 10</div></div>
+      <div class="dots" aria-label="0 / 3 set"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="border:0;padding:0"><span>Eğimli Dumbbell Press</span><span class="small">4 hafta</span></div>
+    <p class="small" style="margin:4px 0 0">Ağırlık 20 kg'dan 22,5 kg'a çıktı (örnek). Bir sonraki hedef: 25 kg.</p>
+    <div class="bar"><i style="width:62%"></i></div>
+  </div>
+
+  <p class="foot">Örnek veri: set, kilo ve kalori değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

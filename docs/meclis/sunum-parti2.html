@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parti 2: Derinlik ve doğruluk</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #16182a;
+  --text-dim: #4a5068;
+  --accent: #3b5bdb;
+  --good: #2b8a3e;
+  --warn: #9a6700;
+  --bad: #c92a2a;
+  --border: #d9dde9;
+  --chip: #eceffa;
+  --code-bg: #f1f3f9;
+  --p1: #2b8a3e;
+  --p2: #3b5bdb;
+  --p3: #a23a9c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1020;
+    --surface: #1a1c33;
+    --text: #eceefc;
+    --text-dim: #aab0cc;
+    --accent: #8ea2ff;
+    --good: #63d18a;
+    --warn: #f0b65a;
+    --bad: #ff8a8a;
+    --border: #2e3152;
+    --chip: #23264a;
+    --code-bg: #14162b;
+    --p1: #63d18a;
+    --p2: #8ea2ff;
+    --p3: #e38ad9;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1020;
+  --surface: #1a1c33;
+  --text: #eceefc;
+  --text-dim: #aab0cc;
+  --accent: #8ea2ff;
+  --good: #63d18a;
+  --warn: #f0b65a;
+  --bad: #ff8a8a;
+  --border: #2e3152;
+  --chip: #23264a;
+  --code-bg: #14162b;
+  --p1: #63d18a;
+  --p2: #8ea2ff;
+  --p3: #e38ad9;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  overflow-wrap: break-word;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 56px; }
+
+nav.top {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+nav.top ul {
+  list-style: none; margin: 0 auto; max-width: 720px; padding: 10px 16px;
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+}
+nav.top a { color: var(--accent); text-decoration: none; font-size: 14px; padding: 4px 0; }
+nav.top a.on { text-decoration: underline; font-weight: 700; }
+
+h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 10px; }
+h2 { font-size: 22px; line-height: 1.3; margin: 40px 0 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; }
+p { margin: 8px 0; }
+.eyebrow { color: var(--text-dim); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; margin: 22px 0 0; }
+.lead { font-size: 18px; color: var(--text-dim); margin: 0; }
+.note { font-size: 14px; color: var(--text-dim); }
+.intro { color: var(--text-dim); font-size: 15px; }
+
+.stats { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 18px 0; }
+@media (min-width: 520px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.stat .k { display: block; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; }
+.stat .v { display: block; font-size: 22px; font-weight: 700; }
+.stat .s { display: block; font-size: 13px; color: var(--text-dim); }
+
+.callout { border-left: 4px solid var(--accent); background: var(--surface); padding: 12px 14px; border-radius: 8px; margin: 14px 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 12px 0; }
+.file { display: block; font: 12px/1.45 ui-monospace, Consolas, monospace; color: var(--text-dim); margin-top: 2px; }
+dl { margin: 6px 0 0; }
+dt { font-weight: 700; font-size: 12px; color: var(--text-dim); margin-top: 10px; text-transform: uppercase; letter-spacing: .04em; }
+dd { margin: 2px 0 0; }
+code { font: 13px ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+ul.ev, ol.plain, ul.plain { margin: 6px 0 0; padding-left: 20px; }
+ul.ev li, ol.plain li, ul.plain li { margin: 4px 0; font-size: 15px; }
+
+.tag { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--chip); color: var(--text-dim); margin: 2px 4px 2px 0; }
+.tag.bad { color: var(--bad); }
+.tag.warn { color: var(--warn); }
+.tag.good { color: var(--good); }
+
+.tbl { overflow-x: auto; margin: 10px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.best { font-weight: 700; }
+.c-p1 { color: var(--p1); }
+.c-p2 { color: var(--p2); }
+.c-p3 { color: var(--p3); }
+
+.bar { height: 10px; background: var(--chip); border-radius: 6px; overflow: hidden; margin: 6px 0 2px; }
+.bar > span { display: block; height: 100%; border-radius: 6px; }
+.bg-p1 { background: var(--p1); }
+.bg-p2 { background: var(--p2); }
+.bg-p3 { background: var(--p3); }
+
+.flow { display: grid; gap: 6px; margin: 8px 0; }
+.flow .step { background: var(--chip); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.flow .arrow { text-align: center; color: var(--text-dim); font-size: 13px; line-height: 1; }
+.flow-title { font-size: 13px; font-weight: 700; color: var(--text-dim); margin-top: 12px; text-transform: uppercase; letter-spacing: .03em; }
+
+.sep { height: 1px; background: var(--border); margin: 16px 0; border: 0; }
+footer { margin-top: 40px; font-size: 13px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Bölümler">
+  <ul>
+    <li><a href="#kapak">Kapak</a></li>
+    <li><a href="#ekranlar">Ekranlar</a></li>
+    <li><a href="#bulgular">Doğruluk</a></li>
+    <li><a href="#mini">Mini</a></li>
+    <li><a href="#puan">Puan</a></li>
+    <li><a href="#sinir">Kanıt sınırı</a></li>
+  </ul>
+</nav>
+
+<main class="wrap">
+
+<!-- 1. KAPAK -->
+<header id="kapak">
+  <p class="eyebrow">Kilo Takip Meclisi &middot; Tur 4 &middot; Parti 2</p>
+  <h1>Derinlik ve doğruluk</h1>
+  <p class="lead">Sayılar önce doğru olmalı. Derinlik ancak doğru bir temel üzerinde değer üretir.</p>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="k">Oy durumu</span>
+      <span class="v">2 oy</span>
+      <span class="s">Kazanamadı (K2, K4)</span>
+    </div>
+    <div class="stat">
+      <span class="k">Kazanan taraf</span>
+      <span class="v c-p1">Parti 1</span>
+      <span class="s">3 oy (K1, K3, K5)</span>
+    </div>
+    <div class="stat">
+      <span class="k">Parti 2 toplam puanı</span>
+      <span class="v">96 / 175</span>
+      <span class="s">5 karar vericinin toplamı</span>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Ana öneri.</strong> Önce doğruluk, sonra derinlik. Kalori hedefi, sakatlık filtresi ve kas grubu
+    dağılımı kullanıcıya doğrudan zarar verebilir. Bunlar kapanmadan veri derinliği, rapor ve analiz değer üretmez.
+  </div>
+
+  <ol class="plain">
+    <li>Kalori hedefi: aktivite katsayısı, 1200 kcal tabanı ve kaynak görünürlüğü (diyetisyen kararı).</li>
+    <li>Sakatlık etiketleri eklensin ve test yazılsın (antrenör onayı).</li>
+    <li>Onaysız yazımlar kapansın: diyet üzerine yazma, toplu "Yaptım", Mini besin değerleri.</li>
+    <li>Sıfır set kalan kas grupları (baldır, core, kalça, trapez, ön kol) programa girsin.</li>
+    <li>Tahmini kalori ya düzeltilsin ya ana akıştan çıksın.</li>
+  </ol>
+
+  <p class="note">
+    Meclis sonucunda kazanan Parti 1'dir. Bu sunum ana sonuç değildir; kazanan yönün doğruluk açıklarını
+    kapatmak için Parti 2'nin önerdiklerini içerir.
+  </p>
+</header>
+
+<!-- 2. EKRANLAR -->
+<section id="ekranlar">
+  <h2>Ekranlar</h2>
+  <p class="intro">
+    Her kartta amaç, doğruluk ve veri durumu ile bu partinin önerisi yer alır. Açıklamalar ekran dosyası
+    başlıklarına, ilgili koda ve tur belgelerine dayanır. Bazı ekranların akışı tek tek okunmadı; bunlar
+    kartlarda "bu turda okunmadı" diye işaretli.
+  </p>
+
+  <article class="card">
+    <h3>Ana ekran</h3>
+    <span class="file">src/screens/HomeScreen.tsx &middot; 932 satır &middot; App.tsx:216</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Günün özeti: kalori, adım, su ve kilo kısayolları.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Gösterilen kalori hedefi onboarding hesabından gelir (bulgu 1). Tur belgelerine göre hedefin formülü ve hızı bu ekranda görünmüyor. Ana ekran kodu ayrıntılı okunmadı.</dd>
+      <dt>Öneri</dt>
+      <dd>"Neden bu sayı?" satırı: formül, hız ve haftalık kg değişimi görünsün.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Diyet</h3>
+    <span class="file">src/screens/DietScreen.tsx &middot; 1170 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Günlük öğünler, kalori ve makro özeti, takvim, öğün ve tarif sayfaları.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Değerler kayıtlı menüden gelir; menü hedefi aşıyor (bulgu ek 1). Uygulama içi kalori rengi bu turda doğrulanmadı. Widget'ta kalan kalori negatifse kırmızı (<code>KiloWidget.swift:127</code>).</dd>
+      <dt>Öneri</dt>
+      <dd>Aşım dili ve rengi nötr olsun. Hedefin kaynağı görünsün. 1000 ile 1199 kcal arası girişte açık uyarı çıksın.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Diyet kurulumu</h3>
+    <span class="file">src/screens/DietSetupScreen.tsx &middot; 1229 satır &middot; dietGen.ts:202</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Hedef ve 7 günlük menü üretimi, önizleme, kaydetme.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Menü ortalaması hedeften sapıyor: E1 kalori +7,4%, E2 +13,2%, yağ +23% ile +33%. Kaydet, mevcut haftalık menüyü onaysız üzerine yazar (<code>304–317</code>; çağrılar <code>416</code>, <code>920</code>). Uyarı eşiği 1000 kcal (<code>58</code>, <code>348</code>).</dd>
+      <dt>Öneri</dt>
+      <dd>Üzerine yazmadan önce onay. Menünün yağ hedefini kapatacak düzeltme. 1200 kcal alt sınırı kararı.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Spor</h3>
+    <span class="file">src/screens/SportScreen.tsx &middot; 678 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Bugünkü antrenmanlar, takvim, seri (alev).</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>"Yaptım" düğmesi (<code>414</code>) bugünkü tüm planları onaysız işaretler (<code>211–213</code>). Haftalık hedef ve seri şişer. Alev ve seri kaybı dili baskı üretir (<code>397–400</code>).</dd>
+      <dt>Öneri</dt>
+      <dd>Satır satır işaret ya da tek onay. "Atlandı" durumu. Seri dili nötr olsun.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Spor kurulumu</h3>
+    <span class="file">src/screens/SportSetupScreen.tsx &middot; 1087 satır &middot; programGen.ts</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Stil, gün, seviye, yer ve sakatlık bilgisiyle program önizlemesi (<code>275</code>, <code>330</code>).</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Sakatlık filtresi etiketsiz hareketleri geçiriyor (bulgu 2). Tüm vücut stilinde baldır, core, kalça ve trapez sıfır set alıyor (bulgu 3). Kayıt onayı var (<code>320–325</code>).</dd>
+      <dt>Öneri</dt>
+      <dd>Sakatlık etiketleri ve test. Sıfır set kasları antrenör onayıyla programa girsin.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Kilo</h3>
+    <span class="file">src/screens/WeightScreen.tsx &middot; 419 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Tartı kaydı, grafik ve trend.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Trend ve rapor hesapları (<code>analysis.ts</code>, <code>report.ts</code>) bu turda doğrulanmadı. Kilo kaydı spor serisine bağlı değil; bu psikoloji kararında yazılı (<code>docs/inovasyon/psikoloji-karar-2026-11-05.md:134</code>).</dd>
+      <dt>Öneri</dt>
+      <dd>Bu ekran için değişiklik önerilmiyor. Trend hesabı ayrıca doğrulansın.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Program editörü</h3>
+    <span class="file">src/screens/ProgramEditorScreen.tsx &middot; 826 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Program gününü elle düzenleme, egzersiz seçimi, tahmini kalori.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>113 kg, 9 hareketlik tüm vücut günü için tahmini kalori 192 kcal. Kodun kendi yorumu 300 ile 500 aralığını söylüyor (<code>calories.ts:58–64</code>). Hesap yalnızca set süresi ve dinlenmeyi sayar; 60 dakikalık oturum için 27,5 dakika çıkar.</dd>
+      <dt>Öneri</dt>
+      <dd>Formül düzelene kadar değer ana akıştan çıksın ya da "yalnızca set süresi" açıklaması eklensin.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Menü</h3>
+    <span class="file">src/screens/MenuScreen.tsx &middot; 171 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Alt ekranlara geçiş: alışveriş, tarifler, ölçüm, bildirim, ayarlar.</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Doğrudan hesap yok. Alışveriş listesi haftalık menüden üretilir; menünün hedef sapması listeye de taşınır.</dd>
+      <dt>Öneri</dt>
+      <dd>Bu ekranda değişiklik yok. Menü düzeltildiğinde liste de düzelir.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Yemek fotoğrafı</h3>
+    <span class="file">src/screens/FoodPhotoScreen.tsx &middot; 405 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Fotoğraftan öğün kaydı (dosya adından çıkarım).</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Bu turda okunmadı. Besin değerinin kaynağı (veri tabanı ya da tahmin) doğrulanmadı.</dd>
+      <dt>Öneri</dt>
+      <dd>Değer tahminse Mini ile aynı ilke: kaynak işareti, önizleme ve onay.</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h3>Salon modu</h3>
+    <span class="file">src/screens/GymModeScreen.tsx &middot; 1066 satır</span>
+    <dl>
+      <dt>Amaç</dt>
+      <dd>Antrenman sırasında set kaydı ve dinlenme sayacı (<code>notifications.ts</code>).</dd>
+      <dt>Doğruluk ve veri</dt>
+      <dd>Set verisi programdan gelir; sıfır set ve sakatlık sorunları buraya taşınır. Ayrıntılı akış bu turda okunmadı.</dd>
+      <dt>Öneri</dt>
+      <dd>Sayaç ve animasyonda hareket azaltma desteği. Uygulamada <code>isReduceMotionEnabled</code> yok (karar 3).</dd>
+    </dl>
+  </article>
+</section>
+
+<!-- 3. DOĞRULUK BULGULARI -->
+<section id="bulgular">
+  <h2>Doğruluk bulguları</h2>
+  <p class="intro">Her bulgu için kanıt dosya ve satırıyla verilmiştir. Satır numaraları tur 1 ile tur 2 belgelerinde yeniden doğrulandı.</p>
+
+  <article class="card">
+    <h3>Bulgu 1. Kalori hedefi onaysız tablodan sapıyor; 1200 tabanı atlanıyor</h3>
+    <span class="tag bad">Kullanıcıya zarar riski</span>
+    <p>Örnek: 80 kg, 180 cm, 30 yaş, erkek, orta aktivite, dengeli kilo verme (−0,5 kg/hafta).</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Kaynak</th><th class="num">BMR</th><th class="num">Çarpan</th><th class="num">Hedef kcal</th></tr></thead>
+        <tbody>
+          <tr><td>Kod</td><td class="num">1&nbsp;780</td><td class="num">1,40</td><td class="num best">1&nbsp;940</td></tr>
+          <tr><td>knowledge §2 (imzasız)</td><td class="num">1&nbsp;780</td><td class="num">1,55</td><td class="num">2&nbsp;210</td></tr>
+          <tr><td>Fark</td><td class="num"></td><td class="num"></td><td class="num">−270 (−12%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ev">
+      <li><strong>Katsayılar:</strong> kod <code>src/onboarding.ts:64–70</code> (1,20 / 1,30 / 1,40 / 1,55 / 1,75); varsayılan 1,30 (<code>:145</code>). knowledge <code>knowledge/beslenme.md:41–49</code> (1,20 / 1,375 / 1,55 / 1,725 / 1,90).</li>
+      <li><strong>Onay durumu:</strong> <code>knowledge/beslenme.md</code> imza satırı boş (<code>:20</code>, "diyetisyen onayı alınmadı"). Tur 2 düzeltmesi: tablo "onaylı" değil, onaysız.</li>
+      <li><strong>Hedef formülü:</strong> <code>goalKcal</code> taban uyguluyor, <code>max(BMR, 1200, TDEE × 0,75)</code> (<code>src/onboarding.ts:278</code>).</li>
+      <li><strong>1200 tabanının atlanması:</strong> <code>buildTargets</code> <code>kcalOverride ?? goalKcal(...)</code> yazıyor (<code>:351</code>). Manuel kalori girildiğinde taban çalışmıyor.</li>
+      <li><strong>Manuel giriş:</strong> onboarding 1000 kcal altını engelliyor, 1000–1199 arasını kabul ediyor (<code>src/screens/OnboardingScreen.tsx:326, 344</code>). Diyet kurulumu yalnızca uyarı verip geçiriyor (<code>DietSetupScreen.tsx:58, 348</code>).</li>
+      <li><strong>Katch-McArdle:</strong> yağ oranı girilince iki formülün küçüğü alınıyor (<code>onboarding.ts:220–233</code>). knowledge §1 yalnız Mifflin diyor. 113 kg, %35 yağ örneğinde BMR 1&nbsp;957 (girilmezse 2&nbsp;141), hedef 2&nbsp;480 (2&nbsp;770).</li>
+      <li><strong>Kural:</strong> <code>knowledge/beslenme.md:73–76</code> "1200 kcal'in altına inilmez".</li>
+    </ul>
+    <p class="note"><strong>Öneri.</strong> Katsayı, varsayılan ve 1200 kararı diyetisyenindir. Karar gelene kadar hedefin formülü ekranda görünsün ve 1000–1199 girişine nötr bir uyarı çıksın.</p>
+  </article>
+
+  <article class="card">
+    <h3>Bulgu 2. Sakatlık filtresi etiketsiz hareketleri geçiriyor</h3>
+    <span class="tag bad">Yaralanma riski</span>
+    <p>
+      Kural: <code>knowledge/antrenman.md:126–128</code> (diz: squat, lunge; bel: deadlift, row, RDL; omuz: bench, dips).
+      <code>:132</code> "Bu filtrenin sızması kabul edilemez."
+    </p>
+    <ul class="ev">
+      <li><strong>Filtre:</strong> <code>src/exercises.ts:532–535</code> <code>cautionAllowed</code>: <code>stress</code> etiketi yoksa hareket her zaman geçer.</li>
+      <li><strong>Diz (etiketsiz):</strong> Goblet Squat (<code>213</code>), Kettlebell Goblet Squat (<code>214</code>), Step Up (<code>216</code>), Vücut Ağırlığı Squat (<code>218</code>).</li>
+      <li><strong>Bel (etiketsiz):</strong> Tek Bacak RDL (<code>323</code>).</li>
+      <li><strong>Omuz (etiketsiz):</strong> Alt Eğimli Bench Press (<code>132</code>), Dumbbell Göğüs Press (<code>133</code>), Eğimli Dumbbell Press (<code>134</code>), Dar Tutuş Bench Press (<code>198</code>), Sehpada Dips (<code>200</code>).</li>
+      <li><strong>Dirsek (etiketsiz):</strong> Tepeden Cable Triceps (<code>307</code>).</li>
+      <li><strong>Tutarsızlık:</strong> Bench Press (<code>130</code>) ve Eğimli Bench Press (<code>131</code>) "shoulder" etiketli. Dips (<code>199</code>) etiketli, Sehpada Dips (<code>200</code>) etiketsiz.</li>
+    </ul>
+    <p class="note"><strong>Öneri.</strong> Bu hareketlere etiket ve test eklensin. Bench ailesinin kapsamı antrenör kararıdır. Uzun vadede desen (squat, hinge, push) bazlı filtre, yeni hareketleri de kapsar.</p>
+  </article>
+
+  <article class="card">
+    <h3>Bulgu 3. Haftalık kas hacminde sıfır set</h3>
+    <span class="tag bad">Gelişim ve denge</span>
+    <ul class="ev">
+      <li><strong>Plan:</strong> <code>src/programGen.ts:383–398</code> (<code>STYLE_PLANS.full</code>): göğüs 2, sırt 2, üst bacak 2, omuz 1, biceps 1, triceps 1.</li>
+      <li><strong>Ölçüm (tur 1, UI akışı <code>generateOptions</code> + <code>buildProgramFromOptions</code>):</strong> tüm vücut 3 gün stilinde baldır, core, trapez ve ön kol 0 set. Kalça da 0 set; bu sayı tur 2'de yeniden doğrulanacak. Tüm vücut 2 gün ve üst/alt 4 gün stillerinde core, trapez ve ön kol 0 set.</li>
+      <li><strong>Kural:</strong> <code>knowledge/antrenman.md:159</code> "hiçbir kas grubu haftada 0 set almamalı (kardiyo hariç)". <code>:157</code> arka bacak ve kalça ihmal edilmemeli.</li>
+      <li><strong>Üst sınır yok:</strong> knowledge §6 haftalık min ve maks sayılarını tanımlamıyor. Tüm vücut 3 gün stilinde göğüs 21 set ölçüldü; bu sayı kontrol edilemiyor.</li>
+      <li><strong>Bölünme:</strong> 4 gün "Göğüs/Sırt/Omuz/Bacak" stili (<code>PROGRAM_STYLES</code>, <code>programGen.ts:310</code>) knowledge §3'te yok. <code>generateProgram</code> (<code>:213</code>) hiçbir ekranda çağrılmıyor; ölü kod.</li>
+    </ul>
+    <p class="note"><strong>Öneri.</strong> "Sıfır set yok" kuralı test olarak yazılsın. Baldır, core, kalça, trapez ve ön kol programa girsin. Min ve maks sayıları antrenör doldurmadan kod üst sınır koymasın.</p>
+  </article>
+
+  <article class="card">
+    <h3>Bulgu 4. Mini onaysız besin değeri yazıyor</h3>
+    <span class="tag bad">Sahte kayıt riski</span>
+    <p>Ayrıntı için <a href="#mini">Mini bölümüne</a> bakın.</p>
+    <ul class="ev">
+      <li><strong>Yazım:</strong> <code>src/components/Mini.tsx:1128</code> <code>runActions</code>; <code>:1239</code> <code>food.add</code>; <code>:1250</code> <code>meal.set</code>.</li>
+      <li><strong>Araç sözleşmesi:</strong> <code>supabase/functions/mini/index.ts:122</code> ve <code>:133</code>. kcal, p, c, f değerlerini model üretiyor.</li>
+      <li><strong>Veri tabanı bağı yok:</strong> model <code>foods.ts</code> erişimi almıyor. Sistem metninde tek örnek var ("200 g tavuk göğsü ≈ 330 kcal").</li>
+      <li><strong>Onay ve geri alma yok.</strong> Yazılan değer günlüğe doğrudan işleniyor.</li>
+    </ul>
+    <p class="note"><strong>Öneri.</strong> Önizleme ve onay. Değer <code>foods.ts</code> ile eşleşirse onun kaynağını, eşleşmezse "tahmin" etiketini göstersin. Geri alma eklensin.</p>
+  </article>
+
+  <h3 style="margin-top:20px">Ek bulgular</h3>
+  <ul class="plain">
+    <li><strong>Menü hedefi aşıyor.</strong> E1 kalori +7,4%, E2 +13,2%, yağ +23% ile +33%. <code>dietGen.ts:202</code>, ölçüm tur 1 §2.3.</li>
+    <li><strong>Diyet kaydı onaysız üzerine yazıyor.</strong> <code>DietSetupScreen.tsx:304–317</code>, çağrılar <code>416</code> ve <code>920</code>.</li>
+    <li><strong>Toplu işaret.</strong> "Yaptım" bugünkü tüm planları tek dokunuşla işaretliyor (<code>SportScreen.tsx:211–213</code>).</li>
+    <li><strong>Tahmini kalori.</strong> 192 kcal, kodun kendi yorumunun altında (<code>calories.ts:58–64</code>).</li>
+    <li><strong>Öğün bildirimi varsayılan açık.</strong> <code>notifications.ts:56</code> (<code>followUp: true</code>), gönderim <code>:209</code>. Metin: "{h} saattir su girmedin" (<code>src/i18n/locales/water.ts:115</code>).</li>
+    <li><strong>Lab kontrolü eksik profilde zayıflıyor.</strong> Kilo yoksa yağ tabanı atlanır (<code>src/miniAnalyze.ts:85–88</code>); profil eksikse yalnız 1200 kontrolü yapılır (<code>:100–101</code>).</li>
+  </ul>
+</section>
+
+<!-- 4. MINI -->
+<section id="mini">
+  <h2>Mini</h2>
+  <p class="intro">
+    Mini (<code>src/components/Mini.tsx</code>, 1644 satır; <code>App.tsx:270</code>) sohbet ve 12 eylem sunar: su,
+    öğün, kilo, antrenman, besin ekleme ve değiştirme, seçenek sorma ve ekran açma. Gün raporu yerelde üretilir
+    (<code>Mini.tsx:293</code>). Model çağrısı yok, sayılar kayıtlardan geliyor. Bu iyi bir tasarım.
+  </p>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Başlık</th><th>Durum</th><th>Kanıt</th></tr></thead>
+      <tbody>
+        <tr><td>Değer veri tabanı</td><td><span class="tag bad">Bağlı değil</span> model değer üretiyor</td><td><code>Mini.tsx:1239, 1250</code></td></tr>
+        <tr><td>Onay</td><td><span class="tag bad">Yok</span></td><td><code>Mini.tsx:1128–1300</code></td></tr>
+        <tr><td>Önizleme</td><td><span class="tag bad">Yok</span></td><td>&mdash;</td></tr>
+        <tr><td>Geri alma</td><td><span class="tag bad">Yok</span></td><td>&mdash;</td></tr>
+        <tr><td>Belirsizlik</td><td><span class="tag good">İyi</span> <code>ask.choice</code>, <code>{{A|B|C}}</code></td><td>tur 1 §3.3</td></tr>
+        <tr><td>Koruma</td><td><span class="tag warn">Kaba</span> kelime eşlemesi; "su" gibi kısa sözcükler zayıf</td><td><code>Mini.tsx:246–260</code></td></tr>
+        <tr><td>Kota</td><td><span class="tag bad">Kullanıcı başına yok</span></td><td><code>supabase/functions/mini/index.ts</code></td></tr>
+        <tr><td>Verimlilik</td><td><span class="tag good">Sağlam</span> Haiku, effort low, max_tokens 2000, son 20 mesaj</td><td><code>supabase/functions/mini/index.ts</code></td></tr>
+        <tr><td>Kullanım</td><td><span class="tag warn">Ölçülemiyor</span> analitik yok</td><td>grep, tur 1 §3.2</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:18px">Yazım akışı: şu an ve önerilen</h3>
+  <div class="flow-title">Şu an</div>
+  <div class="flow">
+    <div class="step">Kullanıcı: "200 g tavuk yedim"</div>
+    <div class="arrow">&darr;</div>
+    <div class="step">Model kcal, p, c, f üretir (veri tabanı yok)</div>
+    <div class="arrow">&darr;</div>
+    <div class="step">Günlüğe doğrudan yazılır. Onay ve geri alma yok.</div>
+  </div>
+  <div class="flow-title">Önerilen</div>
+  <div class="flow">
+    <div class="step">Kullanıcı: "200 g tavuk yedim"</div>
+    <div class="arrow">&darr;</div>
+    <div class="step">Model yalnızca besin adı ve miktarı çıkarır</div>
+    <div class="arrow">&darr;</div>
+    <div class="step"><code>foods.ts</code> eşleşmesi; yoksa "tahmin" etiketi</div>
+    <div class="arrow">&darr;</div>
+    <div class="step">Önizleme: değer, kaynak, öğün</div>
+    <div class="arrow">&darr;</div>
+    <div class="step">Kullanıcı onaylar; sonra "geri al" mümkün</div>
+  </div>
+
+  <h3 style="margin-top:18px">Lab yorumu (mini-analyze)</h3>
+  <ul class="plain">
+    <li>Onay var (<code>labReview.consent</code>). Öneri kullanıcıya gösterilmeden önce <code>targetsAllowed</code> ile denetleniyor (<code>src/miniAnalyze.ts:77–104</code>).</li>
+    <li>Tahlil dosyası üçüncü taraf bir yapay zekâ servisine gidiyor. Saklama süresi ve sunucudaki geçici tutma politikası kodda tanımlı değil.</li>
+  </ul>
+
+  <h3 style="margin-top:18px">Öneriler</h3>
+  <ol class="plain">
+    <li>Besin yazımına önizleme ve onay.</li>
+    <li><code>foods.ts</code> eşleşmesi ve eşleşmeyen değerlere "tahmin" etiketi.</li>
+    <li>Her yazıma "geri al".</li>
+    <li>Sunucuda kullanıcı başına kota.</li>
+    <li>Tahlil verisi için saklama politikası ve gönderilen metnin kapsamının daraltılması.</li>
+  </ol>
+</section>
+
+<!-- 5. PUAN -->
+<section id="puan">
+  <h2>Puan tablosu</h2>
+  <p class="intro">
+    Beş karar verici her başlığı 1 ile 5 arasında puanladı. Aşağıdaki tablo üç partinin beş karar vericideki
+    toplamlarını gösterir. Her karar verici 35 üzerinden puan verdi.
+  </p>
+
+  <h3>Karar vericiler ve oylar</h3>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr><th>Karar verici</th><th class="num c-p1">P1</th><th class="num c-p2">P2</th><th class="num c-p3">P3</th><th>Oy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>K1 Yeni başlayan</td><td class="num">19</td><td class="num">16</td><td class="num">17</td><td>P1</td></tr>
+        <tr><td>K2 Uzun süreli</td><td class="num">21</td><td class="num best">23</td><td class="num">18</td><td>P2</td></tr>
+        <tr><td>K3 Erişilebilirlik</td><td class="num">22</td><td class="num">18</td><td class="num">21</td><td>P1</td></tr>
+        <tr><td>K4 Ürün ve iş değeri</td><td class="num">19</td><td class="num">20</td><td class="num">18</td><td>P2</td></tr>
+        <tr><td>K5 Güvenlik ve etik</td><td class="num">22</td><td class="num">19</td><td class="num">16</td><td>P1</td></tr>
+        <tr><td><strong>Toplam</strong></td><td class="num"><strong>103</strong></td><td class="num"><strong>96</strong></td><td class="num"><strong>90</strong></td><td><strong>P1 3, P2 2</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:18px">Toplam (5 karar vericinin toplamı, en fazla 175)</h3>
+  <p class="note" style="margin:4px 0 0">P1 103</p>
+  <div class="bar"><span class="bg-p1" style="width:58.9%"></span></div>
+  <p class="note" style="margin:4px 0 0">P2 96</p>
+  <div class="bar"><span class="bg-p2" style="width:54.9%"></span></div>
+  <p class="note" style="margin:4px 0 0">P3 90</p>
+  <div class="bar"><span class="bg-p3" style="width:51.4%"></span></div>
+
+  <h3 style="margin-top:20px">Başlıklar (5 karar vericinin toplamı, en fazla 25)</h3>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr><th>Başlık</th><th class="num c-p1">P1</th><th class="num c-p2">P2</th><th class="num c-p3">P3</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1. Ne kadar kullanışlı?</td><td class="num">16</td><td class="num">16</td><td class="num">15</td></tr>
+        <tr><td>2. Ne kadar kullanıcı dostu?</td><td class="num best">19</td><td class="num">13</td><td class="num">15</td></tr>
+        <tr><td>3. Kullanıcıyı kendine bağlama</td><td class="num">16</td><td class="num">16</td><td class="num">11</td></tr>
+        <tr><td>4. Yapması gereken iş ve doğruluk</td><td class="num">13</td><td class="num best">16</td><td class="num">11</td></tr>
+        <tr><td>5. Mini: kullanım ve verim</td><td class="num">13</td><td class="num">13</td><td class="num">12</td></tr>
+        <tr><td>6. Geçiş ve merak</td><td class="num">11</td><td class="num">12</td><td class="num best">14</td></tr>
+        <tr><td>7. Diğer (güven, erişilebilirlik, bakım)</td><td class="num best">15</td><td class="num">10</td><td class="num">12</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:20px">Parti 2'nin puanı ve yorumu</h3>
+  <ul class="plain">
+    <li><strong>Başlık 4 (iş ve doğruluk):</strong> P2 en yüksek puanı aldı (16 / 25). Başlık 1, 3 ve 5'te P1 ile eşit (16, 16, 13). Başlık 2 ve 7'de geride (13 ve 10); bu iki başlık sade akış ve bakım ölçütleri.</li>
+    <li><strong>Kendi değerlendirmesi:</strong> tur 1'de 19 / 35, tur 2'de 18 / 35. Tur 2'de yalnızca "kullanışlı" başlığı 4'ten 3'e indi (menü ve kalori sapması).</li>
+    <li><strong>Oy:</strong> K2 (uzun süreli kullanıcı) ve K4 (ürün) P2'ye oy verdi. K1, K3 ve K5 P1'i seçti. P3 oy almadı.</li>
+  </ul>
+</section>
+
+<!-- 6. KANIT SINIRI VE AÇIK KARARLAR -->
+<section id="sinir">
+  <h2>Kanıt sınırı ve açık kararlar</h2>
+
+  <h3>Kanıt sınırı</h3>
+  <ul class="plain">
+    <li>Cihaz ya da emülatör testi yapılmadı. Klavye davranışı web önizlemesinde doğrulanamaz.</li>
+    <li>Kullanım verisi yok. Kodda analitik ya da telemetri bulunmuyor (grep). Mini'nin kaç kişi tarafından kullanıldığı ölçülemez.</li>
+    <li>Mini'nin canlı model cevapları ölçülmedi. Değerlendirme kod ve sunucu sözleşmesi üzerinden yapıldı.</li>
+    <li>MET ve besin değerleri dış kaynakla karşılaştırılmadı. Yalnızca iç tutarlılık denetlendi.</li>
+    <li>Besin veri tabanındaki 306 kayıt ve 20 başarısız kayıt sayımı bu sunumda yeniden yapılmadı; tur 1 bulgusu olarak verildi.</li>
+    <li>Knowledge belgeleri imzasız: <code>beslenme.md</code> imza satırı boş, <code>antrenman.md</code> onay bekliyor. "Doğru" ya da "yanlış" hükmü değil, "onaysız tabloyla uyumsuz" tespiti yapılıyor.</li>
+    <li>Ekran açıklamaları dosya başlıklarına, ilgili koda ve tur belgelerine dayanır. Ana ekran, yemek fotoğrafı ve salon modunun akışı tek tek okunmadı.</li>
+    <li>Bu sunumda sağlık iddiası yapılmıyor. Eşikler diyetisyen kararıdır.</li>
+  </ul>
+
+  <h3 style="margin-top:18px">Diyetisyen kararı bekleyen konular</h3>
+  <ul class="plain">
+    <li>Aktivite katsayıları: kod (1,20 / 1,30 / 1,40 / 1,55 / 1,75) ile knowledge (1,20 / 1,375 / 1,55 / 1,725 / 1,90) arasında hangisi geçerli? Varsayılan 1,30 mu, 1,375 mi?</li>
+    <li>1200 kcal tabanı: manuel girişte 1000 ile 1199 kabul edilsin mi, engellensin mi?</li>
+    <li>Katch-McArdle: yağ oranı girildiğinde küçük değer mi alınsın, yoksa yalnız Mifflin mi?</li>
+    <li>Besin kuralı (§8): alkol ve lif için istisna mı, veri mi düzeltilsin? Dört adet kaydına gram karşılığı tanımlansın mı?</li>
+    <li>Menü yağ hedefi: makro dağılımı hedefi aşmamalı mı, aşımın kabul sınırı nedir?</li>
+    <li>Tahmini kalori: formül düzeltilecek mi, yoksa değer gösterilmeyecek mi?</li>
+  </ul>
+
+  <h3 style="margin-top:18px">Antrenör kararı bekleyen konular</h3>
+  <ul class="plain">
+    <li>Bench press ailesinin kapsamı: yalnız barbell mi, dumbbell ve makine dahil mi?</li>
+    <li>Haftalık set min ve maks sayıları (antrenman.md §6) tanımlansın.</li>
+    <li>Tüm vücut ve bölge stillerine baldır, core, kalça, trapez ve ön kol eklensin mi?</li>
+    <li>4 gün "Göğüs/Sırt/Omuz/Bacak" stili knowledge §3'e eklenecek mi, yoksa kaldırılacak mı? <code>generateProgram</code> ölü kod olarak silinecek mi?</li>
+    <li>El bileği bölümü (antrenman.md §7) boş. Hareket listesi yazılacak mı?</li>
+  </ul>
+
+  <h3 style="margin-top:18px">Ürün ve gizlilik kararı</h3>
+  <ul class="plain">
+    <li>Mini'ye giden tahlil verisinin saklama süresi ve aktarım politikası.</li>
+    <li>Spor serisi: psikoloji kararı yalnız kilo serisini kapsıyor. Spor serisi için de aynı karar mı geçerli?</li>
+  </ul>
+</section>
+
+<footer>
+  Parti 2 sunumu. Kaynak belgeler: <code>docs/meclis/tuzuk.md</code>, <code>tur1-parti2.md</code>, <code>tur2-parti2.md</code>, <code>tur3-karar1–5.md</code>. Uygulama kodu değiştirilmedi.
+</footer>
+
+</main>
+
+<script>
+(function () {
+  var links = document.querySelectorAll('nav.top a[href^="#"]');
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var a = map[e.target.id];
+      if (!a) return;
+      if (e.isIntersecting) {
+        links.forEach(function (l) { l.classList.remove('on'); });
+        a.classList.add('on');
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  Object.keys(map).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+})();
+</script>
+</body>
+</html>

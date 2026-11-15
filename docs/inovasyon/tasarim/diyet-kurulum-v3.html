@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet Kurulum v3 — Kaydırmalı adımlar</title>
+<style>
+*{box-sizing:border-box}
+:root{--page-bg:#EEF2F8;--page-ink:#1E293B;--page-card:#FFFFFF;--page-line:#CBD5E1;--page-dim:#475569}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--page-bg);color:var(--page-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:var(--page-dim);margin:0 0 6px}
+.note{background:var(--page-card);border:1px solid var(--page-line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+.frame{position:relative;overflow:hidden;min-width:0;max-width:380px;height:680px;margin:0 auto;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+.track{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;width:100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:18px 24px 20px;display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}
+
+.dots{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;pointer-events:none;transition:opacity 160ms ease-out}
+.dots.l{left:8px}
+.dots.r{right:8px}
+.dots i{display:block;width:6px;height:6px;border-radius:3px;border:1px solid var(--dim);background:transparent;transition:height 160ms ease-out,background-color 160ms ease-out}
+.dots i.done{background:var(--accent);border-color:var(--accent);opacity:.5}
+.dots i.cur{height:18px;background:var(--accent);border-color:var(--accent)}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame h1{font-size:22px;line-height:1.2;margin:6px 0 0}
+.frame h2{font-size:20px;line-height:1.25;margin:6px 0 0}
+.frame .lead{margin:0;color:var(--dim);font-size:14px}
+.frame .hint{margin:2px 0 0;color:var(--dim);font-size:13px;line-height:1.45}
+.frame .sub{font-size:12px;color:var(--dim)}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.frame .rows{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.frame .rows div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:11px 14px;border-top:1px solid var(--border);font-size:14px}
+.frame .rows div:first-child{border-top:0}
+.frame .rows span{color:var(--dim);font-size:13px}
+.frame .rows b{font-weight:600}
+
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:58px;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-family:inherit;font-size:15px;cursor:pointer}
+.opt b{font-weight:600;display:block}
+.opt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.opt .mark{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;color:var(--onAccent);background:var(--accentDeep)}
+.opt[aria-checked="false"] .mark{display:none}
+.opt[aria-checked="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.optlist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;padding:6px 2px;border-radius:14px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;cursor:pointer;min-width:0;text-align:center}
+.chip b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip small{font-size:11px;color:var(--dim)}
+.chip[aria-checked="true"],.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer}
+.pill[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:700}
+.pill[disabled]{color:var(--dim);border-style:dashed;cursor:default}
+
+.band{position:relative;height:12px;border-radius:6px;background:var(--border);margin-top:10px}
+.band .zone{position:absolute;top:0;bottom:0;left:30%;width:45%;background:var(--soft);border:1px solid var(--accent);border-radius:6px;box-sizing:border-box}
+.band .now{position:absolute;top:-5px;bottom:-5px;left:52%;width:3px;background:var(--text);border-radius:2px}
+
+.field{display:grid;gap:4px;margin-top:8px}
+.field label{font-size:12px;color:var(--dim);font-weight:600}
+.field input{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--dim);background:var(--card);color:var(--text);font-family:inherit;font-size:16px;padding:8px 12px}
+.field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+
+.nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:auto;padding-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px 12px;text-align:center;text-decoration:none;cursor:pointer;line-height:1.2}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.btn.block{width:100%}
+.frame a.btn{color:var(--onAccent)}
+.frame a.btn.ghost{color:var(--text)}
+
+.frame details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px}
+.frame summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+.frame summary::-webkit-details-marker{display:none}
+.frame summary::after{content:"+";font-size:18px;color:var(--dim);line-height:1}
+.frame details[open] summary::after{content:"−"}
+.frame details .inner{padding:4px 0 6px;font-size:13px;color:var(--dim)}
+
+.warn{border:1px solid var(--accent);background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Diyet kurulumu — Kurulum v3</h1>
+  <p>İlk ekranda kalori ve makro rakamı yok. "Önerilenle devam et" birincil yol. Sıra: hedef onayı, öğün sayısı, yemeyeceğin var mı, özet. Makrolar varsayılan kapalı, "Ayrıntı" ile açılır. Palet A (Sakin Teal), koyu ve açık. Taslak önizlemedir; tüm sayılar örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Notlar</h2>
+    <ul>
+      <li><b>Kalori alt sınırı:</b> 1000 kcal altındaki girişte "Emin misin?" uyarısı çıkar; "Evet" ile girilebilir, engel yok. Bilgi dosyası (<code>knowledge/beslenme.md</code> §3) taban olarak 1200 kcal yazıyor; bu fark diyetisyen teyidi bekliyor. Tasarım uyarı ekranını gösterir, sabit bir "önerilen" değeri göstermez.</li>
+      <li><b>Öğün:</b> 1–2 öğün yalnızca "Başka sayı" ayrıntısında. Varsayılan akışta OMAD ya da aralıklı beslenme ipucu yok.</li>
+      <li><b>Yemeyeceğin:</b> "Alerjim ya da sağlık nedeniyle" ile "Sevmediğim" ayrı. Yumurta, soya ve kabuklu deniz ürünü kategorileri henüz yok (veri eksik, kapsam kararı bekliyor).</li>
+      <li><b>Öğe sayımı:</b> ekranda en fazla 5 karar öğesi. Geri, Devam ve yan noktalar gezinti sayılır.</li>
+    </ul>
+  </section>
+</div>
+
+<template id="flow">
+  <div class="dots l" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="dots r" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <div class="track">
+
+    <!-- 0: Hedef onayı (rakam yok) -->
+    <section class="panel" data-step="0">
+      <div class="top"><span class="kick">Diyet · Hedef</span><span class="tag">Önizleme · taslak</span></div>
+      <h1>Hedefin hazır</h1>
+      <p class="lead">Hedefin profiline göre önerildi. Aralığın içindeysen değiştirmene gerek yok.</p>
+
+      <div class="card" style="margin-top:6px">
+        <div class="kick">Hedefin</div>
+        <div style="font-size:17px;font-weight:700;margin-top:4px">Kilo vermek</div>
+        <div class="sub" style="margin-top:2px">Profilinden geldi · örnek</div>
+        <div class="band" role="img" aria-label="Günlük hedef önerilen aralıkta (örnek)"><div class="zone"></div><div class="now"></div></div>
+        <div class="sub" style="margin-top:6px">Önerilen aralıkta</div>
+      </div>
+
+      <div class="nav" style="grid-template-columns:minmax(0,1fr)">
+        <button class="btn" type="button" data-go="next">Önerilenle devam et</button>
+        <button class="btn ghost" type="button" data-go="1">Hedefi ayarla</button>
+      </div>
+      <p class="hint" style="margin-top:6px">Bu bir tıbbi tavsiye değildir. Sağlık durumun varsa bir hekim ya da diyetisyenle birlikte kontrol et.</p>
+    </section>
+
+    <!-- 1: Hedef ayarla (ayrıntı) -->
+    <section class="panel" data-step="0">
+      <div class="top"><span class="kick">Hedef ayrıntısı</span><span class="tag">Taslak</span></div>
+      <h2>Önerilen aralıkta kal</h2>
+      <p class="hint">Aralık profilinden hesaplanır. Kaloriyi elle yazabilirsin.</p>
+
+      <div class="field">
+        <label for="kc">Günlük kalori (kcal) · örnek giriş</label>
+        <input id="kc" type="number" inputmode="numeric" value="900" aria-describedby="kcHint">
+      </div>
+      <div class="band" role="img" aria-label="Girdiğin değer önerilen aralığın dışında (örnek)"><div class="zone"></div><div class="now" style="left:12%"></div></div>
+      <p class="sub" id="kcHint">Önizleme notu: örnek değer uyarı akışını göstermek için alt sınırın altında seçildi.</p>
+
+      <details style="margin-top:6px">
+        <summary>Makrolar (ayrıntı)</summary>
+        <div class="inner">
+          <div class="field" style="margin-top:4px"><label for="pr">Protein (g) · örnek</label><input id="pr" type="number" inputmode="numeric" placeholder="örnek 120" aria-label="Günlük protein hedefi, gram"></div>
+          <div class="field"><label for="cb">Karbonhidrat (g) · örnek</label><input id="cb" type="number" inputmode="numeric" placeholder="örnek 200" aria-label="Günlük karbonhidrat hedefi, gram"></div>
+          <div class="field"><label for="fy">Yağ (g) · örnek</label><input id="fy" type="number" inputmode="numeric" placeholder="örnek 60" aria-label="Günlük yağ hedefi, gram"></div>
+          <p class="sub" style="margin:8px 0 0">Üç makronun toplamı kaloriden ±%15'ten fazla sapıyorsa uyarı çıkar. Boş bırakırsan önerilen dağılım kullanılır.</p>
+        </div>
+      </details>
+
+      <div class="nav">
+        <button class="btn ghost" type="button" data-go="0">Geri</button>
+        <button class="btn" type="button" data-go="2">Tamam</button>
+      </div>
+    </section>
+
+    <!-- 2: Uyarı, 1000 kcal altı -->
+    <section class="panel" data-step="0">
+      <div class="top"><span class="kick">Hedef · uyarı</span><span class="tag">Taslak</span></div>
+      <h2>Emin misin?</h2>
+      <div class="warn" role="alert" style="margin-top:6px">
+        Girdiğin değer <b>1000 kcal</b>'in altında. Bu değerle devam edersen menü de bu hedefe göre kurulur.
+      </div>
+      <p class="hint">Engel yok; bu yalnızca bir onay. Bir sağlık durumun varsa devam etmeden bir hekim ya da diyetisyenle konuş.</p>
+      <p class="sub">Önizleme: "1000" eşiği ürün kararıdır; bilgi dosyası 1200 taban yazıyor, diyetisyen teyidi bekleniyor.</p>
+
+      <div class="nav" style="grid-template-columns:minmax(0,1fr)">
+        <button class="btn" type="button" data-go="1">Önerilene dön</button>
+        <button class="btn ghost" type="button" data-go="3">Evet, bu değerle devam et</button>
+      </div>
+    </section>
+
+    <!-- 3: Öğün sayısı -->
+    <section class="panel" data-step="1">
+      <div class="top"><span class="kick">Adım 2 / 4 · Öğün</span><span class="tag">Taslak</span></div>
+      <h2>Günde kaç öğün?</h2>
+      <div class="chips" role="radiogroup" aria-label="Günlük öğün sayısı" data-key="meals">
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="3" data-label="3 öğün"><b>3</b><small>öğün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="true" data-v="4" data-label="4 öğün"><b>4</b><small>önerilen</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="5" data-label="5 öğün"><b>5</b><small>öğün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="6" data-label="6 öğün"><b>6</b><small>öğün</small></button>
+      </div>
+      <p class="hint">Öğün sayın menünün yapısını belirler. Porsiyonları sonra düzenleyicide ayarlarsın.</p>
+
+      <details style="margin-top:6px">
+        <summary>Başka sayı (1–2 öğün)</summary>
+        <div class="inner">
+          <p style="margin:4px 0 0">1–2 öğün elle kurulur: porsiyonları kendin paylaştırırsın. Bu bir tıbbi tavsiye değildir.</p>
+          <div class="pills" role="group" aria-label="1 ya da 2 öğün">
+            <button class="pill" type="button" data-toggle="meal1" aria-pressed="false">1 öğün</button>
+            <button class="pill" type="button" data-toggle="meal2" aria-pressed="false">2 öğün</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="nav"><button class="btn ghost" type="button" data-go="2">Geri</button><button class="btn" type="button" data-go="4">Devam</button></div>
+    </section>
+
+    <!-- 4: Yemeyeceğin var mı -->
+    <section class="panel" data-step="2">
+      <div class="top"><span class="kick">Adım 3 / 4 · Kısıt</span><span class="tag">Taslak</span></div>
+      <h2>Yemeyeceğin bir şey var mı?</h2>
+      <div class="optlist" role="radiogroup" aria-label="Yemeyeceğin bir şey var mı" data-key="avoid" style="margin-top:4px">
+        <button class="opt" type="button" role="radio" aria-checked="true" data-v="no" data-label="Hayır, yok"><span><b>Hayır, yok</b></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="yes" data-label="Evet, var"><span><b>Evet, var</b><small>İki ayrı liste açılır</small></span><span class="mark">Seçili</span></button>
+      </div>
+
+      <div data-show-for="avoid:yes" hidden style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+        <details>
+          <summary><span>Alerjim ya da sağlık nedeniyle<span class="sub" style="display:block;font-weight:400">0 seçili · örnek</span></span></summary>
+          <div class="inner">
+            <div class="pills">
+              <button class="pill" type="button" data-toggle="lac" aria-pressed="false">Laktozsuz</button>
+              <button class="pill" type="button" data-toggle="glu" aria-pressed="false">Glutensiz</button>
+              <button class="pill" type="button" data-toggle="nut" aria-pressed="false">Kuruyemişsiz</button>
+              <button class="pill" type="button" disabled>Yumurta · veri eksik</button>
+              <button class="pill" type="button" disabled>Soya · veri eksik</button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span>Beslenme tercihim<span class="sub" style="display:block;font-weight:400">0 seçili · örnek</span></span></summary>
+          <div class="inner">
+            <div class="pills">
+              <button class="pill" type="button" data-toggle="veg" aria-pressed="false">Vejetaryen</button>
+              <button class="pill" type="button" data-toggle="vgn" aria-pressed="false">Vegan</button>
+              <button class="pill" type="button" data-toggle="nored" aria-pressed="false">Kırmızı et yok</button>
+              <button class="pill" type="button" data-toggle="nofish" aria-pressed="false">Balık yok</button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span>Sevmediğim yiyecekler<span class="sub" style="display:block;font-weight:400">0 seçili · örnek</span></span></summary>
+          <div class="inner">
+            <p style="margin:4px 0 6px">Burada seçtiklerin menüye hiç girmez. Yumuşak bir tercih değil.</p>
+            <button class="btn ghost block" type="button">Besin seç</button>
+          </div>
+        </details>
+        <p class="sub" style="margin:0">Yumurta, soya ve kabuklu deniz ürünü kategorileri henüz yok; kapsam kararı bekliyor.</p>
+      </div>
+
+      <div class="nav" style="margin-top:auto"><button class="btn ghost" type="button" data-go="3">Geri</button><button class="btn" type="button" data-go="5">Devam</button></div>
+    </section>
+
+    <!-- 5: Özet -->
+    <section class="panel" data-step="3">
+      <div class="top"><span class="kick">Adım 4 / 4 · Özet · örnek</span><span class="tag">Taslak</span></div>
+      <h2>Menün için özet</h2>
+      <div class="rows" style="margin-top:6px">
+        <div><span>Hedef</span><b>Kilo vermek · önerilen aralıkta</b></div>
+        <div><span>Öğün</span><b data-val="meals">4 öğün</b></div>
+        <div><span>Yemeyeceğin</span><b data-val="avoid">Hayır, yok</b></div>
+      </div>
+
+      <details style="margin-top:6px">
+        <summary>Makrolar (önerilen dağılım)</summary>
+        <div class="inner">
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Protein</span><b style="color:var(--text)">örnek 120 g</b></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Karbonhidrat</span><b style="color:var(--text)">örnek 200 g</b></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Yağ</span><b style="color:var(--text)">örnek 60 g</b></div>
+        </div>
+      </details>
+
+      <div class="nav" style="margin-top:auto">
+        <button class="btn ghost" type="button" data-go="4">Düzenle</button>
+        <a class="btn" href="kurulum-kaydet-onay.html">Menüyü oluştur</a>
+      </div>
+      <p class="foot">Örnek veri. Menüyü kaydetmeden önce onay ekranı açılır.</p>
+    </section>
+
+  </div>
+</template>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var tpl = document.getElementById('flow');
+
+  function init(frame) {
+    var track = frame.querySelector('.track');
+    var panels = Array.prototype.slice.call(track.children);
+    var dotSets = Array.prototype.slice.call(frame.querySelectorAll('.dots'));
+
+    function current() { return Math.round(track.scrollLeft / track.clientWidth); }
+    function go(i) {
+      i = Math.max(0, Math.min(panels.length - 1, i));
+      track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function paint() {
+      var st = parseInt(panels[current()].getAttribute('data-step'), 10);
+      dotSets.forEach(function (set) {
+        var dots = set.children;
+        set.style.opacity = (isNaN(st) || st < 0) ? 0 : 1;
+        for (var k = 0; k < dots.length; k++) {
+          dots[k].className = k < st ? 'done' : (k === st ? 'cur' : '');
+        }
+      });
+    }
+    function select(opt) {
+      var group = opt.closest('[role=radiogroup]');
+      group.querySelectorAll('[role=radio]').forEach(function (o) {
+        o.setAttribute('aria-checked', o === opt ? 'true' : 'false');
+      });
+      var key = group.getAttribute('data-key');
+      var label = opt.getAttribute('data-label');
+      frame.querySelectorAll('[data-val="' + key + '"]').forEach(function (el) { el.textContent = label; });
+      frame.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-show-for') !== key + ':' + opt.getAttribute('data-v');
+      });
+    }
+
+    track.addEventListener('scroll', function () { window.requestAnimationFrame(paint); }, { passive: true });
+    frame.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-go]');
+      if (g) {
+        var v = g.getAttribute('data-go');
+        if (v === 'next') go(current() + 1);
+        else if (v === 'prev') go(current() - 1);
+        else go(parseInt(v, 10));
+        return;
+      }
+      var r = e.target.closest('[role=radio]');
+      if (r) { select(r); return; }
+      var t = e.target.closest('[data-toggle]');
+      if (t) { t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }
+    });
+    paint();
+  }
+
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+      init(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

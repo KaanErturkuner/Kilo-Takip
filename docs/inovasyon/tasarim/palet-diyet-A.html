@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet Önizleme A</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --card: #131D2E;
+  --text: #F1F5F9;
+  --textDim: #A8B5C7;
+  --accent: #5BC0BE;
+  --good: #34D399;
+  --warn: #F59E0B;
+  --bad: #F87171;
+  --border: #26364D;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+body { background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 420px; margin: 0 auto; padding: 16px 16px 104px; }
+.tag { font-size: 12px; color: var(--textDim); border: 1px dashed var(--border); border-radius: 8px; padding: 6px 10px; }
+h1 { font-size: 26px; margin: 14px 0 2px; }
+.sub { color: var(--textDim); font-size: 13px; margin-bottom: 12px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.day { padding: 8px 0; text-align: center; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--textDim); font-size: 12px; cursor: pointer; }
+.day.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.tile { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; min-width: 0; }
+.lbl { font-size: 12px; color: var(--textDim); }
+.val { font-size: 22px; font-weight: 700; margin-top: 2px; }
+.small { font-size: 12px; color: var(--textDim); }
+.bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.macro { display: flex; justify-content: space-between; font-size: 13px; margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.card h2 { font-size: 16px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; flex-wrap: wrap; }
+.row .kcal { color: var(--textDim); white-space: nowrap; }
+.st { font-size: 12px; font-weight: 600; }
+.st.good { color: var(--good); }
+.st.warn { color: var(--warn); }
+.st.bad { color: var(--bad); }
+.btns { display: flex; gap: 6px; }
+button { font: inherit; font-size: 13px; border-radius: 9px; padding: 7px 10px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+button.yes { background: var(--good); border-color: var(--good); color: var(--bg); font-weight: 600; }
+button.skip { background: var(--bad); border-color: var(--bad); color: var(--bg); font-weight: 600; }
+button.primary { width: 100%; padding: 12px; background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; margin-top: 6px; }
+.week .row { font-size: 13px; }
+.week .d { width: 42px; color: var(--textDim); flex: none; }
+.week .m { flex: 1; min-width: 0; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.tab { flex: 1; text-align: center; font-size: 11px; color: var(--textDim); }
+.tab.on { color: var(--accent); font-weight: 700; }
+.tab .ic { display: block; font-size: 18px; line-height: 1.2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">Önizleme — taslak · Örnek kullanıcı · Palet A (Sakin Teal)</div>
+  <h1>Diyet</h1>
+  <div class="sub">Çarşamba, 5 Kasım</div>
+
+  <div class="days" role="tablist">
+    <button class="day" type="button">Pzt</button>
+    <button class="day" type="button">Sal</button>
+    <button class="day on" type="button">Çar</button>
+    <button class="day" type="button">Per</button>
+    <button class="day" type="button">Cum</button>
+    <button class="day" type="button">Cmt</button>
+    <button class="day" type="button">Paz</button>
+  </div>
+
+  <div class="grid">
+    <div class="tile">
+      <div class="lbl">Kalan kalori</div>
+      <div class="val">1.240</div>
+      <div class="small">hedef 2.100 kcal</div>
+    </div>
+    <div class="tile">
+      <div class="lbl">Alınan kalori</div>
+      <div class="val">860</div>
+      <div class="bar"><i style="width:41%"></i></div>
+    </div>
+    <div class="tile">
+      <div class="lbl">Makrolar</div>
+      <div class="macro"><span>Protein</span><span>92 / 140 g</span></div>
+      <div class="macro"><span>Yağ</span><span>31 / 70 g</span></div>
+      <div class="macro"><span>Karbonhidrat</span><span>98 / 230 g</span></div>
+    </div>
+    <div class="tile">
+      <div class="lbl">Su</div>
+      <div class="val">1,5 L</div>
+      <div class="small">hedef 2,5 L</div>
+      <div class="bar"><i style="width:60%"></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>Kahvaltı</span><span class="small">390 kcal</span></h2>
+    <div class="row"><span>Yulaf, 50 g</span><span class="kcal">190 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span>Az yağlı yoğurt, 150 g</span><span class="kcal">95 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span>Muz, 1 orta</span><span class="kcal">105 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span class="st good">Yenildi</span></div>
+  </div>
+
+  <div class="card">
+    <h2><span>Öğle</span><span class="small">470 kcal</span></h2>
+    <div class="row"><span>Izgara tavuk, 150 g</span><span class="kcal">250 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span>Bulgur pilavı, 120 g</span><span class="kcal">150 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span>Mevsim salatası</span><span class="kcal">70 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button type="button">Atlandı</button></span></div>
+    <div class="row"><span class="st good">Yenildi</span></div>
+  </div>
+
+  <div class="card">
+    <h2><span>Akşam</span><span class="small">380 kcal</span></h2>
+    <div class="row"><span>Mercimek çorbası, 250 ml</span><span class="kcal">180 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button class="skip" type="button">Atlandı</button></span></div>
+    <div class="row"><span>Tam buğday ekmek, 40 g</span><span class="kcal">100 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button class="skip" type="button">Atlandı</button></span></div>
+    <div class="row"><span>Zeytinyağlı fasulye</span><span class="kcal">100 kcal</span><span class="btns"><button class="yes" type="button">Yenmiş</button><button class="skip" type="button">Atlandı</button></span></div>
+    <div class="row"><span class="st bad">Atlandı</span></div>
+  </div>
+
+  <div class="card week">
+    <h2><span>Haftalık menü</span></h2>
+    <div class="row"><span class="d">Pzt</span><span class="m">Yulaf · tavuk · mercimek</span></div>
+    <div class="row"><span class="d">Sal</span><span class="m">Omlet · ton balığı · bulgur</span></div>
+    <div class="row"><span class="d">Çar</span><span class="m">Yulaf · tavuk · mercimek</span></div>
+    <div class="row"><span class="d">Per</span><span class="m">Yoğurt · köfte · nohut</span></div>
+    <div class="row"><span class="d">Cum</span><span class="m">Yumurta · somon · pilav</span></div>
+    <div class="row"><span class="d">Cmt</span><span class="m">Menemen · hindi · patates</span></div>
+    <div class="row"><span class="d">Paz</span><span class="m">Yulaf · tavuk · mercimek</span></div>
+    <button class="primary" type="button">Yeniden kur</button>
+  </div>
+</div>
+
+<nav class="tabs">
+  <div class="tab"><span class="ic">⌂</span>Ana</div>
+  <div class="tab on"><span class="ic">◉</span>Diyet</div>
+  <div class="tab"><span class="ic">▲</span>Antrenman</div>
+  <div class="tab"><span class="ic">≈</span>İlerleme</div>
+  <div class="tab"><span class="ic">⚙</span>Ayarlar</div>
+</nav>
+
+<script>
+document.querySelectorAll('.day').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('.day').forEach(function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+  };
+});
+document.querySelectorAll('.btns button').forEach(function (b) {
+  b.onclick = function () {
+    var row = b.parentNode;
+    row.querySelectorAll('button').forEach(function (x) { x.classList.remove('yes', 'skip'); });
+    b.classList.add(b.textContent === 'Yenmiş' ? 'yes' : 'skip');
+  };
+});
+</script>
+</body>
+</html>

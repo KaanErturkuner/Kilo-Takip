@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "kilo-takip-web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "kilo-takip", "run", "web"],
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
       "port": 8081
     }
   ]

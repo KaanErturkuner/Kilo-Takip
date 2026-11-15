@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Kilo Takip - Ana ekran (Acik Guven (acik))</title>
+<!-- KONTRAST DENETIMI: Tum metin ciftleri WCAG AA (4.5:1) gecer; en dusuk good/bg ve warn/bg 4.79:1. border rolu dekoratif kenarlik (card uzerinde 1.48:1), metin degil. -->
+<style>
+:root{--bg:#F7FAFC;--card:#FFFFFF;--text:#0F172A;--textDim:#475569;--accent:#0E7490;--good:#15803D;--warn:#B45309;--bad:#B91C1C;--border:#CBD5E1;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+.app{max-width:375px;margin:0 auto;min-height:100vh;padding:0 16px 96px}
+.banner{margin:12px 0 4px;font-size:12px;color:var(--textDim);display:flex;justify-content:space-between;gap:8px;border:1px dashed var(--border);border-radius:8px;padding:6px 10px}
+.banner b{color:var(--accent);font-weight:600}
+.hello{font-size:22px;font-weight:700;margin-top:12px}
+.date{color:var(--textDim);font-size:13px;margin-top:2px}
+.week{display:flex;gap:4px;margin:12px 0 14px}
+.day{flex:1;min-width:0;text-align:center;border:1px solid var(--border);border-radius:10px;padding:6px 0;background:var(--card)}
+.day small{display:block;font-size:11px;color:var(--textDim)}
+.day span{font-weight:600;font-size:14px}
+.day.today{border-color:var(--accent)}
+.day.today span{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;font-weight:600;color:var(--textDim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+.kcal{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.big{font-size:40px;font-weight:700;line-height:1}
+.big.over{color:var(--bad)}
+.sub{font-size:13px;color:var(--textDim);margin-top:6px}
+.kstats{font-size:13px;color:var(--textDim);text-align:right;line-height:1.7}
+.kstats b{color:var(--text);font-weight:600}
+.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.row .v{color:var(--textDim)}
+.row + .row{margin-top:10px}
+.track{height:8px;border-radius:4px;background:var(--border);overflow:hidden}
+.fill{height:100%;border-radius:4px;background:var(--accent)}
+.fill.warn{background:var(--warn)}
+.bottles{display:flex;gap:6px}
+.bottle{flex:1;height:34px;border:1px solid var(--accent);border-radius:6px;position:relative;overflow:hidden}
+.bottle.on::after{content:"";position:absolute;inset:0;background:var(--accent);opacity:.85}
+.meal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.meal:first-of-type{border-top:0;padding-top:0}
+.mname{font-weight:600}
+.mmeta{font-size:13px;color:var(--textDim)}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.b-good{color:var(--good);border-color:var(--good)}
+.b-bad{color:var(--bad);border-color:var(--bad)}
+.b-warn{color:var(--warn);border-color:var(--warn)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:375px;background:var(--card);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 10px}
+.tab{flex:1;text-align:center;font-size:12px;color:var(--textDim)}
+.tab i{display:block;width:6px;height:6px;border-radius:50%;margin:0 auto 4px;background:transparent}
+.tab.on{color:var(--accent);font-weight:700}
+.tab.on i{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="banner"><span>Önizleme — taslak</span><b>Örnek kullanıcı</b></div>
+  <div class="hello">Günaydın, Örnek kullanıcı</div>
+  <div class="date">Perşembe, 5 Kasım 2026</div>
+
+  <div class="week">
+    <div class="day"><small>Pzt</small><span>2</span></div>
+    <div class="day"><small>Sal</small><span>3</span></div>
+    <div class="day"><small>Çar</small><span>4</span></div>
+    <div class="day today"><small>Per</small><span>5</span></div>
+    <div class="day"><small>Cum</small><span>6</span></div>
+    <div class="day"><small>Cmt</small><span>7</span></div>
+    <div class="day"><small>Paz</small><span>8</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Kalan kalori</h2>
+    <div class="kcal">
+      <div>
+        <div class="big over">-200</div>
+        <div class="sub">kcal · hedefin 200 kcal üzerinde</div>
+      </div>
+      <div class="kstats">Hedef <b>2100</b><br>Alınan <b>2300</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Makrolar</h2>
+    <div class="row"><span>Protein</span><span class="v">98 / 140 g</span></div>
+    <div class="track"><div class="fill" style="width:70%"></div></div>
+    <div class="row"><span>Yağ</span><span class="v">52 / 70 g</span></div>
+    <div class="track"><div class="fill" style="width:74%"></div></div>
+    <div class="row"><span>Karbonhidrat</span><span class="v">248 / 220 g</span></div>
+    <div class="track"><div class="fill warn" style="width:100%"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Su</h2>
+    <div class="bottles">
+      <div class="bottle on"></div><div class="bottle on"></div><div class="bottle on"></div><div class="bottle on"></div><div class="bottle on"></div><div class="bottle"></div><div class="bottle"></div><div class="bottle"></div>
+    </div>
+    <div class="sub">1,25 / 2,0 L · 0,75 L kaldı</div>
+  </div>
+
+  <div class="card">
+    <h2>Bugünün öğünleri</h2>
+    <div class="meal"><div><div class="mname">Kahvaltı</div><div class="mmeta">08:10 · 520 kcal</div></div><span class="badge b-good">Yenildi</span></div>
+    <div class="meal"><div><div class="mname">Öğle</div><div class="mmeta">12:30 · planlanan 650 kcal</div></div><span class="badge b-bad">Atlandı</span></div>
+    <div class="meal"><div><div class="mname">Akşam</div><div class="mmeta">19:00 · planlanan 700 kcal</div></div><span class="badge b-warn">Bekliyor</span></div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <div class="tab on"><i></i>Bugün</div>
+  <div class="tab"><i></i>Spor</div>
+  <div class="tab"><i></i>Diyet</div>
+  <div class="tab"><i></i>Menü</div>
+</nav>
+</body>
+</html>

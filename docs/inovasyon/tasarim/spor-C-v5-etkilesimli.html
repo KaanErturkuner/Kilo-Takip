@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor C v5 — Etkileşimli taslak</title>
+<style>
+*{box-sizing:border-box}
+:root{--page-bg:#EEF2F8;--page-ink:#1E293B;--page-card:#FFFFFF;--page-line:#CBD5E1;--page-dim:#475569}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--page-bg);color:var(--page-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px}
+.toggle{font-size:14px;display:flex;gap:8px;align-items:center}
+.note{background:var(--page-card);border:1px solid var(--page-line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+/* Palet A (Sakin Teal) koyu ve açık. 375 px. */
+.frame{position:relative;overflow:hidden;width:375px;max-width:100%;height:680px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:18px 18px 16px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;gap:12px}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+h1{font-size:22px;line-height:1.2;margin:2px 0 0}
+.sub{font-size:12px;color:var(--dim)}
+
+.pips{display:flex;gap:8px;align-items:center}
+.pips i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--dim)}
+.pips i.on{background:var(--accent);border-color:var(--accent)}
+.pips i.cur{border:2px solid var(--accent)}
+
+/* Tek ana bilgi: set hedefi, dokununca tamamlanır */
+.target{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;width:100%;min-height:150px;padding:16px;border-radius:20px;border:1px solid var(--accent);background:var(--card);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px var(--accent)}
+.target .big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.target .go{font-size:13px;font-weight:600;color:var(--accent)}
+
+/* Dinlenme şeridi: set bitince açılır */
+.rest{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px}
+.clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--accent);border-radius:3px;transition:width 200ms ease-out}
+.adj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.adj button{min-height:44px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.status{font-size:13px;color:var(--text);margin:0}
+
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px 12px;text-align:center;cursor:pointer;line-height:1.2;width:100%;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.frame a.btn{color:var(--onAccent)}
+.frame a.btn.ghost{color:var(--text)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.foot{font-size:11px;color:var(--dim);margin:0;text-align:center}
+.spacer{flex:1 1 auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spor — C v5 (etkileşimli taslak)</h1>
+  <p>Ekranda tek ana bilgi var: şu anki set. Sete dokununca tamamlanır; dinlenme şeridi açılır. Dinlenme 60 sn ile başlar, −10 / −5 / +5 / +10 ile ayarlanır, Başlat ile çalışır, Durdur ile durur. Sonraki set ya da hareket, şeridin altındaki düğmeyle gelir. Hareketleri düzenle ayrı bir bağlantıdır. Tüm düğmeler çalışır; değerler örnektir.</p>
+
+  <div class="wrap">
+    <label class="toggle"><input type="checkbox" id="theme"> Açık tema</label>
+    <div class="frame dark" id="frame">
+      <div class="top"><span class="kick">Antrenman · Üst B</span><span class="tag">Önizleme · taslak</span></div>
+
+      <div>
+        <div class="kick" id="ex-kick">Hareket 1 / 2</div>
+        <h1 id="ex-name">Dumbbell göğüs press</h1>
+      </div>
+      <div class="pips" id="pips" aria-label="Set ilerlemesi"></div>
+
+      <button class="target" id="target" type="button" aria-label="Seti tamamla">
+        <span class="kick" id="set-label">Set 1 / 3</span>
+        <span class="big" id="target-val">22,5 kg × 8</span>
+        <span class="go">Seti tamamlamak için dokun</span>
+      </button>
+
+      <section class="rest" id="rest" hidden aria-label="Dinlenme">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+          <div>
+            <div class="kick">Dinlenme · kalan</div>
+            <div class="clock" id="clock">1:00</div>
+          </div>
+          <span class="sub" style="text-align:right" id="setting-label">varsayılan 60 sn</span>
+        </div>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <div class="adj" role="group" aria-label="Dinlenme süresini ayarla">
+          <button type="button" data-adj="-10">−10</button>
+          <button type="button" data-adj="-5">−5</button>
+          <button type="button" data-adj="5">+5</button>
+          <button type="button" data-adj="10">+10</button>
+        </div>
+        <div class="row2">
+          <button class="btn ghost" type="button" id="toggle-timer">Başlat</button>
+          <button class="btn" type="button" id="next" hidden>Sonraki set</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </section>
+
+      <p class="sub" id="next-line" style="margin:0"></p>
+
+      <section id="done" hidden class="rest" style="margin-top:auto">
+        <div class="kick">Antrenman tamam · örnek</div>
+        <div style="font-size:17px;font-weight:700">Bugünkü setler kaydedildi</div>
+        <p class="sub" style="margin:0">Düzeltmek için bugünkü setler ekranına git. Bu taslakta kayıt yazılmaz.</p>
+        <button class="btn ghost" type="button" id="restart">Baştan başlat</button>
+      </section>
+
+      <div class="spacer" id="spacer"></div>
+      <a class="btn ghost" href="spor-hareket-duzenle-v5.html">Hareketleri düzenle</a>
+      <p class="foot">Örnek veri: set, kilo ve tekrar değerleri örnektir.</p>
+    </div>
+  </div>
+
+  <section class="note">
+    <h2>v3'ten sadeleşen</h2>
+    <ul>
+      <li>Blok yolu, program ayrıntısı ve kilo-tekrar düzenleyicileri ekrandan çıktı. Düzeltme için bağlantı var.</li>
+      <li>Dinlenme "geç kaldın" ya da kırmızı durum göstermez; bitince "Sıradaki set için hazır" yazar.</li>
+    </ul>
+    <h2>Açık kararlar</h2>
+    <ul>
+      <li>Dinlenme varsayılanı 60 sn ve aralık 30–300 sn: spor alanı uzman onayı bekliyor. Sayaç 0'da durur; negatife inmez.</li>
+      <li>Titreşim varsayılanı ve kilit ekranı bildirimi (`spor-C-bildirim.html`): ürün kararı.</li>
+      <li>Set kaydı bu taslakta yazılmaz; sete dokunmak yalnızca görsel durumu değiştirir.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  var frame = document.getElementById('frame');
+  document.getElementById('theme').addEventListener('change', function (e) {
+    frame.className = 'frame ' + (e.target.checked ? 'light' : 'dark');
+  });
+
+  var EX = [
+    { name: 'Dumbbell göğüs press', kg: '22,5', reps: 8, sets: 3 },
+    { name: 'Geniş tutuş lat pulldown', kg: '45', reps: 10, sets: 3 },
+    { name: 'Bantla lateral raise', kg: null, reps: 12, sets: 3 }
+  ];
+  var MIN = 30, MAX = 300, DEFAULT = 60;
+
+  var st, timer = null;
+  function reset() {
+    st = { ex: 0, set: 0, phase: 'work', setting: DEFAULT, remaining: DEFAULT, running: false, done: false };
+    stop();
+    render();
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function clock(s) { var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function setText(ex) { return ex.kg === null ? ex.reps + ' tekrar · bant' : ex.kg + ' kg × ' + ex.reps; }
+
+  function nextInfo() {
+    var ex = EX[st.ex];
+    if (st.set < ex.sets - 1) return { kind: 'set', text: 'Sonraki: set ' + (st.set + 2) + ' · ' + setText(ex) };
+    if (st.ex < EX.length - 1) return { kind: 'ex', text: EX[st.ex + 1].name, full: 'Sonraki hareket: ' + EX[st.ex + 1].name + ' · ' + setText(EX[st.ex + 1]) };
+    return { kind: 'end', text: 'Bu son set.' };
+  }
+
+  function render() {
+    if (st.done) {
+      $('target').hidden = true; $('rest').hidden = true; $('next-line').hidden = true;
+      $('done').hidden = false; $('spacer').hidden = true;
+      $('ex-kick').textContent = 'Tamamlandı';
+      return;
+    }
+    $('done').hidden = true; $('spacer').hidden = false; $('next-line').hidden = false;
+    var ex = EX[st.ex];
+    $('ex-kick').textContent = 'Hareket ' + (st.ex + 1) + ' / ' + EX.length;
+    $('ex-name').textContent = ex.name;
+
+    var completed = st.set + (st.phase === 'rest' ? 1 : 0);
+    var pips = $('pips'); pips.innerHTML = '';
+    for (var i = 0; i < ex.sets; i++) {
+      var d = document.createElement('i');
+      if (i < completed) d.className = 'on';
+      else if (i === st.set && st.phase === 'work') d.className = 'cur';
+      pips.appendChild(d);
+    }
+
+    var working = st.phase === 'work';
+    $('target').hidden = !working;
+    $('rest').hidden = working;
+    $('set-label').textContent = 'Set ' + (st.set + 1) + ' / ' + ex.sets;
+    $('target-val').textContent = setText(ex);
+
+    var n = nextInfo();
+    $('next-line').textContent = working ? n.text : '';
+
+    if (!working) {
+      $('next').hidden = false;
+      $('next').textContent = n.kind === 'end' ? 'Bitir' : (n.kind === 'ex' ? 'Sonraki hareket' : 'Sonraki set');
+      $('next-line').textContent = n.kind === 'ex' ? n.full : (n.kind === 'set' ? n.text : '');
+      updateRest();
+    }
+  }
+
+  function updateRest() {
+    $('clock').textContent = clock(st.remaining);
+    $('bar').style.width = (st.setting ? st.remaining / st.setting * 100 : 0) + '%';
+    $('setting-label').textContent = 'ayar ' + st.setting + ' sn';
+    $('toggle-timer').textContent = st.running ? 'Durdur' : 'Başlat';
+    $('status').textContent = st.remaining === 0
+      ? 'Sıradaki set için hazır.'
+      : (st.running ? 'Dinleniyorsun.' : 'Başlatmak için Başlat.');
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    st.running = false;
+  }
+  function start() {
+    if (st.remaining === 0) st.remaining = st.setting;
+    st.running = true;
+    timer = setInterval(tick, 1000);
+    updateRest();
+  }
+  function tick() {
+    st.remaining = Math.max(0, st.remaining - 1);
+    if (st.remaining === 0) stop();
+    updateRest();
+  }
+
+  function adjust(d) {
+    st.setting = Math.max(MIN, Math.min(MAX, st.setting + d));
+    if (st.running) st.remaining = Math.max(0, Math.min(MAX, st.remaining + d));
+    else st.remaining = st.setting;
+    updateRest();
+  }
+
+  $('target').addEventListener('click', function () {
+    st.phase = 'rest';
+    st.remaining = st.setting;
+    stop();
+    render();
+  });
+
+  document.querySelectorAll('[data-adj]').forEach(function (b) {
+    b.addEventListener('click', function () { adjust(parseInt(b.getAttribute('data-adj'), 10)); });
+  });
+
+  $('toggle-timer').addEventListener('click', function () {
+    if (st.running) { stop(); updateRest(); }
+    else start();
+  });
+
+  $('next').addEventListener('click', function () {
+    stop();
+    var ex = EX[st.ex];
+    if (st.set < ex.sets - 1) { st.set++; }
+    else if (st.ex < EX.length - 1) { st.ex++; st.set = 0; }
+    else { st.done = true; render(); return; }
+    st.phase = 'work';
+    st.remaining = st.setting;
+    render();
+  });
+
+  $('restart').addEventListener('click', reset);
+
+  reset();
+})();
+</script>
+</body>
+</html>

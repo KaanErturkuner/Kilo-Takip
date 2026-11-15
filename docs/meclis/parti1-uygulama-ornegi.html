@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilo Takip Parti 1 prototip</title>
+<style>
+*{box-sizing:border-box}
+button,input,textarea{font-family:inherit}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#0B1220;--card:#131D2E;--input:#0F1828;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--warn:#F5C26B;--warnSoft:rgba(245,194,107,.12)}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;--bg:#F4F7FC;--card:#FFFFFF;--input:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--warn:#8A5A00;--warnSoft:rgba(138,90,0,.08)}
+}
+:root[data-theme="light"]{color-scheme:light;--bg:#F4F7FC;--card:#FFFFFF;--input:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--warn:#8A5A00;--warnSoft:rgba(138,90,0,.08)}
+
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.app{max-width:420px;margin:0 auto;padding:0 16px 120px}
+h1{font-size:24px;line-height:1.25;margin:14px 0 4px}
+h2{font-size:17px;margin:0 0 6px}
+h3{font-size:15px;margin:12px 0 4px}
+p{margin:6px 0}
+.muted{color:var(--dim);font-size:14px;margin:4px 0 0}
+.lbl{font-size:13px;color:var(--dim);font-weight:600}
+.val{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1:focus{outline:none}
+
+/* Üst gezinme */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);padding:10px 0 8px}
+.top .inner{max-width:420px;margin:0 auto;padding:0 16px}
+.brandrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:16px}
+.nav{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;max-width:100%}
+.nav button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:600;font-size:14px;cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accentDeep);color:var(--onAccent);border-color:var(--accentDeep)}
+
+/* Düğmeler ve alanlar */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--accentDeep);background:var(--accentDeep);color:var(--onAccent);font-weight:600;font-size:15px;padding:10px 14px;cursor:pointer;text-align:center}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.btn.small{width:auto;min-height:40px;padding:6px 14px}
+.btn:disabled{cursor:not-allowed;border-style:dashed;background:transparent;color:var(--dim);border-color:var(--dim)}
+.back{background:none;border:0;color:var(--accent);font-weight:600;font-size:15px;min-height:44px;padding:0 4px 0 0;cursor:pointer}
+.stepline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.step{font-size:13px;color:var(--dim);font-weight:600}
+.cond{display:inline-block;font-size:12px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:4px 8px;margin:8px 0 0;line-height:1.4}
+.cond b{color:var(--text);font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--dim);border-radius:8px;padding:2px 8px;color:var(--dim);white-space:nowrap}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-top:12px}
+.card.warn{border-color:var(--warn)}
+.warnbox{border:1px solid var(--warn);background:var(--warnSoft);border-radius:12px;padding:12px;margin-top:10px;color:var(--text)}
+.warnbox strong{color:var(--warn)}
+input[type=text],input[type=number],textarea{width:100%;font-size:16px;color:var(--text);background:var(--input);border:1.5px solid var(--border);border-radius:12px;padding:12px;min-height:48px}
+input[type=number]{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+textarea{min-height:96px;resize:vertical}
+.field-label{display:block;font-weight:600;margin:12px 0 6px}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-top:8px;cursor:pointer;background:var(--card)}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--accent);margin:0}
+.opt:has(input:checked){border-color:var(--accent);background:var(--soft)}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:600;padding:0;margin-bottom:4px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.seg button{min-height:52px;border:1px solid var(--dim);border-radius:12px;background:transparent;color:var(--text);font-weight:700;font-size:17px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;margin-top:8px}
+.stepper button{min-height:48px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-weight:700;font-size:20px;cursor:pointer}
+.stepper button:disabled{color:var(--dim);border-style:dashed;cursor:not-allowed}
+.stepper output{text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.msg{min-height:20px;font-size:14px;color:var(--warn);margin:8px 0 0}
+.msg.ok{color:var(--dim)}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0}
+dl.kv dt{color:var(--dim);font-size:14px}
+dl.kv dd{margin:0;font-weight:600;text-align:right}
+dl.kv .chg{color:var(--text)}
+dl.kv .chg-tag{margin-left:6px}
+.cmp{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:600px){.cmp{grid-template-columns:1fr 1fr}}
+.set{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.set:first-of-type,h3 + .set{border-top:0}
+.set .btn{width:auto;min-height:44px;padding:6px 12px;font-size:14px}
+.set .btn.done{background:transparent;color:var(--accent);border-color:var(--accent)}
+.timer{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.check{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-top:8px;cursor:pointer}
+.check input{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+.sumrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--border)}
+.sumrow:first-of-type{border-top:0;padding-top:0}
+.meter{grid-column:1/-1;height:8px;background:var(--border);border-radius:999px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--accent);border-radius:999px}
+.next{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:12px;margin-top:4px}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;font-size:14px;padding:8px 0;min-height:40px;cursor:pointer}
+.mini-msg{padding:10px 12px;border-radius:12px;margin-top:8px;max-width:90%;font-size:15px}
+.mini-msg.mini{background:var(--soft);border:1px solid var(--border)}
+.mini-msg.you{background:var(--card);border:1px solid var(--border);margin-left:auto;text-align:right}
+.log{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;margin-top:8px}
+
+/* Alt bar ve katmanlar */
+.fab{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px 16px;display:none;z-index:4}
+.fab .inner{max-width:420px;margin:0 auto}
+body[data-screen="home"] .fab{display:block}
+.sheet{position:fixed;inset:0;background:rgba(5,9,18,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+.sheet .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;width:100%;max-width:420px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+footer{color:var(--dim);font-size:13px;margin:28px 0 0;padding-top:12px;border-top:1px solid var(--border)}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-screen="home">
+
+<header class="top">
+  <div class="inner">
+    <div class="brandrow">
+      <span><span class="brand">Kilo Takip</span> <span class="tag">Prototip · örnek veri</span></span>
+      <button id="theme" class="btn ghost small" type="button">Koyu tema</button>
+    </div>
+    <nav class="nav" aria-label="Ekranlar">
+      <button type="button" data-jump="home">Ana</button>
+      <button type="button" data-jump="d1">Diyet</button>
+      <button type="button" data-jump="sp0">Spor</button>
+      <button type="button" data-jump="confirm">Onay</button>
+      <button type="button" data-jump="rest">Dinlenme</button>
+      <button type="button" data-jump="mini">Mini</button>
+    </nav>
+  </div>
+</header>
+
+<main class="app">
+
+  <!-- 1. ANA EKRAN -->
+  <section class="screen on" id="s-home" aria-label="Ana ekran">
+    <h1 tabindex="-1">Bugün</h1>
+    <p class="muted">Perşembe, 5 Kasım · örnek</p>
+
+    <div class="card">
+      <div class="sumrow">
+        <div><span class="lbl">Beslenme</span></div>
+        <span class="val" id="h-kcal"></span>
+        <div class="meter"><span id="h-kcal-bar"></span></div>
+      </div>
+      <div class="sumrow">
+        <div><span class="lbl">Su</span></div>
+        <span class="val" id="h-water"></span>
+        <div class="meter"><span id="h-water-bar"></span></div>
+      </div>
+      <div class="sumrow">
+        <div><span class="lbl">Antrenman</span></div>
+        <span class="val" id="h-workout"></span>
+        <div class="meter" style="visibility:hidden"><span></span></div>
+      </div>
+      <div class="next">
+        <div>
+          <span class="lbl">Sıradaki</span>
+          <div class="val" id="h-next"></div>
+        </div>
+        <button id="h-next-btn" class="btn small" type="button">Yedim</button>
+      </div>
+      <button id="h-undo" class="linkbtn" type="button" hidden>Son öğün işaretini geri al</button>
+      <button id="h-workout-btn" class="linkbtn" type="button" data-go="rest">Antrenmanı başlat</button>
+    </div>
+
+    <div id="h-plan-undo" class="card" hidden>
+      <p class="lbl" style="margin:0">Son kayıt</p>
+      <p style="margin:4px 0 8px" id="h-plan-undo-text"></p>
+      <button id="h-plan-undo-btn" class="btn ghost" type="button">Geri al (tek seviye)</button>
+    </div>
+
+    <div id="h-mini" class="card">
+      <p style="margin:0 0 8px">Mini yardımcı paneli</p>
+      <button class="btn ghost" type="button" data-go="mini">Mini'yi aç</button>
+    </div>
+
+    <p class="cond"><b>Koşul:</b> değerler örnek. Yedim işareti geri alınabilir. Atlanan öğün için suçlayıcı uyarı yok.</p>
+  </section>
+
+  <!-- 2. DİYET KURULUMU -->
+  <section class="screen" id="s-d1" aria-label="Diyet kurulumu, adım 1">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 1 / 4 · Diyet</span></div>
+    <h1 tabindex="-1">Hedefini onayla</h1>
+    <p class="muted">Hedef seçimi yapılır, rakam henüz gösterilmez.</p>
+    <p class="cond"><b>Koşul:</b> bu ekranda kalori ve makro rakamı yok. Kalori alt sınırı (1200 kcal) diyetisyen kararı bekliyor.</p>
+    <fieldset class="card" style="padding:12px">
+      <legend>Hedef (örnek)</legend>
+      <label class="opt"><input type="radio" name="goal" value="Kilo verme" checked> Kilo verme</label>
+      <label class="opt"><input type="radio" name="goal" value="Kilo koruma"> Kilo koruma</label>
+      <label class="opt"><input type="radio" name="goal" value="Kilo alma"> Kilo alma</label>
+    </fieldset>
+    <button id="d1-next" class="btn" type="button" style="margin-top:14px">Onayla, devam et</button>
+  </section>
+
+  <section class="screen" id="s-d2" aria-label="Diyet kurulumu, adım 2">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 2 / 4 · Diyet</span></div>
+    <h1 tabindex="-1">Kaç öğün?</h1>
+    <p class="muted">Varsayılan 3 öğün.</p>
+    <p class="cond"><b>Koşul:</b> 1–2 öğünde plan elle kurulur. Adım sayacı aynı kalır.</p>
+    <div class="seg" data-seg="meals" role="group" aria-label="Öğün sayısı">
+      <button type="button" data-v="1" aria-pressed="false">1</button>
+      <button type="button" data-v="2" aria-pressed="false">2</button>
+      <button type="button" data-v="3" aria-pressed="true">3</button>
+      <button type="button" data-v="4" aria-pressed="false">4</button>
+    </div>
+    <p id="d2-hint" class="msg" role="status"></p>
+    <button id="d2-next" class="btn" type="button" style="margin-top:14px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-d3" aria-label="Diyet kurulumu, adım 3">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 3 / 4 · Diyet</span></div>
+    <h1 tabindex="-1">Yemeyeceğin şeyler</h1>
+    <p class="muted">İsteğe bağlı. Boş bırakabilirsin.</p>
+    <p class="cond"><b>Koşul:</b> Mini maddeleri ayırır; her maddeyi sen tek tek onaylarsın. Varsayılan: onaysız.</p>
+    <label class="field-label" for="d3-text">Yemeyeceğin (örnek: süt, kuruyemiş)</label>
+    <textarea id="d3-text" placeholder="Örnek: süt, kuruyemiş"></textarea>
+    <button id="d3-parse" class="btn ghost" type="button" style="margin-top:10px">Mini ile maddelere ayır</button>
+    <p id="d3-msg" class="msg ok" role="status"></p>
+    <div id="d3-items"></div>
+    <button id="d3-next" class="btn" type="button" style="margin-top:14px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-d4" aria-label="Diyet kurulumu, özet">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 4 / 4 · Diyet</span></div>
+    <h1 tabindex="-1">Özet</h1>
+    <p class="cond"><b>Koşul:</b> kalori alt sınırı 1200 kcal. 1000–1199 kcal girişinde uyarı çıkar. Taban kararı diyetisyende.</p>
+    <div class="card">
+      <dl class="kv">
+        <dt>Hedef</dt><dd id="d4-goal"></dd>
+        <dt>Öğün sayısı</dt><dd id="d4-meals"></dd>
+        <dt>Yemeyeceğin</dt><dd id="d4-avoid"></dd>
+      </dl>
+    </div>
+    <div class="card">
+      <label class="field-label" for="d4-kcal" style="margin-top:0">Kalori hedefi (örnek)</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input id="d4-kcal" type="number" inputmode="numeric" min="0" max="5000" step="10" value="1800" style="max-width:160px">
+        <span class="lbl">kcal</span>
+      </div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--accent);font-weight:600">Bu sayı nasıl hesaplandı?</summary>
+        <p class="muted">Örnek açıklama: hedef, boy, kilo ve günlük hareket düzeyi birlikte kullanılır. Katsayı ve taban değerleri diyetisyen onayı bekliyor. Bu prototipte değer sabittir.</p>
+      </details>
+      <p id="d4-msg" class="msg" role="status" aria-live="polite"></p>
+    </div>
+    <button id="d4-save" class="btn" type="button" style="margin-top:14px">Kaydet, karşılaştır</button>
+  </section>
+
+  <!-- 3. SPOR KURULUMU -->
+  <section class="screen" id="s-sp0" aria-label="Spor kurulumu başlangıç">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Spor</span></div>
+    <h1 tabindex="-1">Nasıl bir program istiyorsun?</h1>
+    <p class="cond"><b>Koşul:</b> serbest spor ayrı bir yoldur. Program önerisinde gün ve ekipman sorusu gelir.</p>
+    <button class="card" type="button" data-go="sp1" style="display:block;width:100%;text-align:left;color:var(--text);cursor:pointer">
+      <b>Bana program öner</b>
+      <p class="muted">Birkaç adım: hedef, gün, sakatlık, ekipman.</p>
+    </button>
+    <button class="card" type="button" data-go="free" style="display:block;width:100%;text-align:left;color:var(--text);cursor:pointer">
+      <b>Serbest spor: kendi planımı yazarım</b>
+      <p class="muted">Program üretilmez. Metni sen yazarsın.</p>
+    </button>
+  </section>
+
+  <section class="screen" id="s-sp1" aria-label="Spor kurulumu, adım 1">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 1 / 5 · Spor</span></div>
+    <h1 tabindex="-1">Hedefin ne?</h1>
+    <p class="cond"><b>Koşul:</b> hedef seçilmeden devam edilmez.</p>
+    <fieldset class="card" style="padding:12px">
+      <legend>Hedef (örnek)</legend>
+      <label class="opt"><input type="radio" name="sgoal" value="Güç"> Güç</label>
+      <label class="opt"><input type="radio" name="sgoal" value="Kas"> Kas</label>
+      <label class="opt"><input type="radio" name="sgoal" value="Dayanıklılık"> Dayanıklılık</label>
+      <label class="opt"><input type="radio" name="sgoal" value="Genel"> Genel</label>
+    </fieldset>
+    <p id="sp1-msg" class="msg" role="status"></p>
+    <button id="sp1-next" class="btn" type="button" style="margin-top:10px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-sp2" aria-label="Spor kurulumu, adım 2">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 2 / 5 · Spor</span></div>
+    <h1 tabindex="-1">Haftada kaç gün?</h1>
+    <p class="cond"><b>Koşul:</b> gün sayısı antrenör onayı bekliyor.</p>
+    <div class="card">
+      <span class="tag warn">Antrenör onayı bekliyor</span>
+      <p class="muted">Seçtiğin gün sayısı, antrenör onayından sonra kesinleşir.</p>
+    </div>
+    <div class="seg" data-seg="days" role="group" aria-label="Haftalık gün sayısı">
+      <button type="button" data-v="2" aria-pressed="false">2</button>
+      <button type="button" data-v="3" aria-pressed="true">3</button>
+      <button type="button" data-v="4" aria-pressed="false">4</button>
+      <button type="button" data-v="5" aria-pressed="false">5</button>
+    </div>
+    <button id="sp2-next" class="btn" type="button" style="margin-top:14px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-sp3" aria-label="Spor kurulumu, adım 3">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 3 / 5 · Spor</span></div>
+    <h1 tabindex="-1">Sakatlık ya da ağrı var mı?</h1>
+    <p class="cond"><b>Koşul:</b> bu alan açık görünür, kapalı bir kartta gizlenmez. Bilgi amaçlıdır, tıbbi değerlendirme yerine geçmez.</p>
+    <label class="field-label" for="sp3-text">Kısaca yaz (örnek: sağ dizimde ağrı var)</label>
+    <textarea id="sp3-text" placeholder="Örnek: sağ dizimde ağrı var"></textarea>
+    <button id="sp3-next" class="btn" type="button" style="margin-top:14px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-sp4" aria-label="Spor kurulumu, adım 4">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 4 / 5 · Spor</span></div>
+    <h1 tabindex="-1">Ekipman</h1>
+    <p class="cond"><b>Koşul:</b> ekipman en sonda sorulur ve başta hiçbiri seçili değildir.</p>
+    <fieldset class="card" style="padding:12px" id="sp4-list">
+      <legend>Hangi ekipmanın var? (örnek)</legend>
+      <label class="check"><input type="checkbox" value="Dambıl"> Dambıl</label>
+      <label class="check"><input type="checkbox" value="Halter"> Halter</label>
+      <label class="check"><input type="checkbox" value="Makine"> Makine</label>
+      <label class="check"><input type="checkbox" value="Kettlebell"> Kettlebell</label>
+      <label class="check"><input type="checkbox" value="Direnç bandı"> Direnç bandı</label>
+      <label class="check"><input type="checkbox" value="Ekipman yok"> Ekipman yok (vücut ağırlığı)</label>
+    </fieldset>
+    <p id="sp4-msg" class="msg" role="status"></p>
+    <button id="sp4-next" class="btn" type="button" style="margin-top:10px">Devam</button>
+  </section>
+
+  <section class="screen" id="s-sp5" aria-label="Spor kurulumu, özet">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Adım 5 / 5 · Spor</span></div>
+    <h1 tabindex="-1">Özet</h1>
+    <p class="cond"><b>Koşul:</b> kaydetmeden önce mevcut program ile karşılaştırılır (sonraki ekran).</p>
+    <div class="card">
+      <dl class="kv">
+        <dt>Hedef</dt><dd id="sp5-goal"></dd>
+        <dt>Gün sayısı</dt><dd id="sp5-days"></dd>
+        <dt>Sakatlık notu</dt><dd id="sp5-injury"></dd>
+        <dt>Ekipman</dt><dd id="sp5-eq"></dd>
+      </dl>
+    </div>
+    <button id="sp5-save" class="btn" type="button" style="margin-top:14px">Kaydet, karşılaştır</button>
+  </section>
+
+  <section class="screen" id="s-free" aria-label="Serbest spor">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Serbest spor</span></div>
+    <h1 tabindex="-1">Kendi planın</h1>
+    <p class="cond"><b>Koşul:</b> serbest plan ayrı yoldur; program üretilmez, gün ve ekipman sorulmaz.</p>
+    <label class="field-label" for="free-text">Planını yaz (örnek)</label>
+    <textarea id="free-text" placeholder="Örnek: Pazartesi 30 dk yürüyüş"></textarea>
+    <p id="free-msg" class="msg" role="status"></p>
+    <button id="free-save" class="btn" type="button" style="margin-top:10px">Kaydet, karşılaştır</button>
+  </section>
+
+  <!-- 4. ONAY -->
+  <section class="screen" id="s-confirm" aria-label="Kaydetmeden önce karşılaştır">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Onay</span></div>
+    <h1 tabindex="-1">Kaydetmeden önce karşılaştır</h1>
+    <p class="cond"><b>Koşul:</b> mevcut plan varsa üzerine yazma onayı zorunlu. Geri alma tek seviye.</p>
+    <div id="c-empty" class="card" hidden>
+      <p style="margin:0">Kaydedilecek bir kurulum yok. Önce bir kurulumu tamamla.</p>
+      <button class="btn ghost" type="button" data-go="d1" style="margin-top:10px">Diyet kurulumuna git</button>
+    </div>
+    <div id="c-body" hidden>
+      <div class="cmp">
+        <div class="card">
+          <h2>Mevcut (örnek)</h2>
+          <dl class="kv" id="c-old"></dl>
+        </div>
+        <div class="card">
+          <h2>Yeni</h2>
+          <dl class="kv" id="c-new"></dl>
+        </div>
+      </div>
+      <label class="check" id="c-ack-wrap" style="margin-top:12px">
+        <input type="checkbox" id="c-ack">
+        <span id="c-ack-text">Mevcut planın üzerine yazılacağını anladım.</span>
+      </label>
+      <button id="c-save" class="btn" type="button" style="margin-top:12px">Kaydet</button>
+      <button id="c-cancel" class="btn ghost" type="button" style="margin-top:8px">Vazgeç</button>
+    </div>
+  </section>
+
+  <!-- 5. DİNLENME VE BİLDİRİM -->
+  <section class="screen" id="s-rest" aria-label="Antrenman ve dinlenme">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Antrenman · örnek</span></div>
+    <h1 tabindex="-1">Üst gövde (örnek)</h1>
+    <p class="cond"><b>Koşul:</b> toplu "Yaptım" yok. Her set tek tek işaretlenir. Dinlenme 30–300 sn, varsayılan 60 sn.</p>
+
+    <div class="card">
+      <div id="rest-sets"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dinlenme</h2>
+      <div class="timer" id="rest-time" aria-live="polite">1:00</div>
+      <p id="rest-status" class="muted" style="text-align:center">Hazır</p>
+      <button id="rest-skip" class="btn ghost" type="button" style="margin-top:8px">Dinlenmeyi atla</button>
+    </div>
+
+    <div class="card">
+      <h2>Dinlenme süresi</h2>
+      <p class="muted">30–300 sn arası. Varsayılan 60 sn.</p>
+      <div class="stepper">
+        <button id="rest-minus" type="button" aria-label="Dinlenmeyi 15 saniye azalt">−</button>
+        <output id="rest-val" for="rest-minus rest-plus">60 sn</output>
+        <button id="rest-plus" type="button" aria-label="Dinlenmeyi 15 saniye artır">+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Öğün hatırlatması</h2>
+      <label class="check" style="margin-top:6px">
+        <input type="checkbox" id="notif-meal" checked>
+        <span>Yalnızca öğün işaretsizse gönder</span>
+      </label>
+      <p id="notif-preview" class="muted" style="margin-top:8px">Örnek bildirim: "Akşam öğünü henüz işaretlenmedi. İstersen şimdi işaretleyebilirsin."</p>
+    </div>
+  </section>
+
+  <!-- 6. MİNİ -->
+  <section class="screen" id="s-mini" aria-label="Mini">
+    <div class="stepline"><button class="back" type="button">← Geri</button><span class="step">Yardımcı panel</span></div>
+    <h1 tabindex="-1">Mini</h1>
+    <p class="cond"><b>Koşul:</b> Mini her ekranda değildir ve gizlenebilir. Yazmadan önce önizleme ve onay gerekir.</p>
+
+    <label class="check" style="margin-top:10px">
+      <input type="checkbox" id="mini-show" checked>
+      <span>Ana ekranda Mini kısayolunu göster</span>
+    </label>
+
+    <div class="card">
+      <h2>Yapabildiklerim</h2>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Öğün, su ve antrenman kaydı önerir.</li>
+        <li>Yazmadan önce önizleme gösterir; sen onaylarsan yazar.</li>
+        <li>Yazdığı kaydı bir kez geri alabilir.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Yapamadıklarım</h2>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Besin değerini doğrulayamam; kaynağı (tahmin ya da veri) yazarım.</li>
+        <li>Tıbbi tavsiye vermem.</li>
+        <li>Onaylamadığın hiçbir kaydı yazmam.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div id="mini-log" class="log" aria-live="polite"></div>
+      <form id="mini-form" style="margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:8px">
+        <label class="sr" for="mini-input">Mini'ye yaz</label>
+        <input id="mini-input" type="text" placeholder="Örnek: Akşam 2 yumurta ekle" autocomplete="off">
+        <button class="btn small" type="submit">Gönder</button>
+      </form>
+    </div>
+
+    <div id="mini-preview" class="card warn" hidden>
+      <h2>Önizleme (henüz yazılmadı)</h2>
+      <dl class="kv" style="margin-top:8px">
+        <dt>Öğün</dt><dd id="mp-meal"></dd>
+        <dt>Kayıt</dt><dd id="mp-what"></dd>
+        <dt>Tahmini</dt><dd id="mp-kcal"></dd>
+        <dt>Kaynak</dt><dd id="mp-src"></dd>
+      </dl>
+      <label class="check" style="margin-top:12px">
+        <input type="checkbox" id="mp-ack">
+        <span>Bu kaydı yazmayı onaylıyorum.</span>
+      </label>
+      <div class="row2" style="margin-top:12px">
+        <button id="mp-yaz" class="btn" type="button" disabled>Yaz</button>
+        <button id="mp-vazgec" class="btn ghost" type="button">Vazgeç</button>
+      </div>
+    </div>
+
+    <div id="mini-undo-card" class="card" hidden>
+      <p style="margin:0 0 8px" id="mini-undo-text"></p>
+      <button id="mini-undo" class="btn ghost" type="button">Geri al (tek seviye)</button>
+    </div>
+  </section>
+
+  <footer>
+    Prototip. Veriler örnektir ve kaydedilmez; sayfa yenilenince sıfırlanır. Tıbbi tavsiye değildir. Uygulama kodu değiştirilmedi.
+  </footer>
+</main>
+
+<!-- Hızlı ekle: ana ekranda tek düğme -->
+<div class="fab">
+  <div class="inner">
+    <button id="quick" class="btn" type="button" aria-haspopup="dialog">+ Hızlı ekle</button>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+  <div class="panel">
+    <h2 id="sheet-t">Hızlı ekle</h2>
+    <button class="btn ghost" type="button" data-quick="water" style="margin-top:8px">Su +250 ml</button>
+    <button class="btn ghost" type="button" data-quick="meal" style="margin-top:8px">Sıradaki öğünü işaretle</button>
+    <button class="btn ghost" type="button" data-quick="workout" style="margin-top:8px">Antrenmanı başlat</button>
+    <button class="btn ghost" type="button" data-quick="mini" style="margin-top:8px">Mini ile yaz</button>
+    <button class="btn" type="button" data-quick="close" style="margin-top:12px">Kapat</button>
+  </div>
+</div>
+
+<div id="dlg-kcal" class="sheet" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+  <div class="panel">
+    <h2 id="dlg-t">Emin misin?</h2>
+    <p id="dlg-d" class="muted" style="color:var(--text)">Bu değer uygulamanın 1200 kcal bilgi tabanının altında. Taban kararı diyetisyen onayını bekliyor (örnek). Bu uyarı tıbbi tavsiye değildir.</p>
+    <button id="dlg-back" class="btn" type="button" style="margin-top:12px">Geri dön, değeri artır</button>
+    <button id="dlg-ok" class="btn ghost" type="button" style="margin-top:8px">Yine de devam et</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function num(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function dec(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+  function clone(o) { return o == null ? null : JSON.parse(JSON.stringify(o)); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmtTime(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function msg(id, text, ok) {
+    var m = $(id);
+    m.textContent = text;
+    m.className = 'msg' + (ok ? ' ok' : '');
+  }
+
+  /* ---- Durum (örnek veri, bellekte) ---- */
+  var S = {
+    meals: [
+      { name: 'Kahvaltı', kcal: 420, done: true },
+      { name: 'Öğle', kcal: 610, done: true },
+      { name: 'Akşam', kcal: 380, done: false }
+    ],
+    lastMeal: null,
+    extraKcal: 0,
+    water: 1.2,
+    waterGoal: 2.5,
+    workoutDone: false,
+    plans: {
+      diet: { goal: 'Kilo verme', meals: 3, avoid: ['Kuruyemiş'], kcal: 2000 },
+      sport: { type: 'program', goal: 'Genel', days: 3, injury: '', equipment: ['Dambıl'] }
+    },
+    undo: null,
+    miniUndo: null,
+    miniVisible: true,
+    restSec: 60,
+    sets: [
+      { ex: 'Dambıl bench press (örnek)', label: 'Set 1 · 10 tekrar · 20 kg', done: false },
+      { ex: 'Dambıl bench press (örnek)', label: 'Set 2 · 10 tekrar · 20 kg', done: false },
+      { ex: 'Dambıl bench press (örnek)', label: 'Set 3 · 8 tekrar · 20 kg', done: false },
+      { ex: 'Sıra çekişi (örnek)', label: 'Set 1 · 12 tekrar · 15 kg', done: false },
+      { ex: 'Sıra çekişi (örnek)', label: 'Set 2 · 12 tekrar · 15 kg', done: false }
+    ]
+  };
+
+  /* Kurulum sırasındaki geçici seçimler */
+  var W = { goal: 'Kilo verme', meals: 3, avoid: [], kcal: 1800, sGoal: '', sDays: 3, sInjury: '', sEq: [] };
+  var pending = null;   // { kind: 'diet'|'sport', draft: {...} }
+  var miniPending = null;
+
+  /* ---- Gezinme ---- */
+  var current = 'home', stack = [];
+
+  function group(id) {
+    if (id === 'home') return 'home';
+    if (id.charAt(0) === 'd') return 'd1';
+    if (id.indexOf('sp') === 0 || id === 'free') return 'sp0';
+    return id;
+  }
+
+  function show(id) {
+    current = id;
+    $$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
+    document.body.setAttribute('data-screen', id);
+    var g = group(id);
+    $$('[data-jump]').forEach(function (b) {
+      b.setAttribute('aria-current', b.getAttribute('data-jump') === g ? 'true' : 'false');
+    });
+    if (id === 'home') renderHome();
+    if (id === 'confirm') renderConfirm();
+    if (id === 'rest') renderRest();
+    if (id === 'mini') renderMiniVis();
+    if (id === 'd4') renderD4();
+    if (id === 'sp5') renderSp5();
+    var h = $('#s-' + id + ' h1');
+    if (h) h.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function go(id) { if (id !== current) stack.push(current); show(id); }
+  function jump(id) { stack = []; show(id); }
+  function back() { show(stack.length ? stack.pop() : 'home'); }
+
+  var toastT = null;
+  function toast(text) {
+    var t = $('#toast');
+    t.textContent = text;
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+
+  function openSheet(id) {
+    $('#' + id).hidden = false;
+    var f = $('#' + id + ' button');
+    if (f) f.focus();
+  }
+  function closeSheet(id) { $('#' + id).hidden = true; }
+
+  /* ---- Ana ekran ---- */
+  function eaten() {
+    var t = S.extraKcal;
+    S.meals.forEach(function (m) { if (m.done) t += m.kcal; });
+    return t;
+  }
+  function goalKcal() { return S.plans.diet ? S.plans.diet.kcal : 2000; }
+
+  function renderHome() {
+    var e = eaten(), g = goalKcal();
+    $('#h-kcal').textContent = num(e) + ' / ' + num(g) + ' kcal';
+    $('#h-kcal-bar').style.width = Math.min(100, (e / g) * 100) + '%';
+    $('#h-water').textContent = dec(S.water) + ' / ' + dec(S.waterGoal) + ' L';
+    $('#h-water-bar').style.width = Math.min(100, (S.water / S.waterGoal) * 100) + '%';
+    $('#h-workout').textContent = S.workoutDone ? 'Yapıldı' : 'Bekliyor';
+    $('#h-workout-btn').hidden = S.workoutDone;
+
+    var idx = -1;
+    S.meals.forEach(function (m, i) { if (idx < 0 && !m.done) idx = i; });
+    if (idx >= 0) {
+      var m = S.meals[idx];
+      $('#h-next').textContent = m.name + ' · ' + m.kcal + ' kcal (örnek)';
+      $('#h-next-btn').hidden = false;
+      $('#h-next-btn').setAttribute('data-meal', String(idx));
+    } else {
+      $('#h-next').textContent = 'Öğünler işaretli';
+      $('#h-next-btn').hidden = true;
+    }
+    $('#h-undo').hidden = S.lastMeal == null;
+
+    var pu = $('#h-plan-undo');
+    pu.hidden = !S.undo;
+    if (S.undo) {
+      $('#h-plan-undo-text').textContent = (S.undo.kind === 'diet' ? 'Diyet kurulumu' : 'Spor programı') + ' kaydedildi (örnek).';
+    }
+    $('#h-mini').hidden = !S.miniVisible;
+  }
+
+  function markMeal(i) {
+    S.meals[i].done = true;
+    S.lastMeal = i;
+    renderHome();
+    toast('Öğün işaretlendi (örnek)');
+  }
+  function undoMeal() {
+    if (S.lastMeal == null) return;
+    S.meals[S.lastMeal].done = false;
+    S.lastMeal = null;
+    renderHome();
+    toast('Öğün işareti geri alındı');
+  }
+
+  /* ---- Diyet kurulumu ---- */
+  function renderD2() {
+    var h = $('#d2-hint');
+    h.textContent = W.meals <= 2 ? '1–2 öğün seçtin: plan elle kurulacak.' : '';
+  }
+
+  function renderD4() {
+    $('#d4-goal').textContent = W.goal;
+    $('#d4-meals').textContent = String(W.meals);
+    $('#d4-avoid').textContent = W.avoid.length ? W.avoid.join(', ') : 'Yok';
+    updateKcalMsg();
+  }
+
+  function updateKcalMsg() {
+    var k = W.kcal, m = $('#d4-msg'), save = $('#d4-save');
+    if (isNaN(k) || k < 1000) {
+      m.textContent = '1000 kcal altı kaydedilemez (örnek kural; diyetisyen onayı bekliyor).';
+      m.className = 'msg';
+      save.disabled = true;
+    } else if (k < 1200) {
+      m.textContent = '1200 kcal altı: kaydetmeden önce gerekçeli onay sorulur.';
+      m.className = 'msg';
+      save.disabled = false;
+    } else {
+      m.textContent = '';
+      save.disabled = false;
+    }
+  }
+
+  function draftDiet() {
+    return { goal: W.goal, meals: W.meals, avoid: W.avoid.slice(), kcal: W.kcal };
+  }
+
+  /* ---- Spor kurulumu ---- */
+  function renderSp5() {
+    $('#sp5-goal').textContent = W.sGoal;
+    $('#sp5-days').textContent = W.sDays + ' gün · ';
+    var tg = el('span', 'tag warn', 'Antrenör onayı bekliyor');
+    $('#sp5-days').appendChild(tg);
+    $('#sp5-injury').textContent = W.sInjury || 'Yok';
+    $('#sp5-eq').textContent = W.sEq.join(', ');
+  }
+
+  /* ---- Onay ---- */
+  function rowsFor(kind, d) {
+    if (!d) return null;
+    if (kind === 'diet') {
+      return [
+        ['Hedef', d.goal],
+        ['Öğün sayısı', String(d.meals)],
+        ['Yemeyeceğin', d.avoid && d.avoid.length ? d.avoid.join(', ') : 'Yok'],
+        ['Kalori hedefi', num(d.kcal) + ' kcal (örnek)']
+      ];
+    }
+    if (d.type === 'serbest') {
+      return [['Tür', 'Serbest spor'], ['Plan', d.text]];
+    }
+    return [
+      ['Hedef', d.goal],
+      ['Gün sayısı', d.days + ' gün'],
+      ['Sakatlık notu', d.injury || 'Yok'],
+      ['Ekipman', d.equipment && d.equipment.length ? d.equipment.join(', ') : 'Seçilmedi']
+    ];
+  }
+
+  function fillKv(dl, rows, other) {
+    dl.textContent = '';
+    if (!rows) {
+      dl.appendChild(el('dt', null, 'Durum'));
+      dl.appendChild(el('dd', null, 'Mevcut yok (örnek)'));
+      return;
+    }
+    rows.forEach(function (r, i) {
+      var changed = !other || !other[i] || other[i][1] !== r[1];
+      dl.appendChild(el('dt', null, r[0]));
+      var dd = el('dd', changed ? 'chg' : null, r[1]);
+      if (changed && other) dd.appendChild(el('span', 'tag warn chg-tag', 'değişiyor'));
+      dl.appendChild(dd);
+    });
+  }
+
+  function openConfirm(kind, draft) {
+    pending = { kind: kind, draft: draft };
+    show('confirm');
+  }
+
+  function renderConfirm() {
+    var empty = !pending;
+    $('#c-empty').hidden = !empty;
+    $('#c-body').hidden = empty;
+    if (empty) return;
+    var kind = pending.kind;
+    var prev = S.plans[kind];
+    var newRows = rowsFor(kind, pending.draft);
+    var oldRows = prev ? rowsFor(kind, prev) : null;
+    fillKv($('#c-old'), oldRows, newRows);
+    fillKv($('#c-new'), newRows, oldRows);
+    var needAck = !!prev;
+    $('#c-ack-wrap').hidden = !needAck;
+    $('#c-ack').checked = false;
+    $('#c-ack-text').textContent = kind === 'diet'
+      ? 'Mevcut haftalık menünün üzerine yazılacağını anladım.'
+      : 'Mevcut programın üzerine yazılacağını anladım.';
+    $('#c-save').disabled = needAck;
+  }
+
+  function saveConfirm() {
+    if (!pending) return;
+    var prev = S.plans[pending.kind];
+    if (prev && !$('#c-ack').checked) return;
+    S.undo = { kind: pending.kind, prev: clone(prev) };
+    S.plans[pending.kind] = clone(pending.draft);
+    pending = null;
+    jump('home');
+    toast('Kaydedildi (örnek). Geri alabilirsin.');
+  }
+
+  function undoPlan() {
+    if (!S.undo) return;
+    S.plans[S.undo.kind] = S.undo.prev;
+    S.undo = null;
+    renderHome();
+    toast('Geri alındı');
+  }
+
+  /* ---- Antrenman, set ve dinlenme ---- */
+  var timer = null, left = 0;
+
+  function renderRest() {
+    var box = $('#rest-sets');
+    box.textContent = '';
+    var lastEx = null;
+    S.sets.forEach(function (s, i) {
+      if (s.ex !== lastEx) {
+        box.appendChild(el('h3', null, s.ex));
+        lastEx = s.ex;
+      }
+      var row = el('div', 'set');
+      var lab = el('span', null, s.label);
+      var b = el('button', 'btn' + (s.done ? ' done' : ''), s.done ? 'Yapıldı · geri al' : 'Yaptım');
+      b.type = 'button';
+      b.setAttribute('data-set', String(i));
+      b.setAttribute('aria-pressed', s.done ? 'true' : 'false');
+      b.setAttribute('aria-label', s.label + (s.done ? ', yapıldı, geri almak için dokun' : ', yaptım olarak işaretle'));
+      row.appendChild(lab);
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+    $('#rest-val').textContent = S.restSec + ' sn';
+    $('#rest-minus').disabled = S.restSec <= 30;
+    $('#rest-plus').disabled = S.restSec >= 300;
+    renderTimer();
+  }
+
+  function renderTimer() {
+    $('#rest-time').textContent = fmtTime(timer ? left : S.restSec);
+    $('#rest-status').textContent = timer ? 'Dinlenme sürüyor' : 'Hazır. Sıradaki seti tek tek işaretle.';
+    $('#rest-skip').hidden = !timer;
+  }
+
+  function startRest() {
+    stopRest();
+    left = S.restSec;
+    timer = setInterval(function () {
+      left--;
+      if (left <= 0) {
+        stopRest();
+        toast('Dinlenme bitti');
+      }
+      renderTimer();
+    }, 1000);
+    renderTimer();
+  }
+
+  function stopRest() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    left = 0;
+  }
+
+  function toggleSet(i) {
+    var s = S.sets[i];
+    s.done = !s.done;
+    S.workoutDone = S.sets.every(function (x) { return x.done; });
+    if (s.done) startRest();
+    renderRest();
+    renderHome();
+  }
+
+  function renderMiniVis() {
+    $('#mini-show').checked = S.miniVisible;
+  }
+
+  /* ---- Mini ---- */
+  function addMsg(who, text) {
+    var log = $('#mini-log');
+    log.appendChild(el('div', 'mini-msg ' + who, text));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function miniSend(text) {
+    addMsg('you', text);
+    if (/ekle/i.test(text)) {
+      var name = text.replace(/ekle/i, '')
+        .replace(/akşam|öğle|kahvaltı/ig, '')
+        .replace(/\s+/g, ' ').trim();
+      miniPending = { meal: 'Akşam', name: name || 'Öğün kaydı', kcal: 140, src: 'Tahmin (örnek)' };
+      $('#mp-meal').textContent = miniPending.meal;
+      $('#mp-what').textContent = miniPending.name;
+      $('#mp-kcal').textContent = '~' + miniPending.kcal + ' kcal';
+      $('#mp-src').textContent = miniPending.src;
+      $('#mp-ack').checked = false;
+      $('#mp-yaz').disabled = true;
+      $('#mini-preview').hidden = false;
+      addMsg('mini', 'Önizlemeyi aşağıda gösterdim. Onaylamadan hiçbir şey yazmam.');
+    } else {
+      addMsg('mini', 'Bunu yapamam. Öğün, su veya antrenman kaydı isteyebilirsin.');
+    }
+  }
+
+  function miniWrite() {
+    if (!miniPending || !$('#mp-ack').checked) return;
+    S.extraKcal += miniPending.kcal;
+    S.miniUndo = { kcal: miniPending.kcal };
+    addMsg('mini', 'Yazıldı: ' + miniPending.name + ' (' + miniPending.kcal + ' kcal, tahmin, örnek).');
+    miniPending = null;
+    $('#mini-preview').hidden = true;
+    renderMiniUndo();
+    renderHome();
+  }
+
+  function renderMiniUndo() {
+    $('#mini-undo-card').hidden = !S.miniUndo;
+    if (S.miniUndo) $('#mini-undo-text').textContent = 'Son Mini kaydı yazıldı: ' + S.miniUndo.kcal + ' kcal.';
+  }
+
+  function miniUndoNow() {
+    if (!S.miniUndo) return;
+    S.extraKcal -= S.miniUndo.kcal;
+    S.miniUndo = null;
+    addMsg('mini', 'Son kayıt geri alındı.');
+    renderMiniUndo();
+    renderHome();
+  }
+
+  /* ---- Olaylar ---- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var b;
+    if ((b = t.closest('[data-go]'))) { go(b.getAttribute('data-go')); return; }
+    if ((b = t.closest('[data-jump]'))) { jump(b.getAttribute('data-jump')); return; }
+    if (t.closest('.back')) { back(); return; }
+    if ((b = t.closest('[data-seg] button'))) {
+      var grp = b.parentNode;
+      var key = grp.getAttribute('data-seg'), v = +b.getAttribute('data-v');
+      $$('[data-seg="' + key + '"] button').forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      if (key === 'meals') { W.meals = v; renderD2(); }
+      if (key === 'days') { W.sDays = v; }
+      return;
+    }
+    if ((b = t.closest('[data-set]'))) { toggleSet(+b.getAttribute('data-set')); return; }
+    if ((b = t.closest('[data-quick]'))) {
+      var q = b.getAttribute('data-quick');
+      closeSheet('sheet');
+      if (q === 'water') { S.water = Math.round((S.water + 0.25) * 100) / 100; renderHome(); toast('Su eklendi (örnek)'); }
+      if (q === 'meal') { var i = S.meals.findIndex(function (m) { return !m.done; }); if (i >= 0) markMeal(i); else toast('Bugünün öğünleri işaretli'); }
+      if (q === 'workout') go('rest');
+      if (q === 'mini') go('mini');
+      return;
+    }
+  });
+
+  $('#quick').addEventListener('click', function () { openSheet('sheet'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeSheet('sheet'); closeSheet('dlg-kcal'); }
+  });
+
+  $('#theme').addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme') ||
+      (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    this.textContent = next === 'light' ? 'Koyu tema' : 'Açık tema';
+  });
+
+  $('#h-next-btn').addEventListener('click', function () {
+    var i = +this.getAttribute('data-meal');
+    if (!isNaN(i)) markMeal(i);
+  });
+  $('#h-undo').addEventListener('click', undoMeal);
+  $('#h-plan-undo-btn').addEventListener('click', undoPlan);
+
+  /* Diyet */
+  $('#d1-next').addEventListener('click', function () {
+    var r = document.querySelector('input[name="goal"]:checked');
+    W.goal = r ? r.value : 'Kilo verme';
+    go('d2');
+  });
+  $('#d2-next').addEventListener('click', function () { go('d3'); });
+  $('#d3-text').addEventListener('input', function () {
+    W.avoid = [];
+    $('#d3-items').textContent = '';
+    msg('#d3-msg', '');
+  });
+  $('#d3-parse').addEventListener('click', function () {
+    var raw = $('#d3-text').value;
+    var parts = raw.split(/[,\n;]/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var box = $('#d3-items');
+    box.textContent = '';
+    if (!parts.length) {
+      msg('#d3-msg', 'Metin boş. Bu adımı atlayabilirsin.', true);
+      return;
+    }
+    msg('#d3-msg', 'Mini bu maddeleri çıkardı. Her maddeyi tek tek onayla; işaretlemediğin kaydedilmez.', true);
+    parts.forEach(function (p) {
+      var lab = el('label', 'check');
+      var cb = el('input');
+      cb.type = 'checkbox';
+      cb.value = p;
+      cb.checked = false;
+      lab.appendChild(cb);
+      lab.appendChild(el('span', null, p));
+      box.appendChild(lab);
+    });
+  });
+  $('#d3-next').addEventListener('click', function () {
+    W.avoid = $$('#d3-items input').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    go('d4');
+  });
+  $('#d4-kcal').addEventListener('input', function () {
+    W.kcal = parseInt(this.value, 10);
+    updateKcalMsg();
+  });
+  $('#d4-save').addEventListener('click', function () {
+    if (isNaN(W.kcal) || W.kcal < 1000) return;
+    if (W.kcal < 1200) { openSheet('dlg-kcal'); return; }
+    openConfirm('diet', draftDiet());
+  });
+  $('#dlg-back').addEventListener('click', function () {
+    closeSheet('dlg-kcal');
+    $('#d4-kcal').focus();
+  });
+  $('#dlg-ok').addEventListener('click', function () {
+    closeSheet('dlg-kcal');
+    openConfirm('diet', draftDiet());
+  });
+
+  /* Spor */
+  $('#sp1-next').addEventListener('click', function () {
+    var r = document.querySelector('input[name="sgoal"]:checked');
+    if (!r) { msg('#sp1-msg', 'Bir hedef seç.'); return; }
+    W.sGoal = r.value;
+    go('sp2');
+  });
+  $('#sp2-next').addEventListener('click', function () { go('sp3'); });
+  $('#sp3-next').addEventListener('click', function () {
+    W.sInjury = $('#sp3-text').value.trim();
+    go('sp4');
+  });
+  $('#sp4-next').addEventListener('click', function () {
+    var eq = $$('#sp4-list input').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    if (!eq.length) { msg('#sp4-msg', 'En az bir seçim yap.'); return; }
+    W.sEq = eq;
+    msg('#sp4-msg', '');
+    go('sp5');
+  });
+  $('#sp5-save').addEventListener('click', function () {
+    openConfirm('sport', {
+      type: 'program', goal: W.sGoal, days: W.sDays, injury: W.sInjury, equipment: W.sEq.slice()
+    });
+  });
+
+  /* Serbest spor */
+  $('#free-save').addEventListener('click', function () {
+    var t = $('#free-text').value.trim();
+    if (!t) { msg('#free-msg', 'Plan metni boş.'); return; }
+    openConfirm('sport', { type: 'serbest', text: t });
+  });
+
+  /* Onay */
+  $('#c-ack').addEventListener('change', function () {
+    $('#c-save').disabled = !this.checked && !!S.plans[pending && pending.kind];
+  });
+  $('#c-save').addEventListener('click', saveConfirm);
+  $('#c-cancel').addEventListener('click', function () { pending = null; back(); });
+
+  /* Dinlenme */
+  $('#rest-skip').addEventListener('click', function () { stopRest(); renderTimer(); });
+  $('#rest-minus').addEventListener('click', function () {
+    S.restSec = Math.max(30, S.restSec - 15);
+    stopRest(); renderRest();
+  });
+  $('#rest-plus').addEventListener('click', function () {
+    S.restSec = Math.min(300, S.restSec + 15);
+    stopRest(); renderRest();
+  });
+  $('#notif-meal').addEventListener('change', function () {
+    $('#notif-preview').hidden = !this.checked;
+  });
+
+  /* Mini */
+  $('#mini-show').addEventListener('change', function () {
+    S.miniVisible = this.checked;
+    toast(S.miniVisible ? 'Mini kısayolu ana ekranda' : 'Mini kısayolu gizlendi');
+  });
+  $('#mini-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('#mini-input');
+    var v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    miniSend(v);
+  });
+  $('#mp-ack').addEventListener('change', function () { $('#mp-yaz').disabled = !this.checked; });
+  $('#mp-yaz').addEventListener('click', miniWrite);
+  $('#mp-vazgec').addEventListener('click', function () {
+    miniPending = null;
+    $('#mini-preview').hidden = true;
+    addMsg('mini', 'Tamam, kaydetmedim.');
+  });
+  $('#mini-undo').addEventListener('click', miniUndoNow);
+
+  /* Başlangıç */
+  addMsg('mini', 'Merhaba. Ne yapmak istersin? Örnek: "Akşam 2 yumurta ekle".');
+  renderHome();
+  renderD2();
+  $('#notif-preview').hidden = false;
+  renderMiniUndo();
+  renderSp5();
+})();
+</script>
+</body>
+</html>

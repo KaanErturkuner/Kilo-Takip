@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurulum kaydet onayı v4 — Olgusal fark ve bir kez geri al</title>
+<style>
+*{box-sizing:border-box}
+:root{--page-bg:#EEF2F8;--page-ink:#1E293B;--page-card:#FFFFFF;--page-line:#CBD5E1;--page-dim:#475569}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--page-bg);color:var(--page-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:var(--page-dim);margin:0 0 6px}
+.note{background:var(--page-card);border:1px solid var(--page-line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+.frame{position:relative;overflow:hidden;min-width:0;max-width:380px;height:620px;margin:0 auto;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:16px 18px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;gap:10px}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame h2{font-size:20px;line-height:1.25;margin:4px 0 0}
+.frame .sub{font-size:12px;color:var(--dim)}
+.frame .hint{margin:0;color:var(--dim);font-size:13px;line-height:1.45}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.cmp > div{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;min-width:0}
+.cmp > div.new{border-color:var(--accent);background:var(--soft)}
+.cmp b{display:block;font-size:14px;margin-top:2px;font-weight:600}
+.cmp small{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.week span{font-size:11px;text-align:center;border:1px solid var(--border);border-radius:8px;padding:6px 0;color:var(--dim);font-variant-numeric:tabular-nums}
+.week span.on{background:var(--soft);border-color:var(--accent);color:var(--text);font-weight:700}
+
+.undo{border:1px solid var(--accent);background:var(--soft);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px 12px;text-align:center;cursor:pointer;line-height:1.2;width:100%}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin-top:auto}
+.foot{font-size:11px;color:var(--dim);margin:0;text-align:center}
+.step-list{margin:0;padding-left:16px;font-size:13px;color:var(--dim);display:flex;flex-direction:column;gap:6px}
+.decision{font-size:12px;color:var(--dim);border:1px dashed var(--dim);border-radius:10px;padding:6px 10px;margin:0}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kurulum kaydet onayı — v4</h1>
+  <p>Onay, değişikliği olgularla anlatır: eski ve yeni değer, altında hafta şeridi. Etiket yerine "Üst/alt" ya da "Dengeli" gibi adlar yok. Kaydettikten sonra tek bir geri alma var. Palet A (Sakin Teal), koyu ve açık. Taslak önizlemedir; değerler örnektir.</p>
+
+  <div class="frames" data-frames="spor"></div>
+  <div class="frames" data-frames="diyet"></div>
+  <div class="frames" data-frames="geri"></div>
+
+  <section class="note">
+    <h2>Notlar</h2>
+    <ul>
+      <li><b>Onay yalnızca mevcut veri varsa çıkar.</b> İlk kurulumda doğrudan kaydedilir.</li>
+      <li><b>Eski etiket kayıtlı değilse</b> "Önceki program (etiket kayıtlı değil)" yazılır; uydurma etiket gösterilmez.</li>
+      <li><b>Hafta şeridi</b> antrenman günlerini ve her günün hareket sayısını gösterir. Set ve hacim sayısı yazılmaz.</li>
+      <li><b>Geri alma süresi ve kapsamı</b> karar bekliyor. 24 saat örnektir.</li>
+      <li>Kırmızı, uyarı animasyonu ve sayaç yok. Onay metni nötr.</li>
+    </ul>
+  </section>
+</div>
+
+<template id="t-spor">
+  <div class="top"><span class="kick">Spor · kaydet</span><span class="tag">Taslak</span></div>
+  <h2>Programın değişecek</h2>
+  <p class="hint">Mevcut programın bu yeni programla yer değiştirir.</p>
+
+  <div class="cmp">
+    <div><span class="kick">Mevcut</span><b>Önceki program</b><small>Etiket kayıtlı değil · 4 gün · Salon ekipmanı</small></div>
+    <div class="new"><span class="kick">Yeni</span><b>Her antrenmanda tüm vücut</b><small>3 gün · Salon ekipmanı · örnek</small></div>
+  </div>
+
+  <div class="card">
+    <div class="kick" style="margin-bottom:6px">Bir haftada</div>
+    <div class="week" aria-label="Haftalık antrenman günleri, örnek">
+      <span class="on">Pzt</span><span>Sal</span><span class="on">Çar</span><span>Per</span><span class="on">Cum</span><span>Cmt</span><span>Paz</span>
+    </div>
+    <p class="sub" style="margin:6px 0 0">Antrenman günleri: Pzt, Çar, Cum. Her antrenmanda 6 hareket, tüm vücut (örnek).</p>
+  </div>
+
+  <div class="card" style="font-size:13px">
+    <div class="kick" style="margin-bottom:4px">Ne olur</div>
+    <ul class="step-list">
+      <li>Önceki program 24 saat saklanır (süre karar bekliyor, örnek).</li>
+      <li>Kaydedilmiş set kayıtların silinmez.</li>
+    </ul>
+  </div>
+
+  <div class="row2" style="margin-top:auto">
+    <button class="btn ghost" type="button">Vazgeç</button>
+    <button class="btn" type="button">Kaydet</button>
+  </div>
+  <p class="foot">Vazgeçersen mevcut program olduğu gibi kalır.</p>
+</template>
+
+<template id="t-diyet">
+  <div class="top"><span class="kick">Diyet · kaydet</span><span class="tag">Taslak</span></div>
+  <h2>Haftalık menün değişecek</h2>
+  <p class="hint">Mevcut haftalık menü, yeni menüyle yer değiştirir.</p>
+
+  <div class="cmp">
+    <div><span class="kick">Mevcut</span><b>4 öğün</b><small>Günlük kalori 1.600 kcal · örnek</small></div>
+    <div class="new"><span class="kick">Yeni</span><b>3 öğün</b><small>Günlük kalori 1.700 kcal · örnek</small></div>
+  </div>
+
+  <div class="card" style="font-size:13px">
+    <div class="kick" style="margin-bottom:4px">Ne olur</div>
+    <ul class="step-list">
+      <li>Bu güne özel değişikliklerin yeni menüyle yeniden kurulur.</li>
+      <li>Önceki menü 24 saat saklanır (süre karar bekliyor, örnek).</li>
+      <li>Kaydettiğin öğün kayıtları silinmez.</li>
+    </ul>
+  </div>
+
+  <p class="decision">Yalnızca onayladığın maddeler menüye yazılır. Eşleşmeyen madde kaydedilmez.</p>
+
+  <div class="row2" style="margin-top:auto">
+    <button class="btn ghost" type="button">Vazgeç</button>
+    <button class="btn" type="button">Kaydet</button>
+  </div>
+  <p class="foot">Vazgeçersen mevcut menü olduğu gibi kalır.</p>
+</template>
+
+<template id="t-geri">
+  <div class="top"><span class="kick">Kaydedildi</span><span class="tag">Taslak</span></div>
+  <h2>Programın kaydedildi</h2>
+  <p class="hint">Yeni program kullanımda. Önceki programa bir kez dönebilirsin.</p>
+
+  <div class="undo" role="status" style="margin-top:6px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span style="font-weight:600">Önceki programa dön</span>
+      <span class="sub">23 sa 58 dk kaldı · örnek</span>
+    </div>
+    <p class="sub" style="margin:0">Tek dokunuşla bir kez geri alabilirsin. İkinci bir geri alma yok.</p>
+    <button class="btn ghost" type="button">Geri al</button>
+  </div>
+
+  <div class="card" style="margin-top:4px;font-size:13px">
+    <div class="kick" style="margin-bottom:4px">Yeni program</div>
+    <div>Her antrenmanda tüm vücut · 3 gün · Salon ekipmanı · örnek</div>
+  </div>
+
+  <p class="decision">Geri alma kapsamı karar bekliyor: yalnız program mı, menü mü, set kayıtları da mı.</p>
+
+  <div class="btn" style="margin-top:auto;width:100%;text-align:center" role="button" aria-disabled="true">Tamam</div>
+  <p class="foot">Geri alma süresi dolunca bu seçenek kapanır.</p>
+</template>
+
+<script>
+(function () {
+  var names = { spor: 'Spor onayı', diyet: 'Diyet onayı', geri: 'Kaydettikten sonra · bir kez geri al' };
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    var key = host.getAttribute('data-frames');
+    var tpl = document.getElementById('t-' + key);
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = names[key] + ' · ' + pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

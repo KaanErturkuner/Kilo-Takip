@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana Ekran Yeni Seçenek C — Halkalar</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:20px;line-height:1.25;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .rings{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.frame .legend{list-style:none;margin:0;padding:0;font-size:12px}
+.frame .legend li{padding:7px 0;border-top:1px solid var(--border)}
+.frame .legend li:first-child{border-top:0;padding-top:0}
+.frame .legend b{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+.frame .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
+.frame .days span{font-size:11px;color:var(--dim)}
+.frame .days i{display:block;width:16px;height:16px;border-radius:50%;margin:6px auto 0;border:1.5px solid var(--dim)}
+.frame .days i.on{background:var(--accent);border-color:var(--accent)}
+.frame .days i.today{border:2px solid var(--accent)}
+.frame svg text{fill:var(--dim);font-size:10px;font-family:inherit}
+.frame .btn{display:block;width:100%;min-height:44px;border:1px solid var(--dim);border-radius:12px;background:transparent;color:var(--text);font-family:inherit;font-size:14px;padding:10px;margin-top:10px;cursor:pointer}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ana ekran — Yeni Seçenek C (Halkalar)</h1>
+  <p>Gün üç halkayla özetlenir: beslenme, su ve antrenman. Halka dolu değilse boşluk olarak kalır; kayıp, seri ya da suçlama dili yoktur. Hafta ritmi yalnızca hangi günlerde kayıt olduğunu gösterir. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir. Kalori, kilo ve su değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı günün genel durumunu tek bakışta görmek istediğinde; ayrıntıya girmeden "bugün iyi gidiyor mu" sorusunu cevaplamak için.</p>
+    <p><b>Kime hitap eder:</b> Kayıt alışkanlığı oluşturmaya çalışan, ama sayıdan çok düzen ve ritim arayan kullanıcılar.</p>
+    <p><b>Riski:</b> Üç halka aynı anda okunurken karışabilir; halkaların renk ayrımı açık ve koyu temada 3:1 eşiğini tutmalı, ayrıca her halka için metin değeri yanında yer almalı. Halkaların dolu olmaması ek bir baskı yaratmamalı; bu yüzden boş halka için de nötr metin kullanılmalı.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Kart dizilimi yerine tek bir "gün halkası" ve haftalık ritim. Kilo bilgisi ekranın altında, eğilim olarak kalır.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Ana ekran</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Bugünün halkası</h1>
+  <p class="small" style="margin:0">Çarşamba, 5 Kasım · Günaydın, Örnek kullanıcı</p>
+
+  <div class="card">
+    <div class="rings">
+      <svg width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Beslenme 860 / 2.100 kcal, su 1,2 / 2,5 L, antrenman 18:30 planlı">
+        <circle cx="100" cy="100" r="86" fill="none" stroke="var(--border)" stroke-width="14"/>
+        <circle cx="100" cy="100" r="86" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="540.4" stroke-dashoffset="318.8" transform="rotate(-90 100 100)"/>
+        <circle cx="100" cy="100" r="64" fill="none" stroke="var(--border)" stroke-width="14"/>
+        <circle cx="100" cy="100" r="64" fill="none" stroke="var(--accent)" stroke-opacity=".7" stroke-width="14" stroke-linecap="round" stroke-dasharray="402.1" stroke-dashoffset="209.1" transform="rotate(-90 100 100)"/>
+        <circle cx="100" cy="100" r="42" fill="none" stroke="var(--dim)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="4 6"/>
+        <text x="100" y="98" text-anchor="middle" style="fill:var(--text);font-size:22px;font-weight:700">1.240</text>
+        <text x="100" y="116" text-anchor="middle" style="font-size:11px">kcal kaldı</text>
+      </svg>
+      <ul class="legend">
+        <li><b>Beslenme</b>860 / 2.100 kcal</li>
+        <li><b>Su</b>1,2 / 2,5 L</li>
+        <li><b>Antrenman</b>18:30 · Üst gövde A planlandı</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="kick">Bu hafta</div>
+    <div class="days">
+      <div><span>Pzt</span><i class="on"></i></div>
+      <div><span>Sal</span><i class="on"></i></div>
+      <div><span>Çar</span><i class="today"></i></div>
+      <div><span>Per</span><i></i></div>
+      <div><span>Cum</span><i></i></div>
+      <div><span>Cmt</span><i></i></div>
+      <div><span>Paz</span><i></i></div>
+    </div>
+    <p class="small" style="margin:8px 0 0">Dolu nokta: o gün kayıt var. Boş nokta: henüz kayıt yok; eksik bir gün olarak işaretlenmez.</p>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <div><div class="kick">Kilo eğilimi</div><b style="font-size:20px;font-variant-numeric:tabular-nums">78,4 kg</b></div>
+      <span class="small" style="text-align:right">14 günde −0,5 kg<br>örnek</span>
+    </div>
+    <svg viewBox="0 0 300 60" width="100%" height="56" preserveAspectRatio="none" role="img" aria-label="Son 14 kayıt, kilo eğilimi (örnek)">
+      <polyline points="0,16 23,22 46,22 69,35 92,29 115,41 138,41 161,48 184,35 207,48 230,41 253,54 276,48 299,48" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="kick" style="margin-bottom:2px">Sıradaki</div>
+    <div style="font-size:14px">Akşam öğünü bekliyor · 380 kcal</div>
+    <button class="btn" type="button">Hızlı kayıt</button>
+  </div>
+
+  <p class="foot">Örnek veri: kalori, kilo ve su değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

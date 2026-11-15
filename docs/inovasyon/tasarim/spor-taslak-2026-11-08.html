@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor Taslağı</title>
+<style>
+/* Renkler src/theme.ts SURFACES + ACCENTS'ten. Tür renkleri = gradient tokenleri. */
+:root, [data-theme="dark"] {
+  --bg:#13122A; --bgEl:#1B1937; --card:#1E1C3D; --cardAlt:#27244B; --border:#36325E;
+  --text:#ECEBFA; --dim:#AFAACF; --faint:#7A76A0;
+  --accent:#5BC0BE; --onAccent:#0A1626; --soft:rgba(91,192,190,.16);
+  --t1:#5BC0BE; --t2:#7C9CF5; --t3:#E79BC3;
+  --shadow:0 4px 14px rgba(0,0,0,.35);
+}
+[data-theme="light"] {
+  --bg:#F4F7FC; --bgEl:#FFFFFF; --card:#FFFFFF; --cardAlt:#EAF0F9; --border:#D7E0EE;
+  --text:#0D1726; --dim:#4E5F7A; --faint:#8192A8;
+  --accent:#0E7490; --onAccent:#F4FAFF; --soft:rgba(14,116,144,.12);
+  --t1:#0E7490; --t2:#4338CA; --t3:#BE185D;
+  --shadow:0 2px 8px rgba(13,23,38,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px;line-height:1.35}
+header{max-width:900px;margin:0 auto 14px}
+h1{font-size:18px;margin-bottom:4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tab,.tbtn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.tab.on{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
+.tbtn{margin-left:auto}
+.stage{max-width:900px;margin:0 auto;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:100%;max-width:390px;border:1px solid var(--border);border-radius:28px;background:var(--bg);box-shadow:var(--shadow);overflow:hidden;position:relative}
+.status{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);padding:10px 18px 4px}
+.prev{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--cardAlt);color:var(--dim);padding:2px 8px;border-radius:6px}
+.scr{padding:6px 14px 14px;min-height:640px}
+.scr h2{font-size:22px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);position:relative}
+.lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.big{font-size:19px;font-weight:650;margin-bottom:4px}
+.dim{color:var(--dim);font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;background:var(--accent);color:var(--onAccent);margin-top:12px;cursor:pointer;font-family:inherit}
+.btn2{display:inline-block;border:1px solid var(--border);background:transparent;color:var(--text);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.link{color:var(--accent);font-size:13px;margin-top:8px;display:inline-block}
+.row{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:0 0 auto;border:1px solid var(--border);background:var(--cardAlt);border-radius:999px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.rail{position:relative;height:6px;border-radius:3px;background:var(--cardAlt);margin:10px 0 6px;overflow:hidden}
+.rail i{position:absolute;inset:0 auto 0 0;width:33%;background:linear-gradient(90deg,var(--t1),var(--t2));border-radius:3px;animation:grow 1.4s ease-out}
+@keyframes grow{from{width:0}}
+.week{display:flex;gap:14px;align-items:center}
+.ring{width:72px;height:72px;flex:0 0 72px}
+.days{display:flex;gap:6px;margin-top:6px}
+.day{text-align:center;font-size:10px;color:var(--faint)}
+.day b{display:block;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);margin-bottom:3px}
+.mini{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--t1),var(--t2));flex:0 0 30px}
+.ph{flex:1;color:var(--faint);font-size:13px}
+.later{opacity:.42;filter:grayscale(.6);border-style:dashed}
+.tag{position:absolute;top:10px;right:10px;font-size:10px;border:1px dashed var(--faint);color:var(--faint);border-radius:6px;padding:1px 6px;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:6px}
+.seg span{flex:1;text-align:center;padding:9px 4px;font-size:13px;border-right:1px solid var(--border)}
+.seg span:last-child{border-right:0}
+.seg .sel{background:var(--soft);color:var(--accent);font-weight:600}
+.field{border:1px solid var(--border);background:var(--cardAlt);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:6px;display:flex;justify-content:space-between}
+.sheet{border-radius:20px 20px 0 0;margin:0 -14px;padding:14px;background:var(--bgEl);border-top:1px solid var(--border)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 10px}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;font-size:14px;margin-bottom:8px}
+.me{margin-left:auto;background:var(--accent);color:var(--onAccent);border-bottom-right-radius:4px}
+.bot{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.inl{background:var(--cardAlt);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
+.inl .row{margin-top:8px}
+.ex{color:var(--faint);font-style:normal}
+.note{flex:1;min-width:260px;max-width:470px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:13px}
+.note h3{font-size:15px;margin-bottom:8px}
+.note table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.note td,.note th{border-bottom:1px solid var(--border);padding:6px 4px;text-align:left;vertical-align:top}
+.note th{color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase}
+.note ul{padding-left:18px;color:var(--dim)}
+.note li{margin-bottom:4px}
+.aud{font-weight:700;color:var(--accent);white-space:nowrap}
+.legend{max-width:900px;margin:16px auto 0;color:var(--dim);font-size:12px}
+.screen{display:none}.screen.on{display:flex}
+.state{display:flex;gap:6px;margin:0 0 8px}
+.state button{font-size:11px;padding:4px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spor ekranı — taslak (Yön 3 Hibrit, Aşama 1)</h1>
+  <div class="sub">Önizleme. Uygulama kodu değil. Sayılar yer tutucu: <span class="ex">[örnek]</span> ya da “—”. Antrenman kuralları antrenör onayı bekliyor.</div>
+  <div class="bar" role="tablist">
+    <button class="tab on" data-s="s1">Bugün (boş)</button>
+    <button class="tab" data-s="s2">Bugün (dolu)</button>
+    <button class="tab" data-s="s3">Kayıt</button>
+    <button class="tab" data-s="s4">Mini'ye sor</button>
+    <button class="tbtn" id="theme">Tema: Gece</button>
+  </div>
+</header>
+
+<!-- Ortak halka SVG'si: JS ile doldurulur -->
+<main>
+
+<!-- 1. BUGÜN (BOŞ) -->
+<section class="stage screen on" id="s1">
+  <div class="phone"><span class="prev">önizleme</span>
+    <div class="status"><span>9:41</span><span>Spor</span></div>
+    <div class="scr">
+      <h2>Spor</h2>
+      <div class="card">
+        <div class="lbl">Bugün</div>
+        <div class="big">Henüz programın yok</div>
+        <div class="dim">Ne yapacağını birlikte seçelim. İstersen programsız da kayıt tutabilirsin.</div>
+        <button class="btn">Programı kur</button>
+        <span class="link" style="opacity:.5">Mini'yle 3 soruda kur · sonraki aşama</span>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Hızlı kayıt</div>
+        <div class="dim" style="margin-bottom:8px">Hangi sporları yapıyorsun? Bir kez seç, burada kalsın.</div>
+        <div class="chips" style="flex-wrap:wrap">
+          <span class="chip">Salon</span><span class="chip">Kalistenik</span><span class="chip">Pilates</span>
+          <span class="chip">Koşu</span><span class="chip">Yürüyüş</span><span class="chip">Yüzme</span>
+          <span class="chip">Tenis</span><span class="chip">Diğer…</span>
+        </div>
+        <div class="dim" style="margin-top:8px;font-size:11px">Tür listesi karar bekliyor.</div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Bu hafta</div>
+        <div class="week"><svg class="ring" data-ring="0"></svg>
+          <div><div class="big">0 / <span class="ex">[örnek]</span> gün</div>
+            <div class="dim">Hafta hedefini kurulumda seçersin.</div>
+            <div class="days" data-days="......."></div></div>
+        </div>
+      </div>
+
+      <div class="mini"><span class="av"></span><span class="ph">Mini'ye yaz: “dün yürüyüş yaptım”…</span></div>
+    </div>
+  </div>
+  <div class="note"><h3>Bugün (boş) — ilk açılış</h3>
+    <table><tr><th>Bölüm</th><th>Kolaylaştırdığı iş</th><th>Kitle</th></tr>
+      <tr><td>Bugün kartı (boş hâli)</td><td>“Ne yapacağım?” sorusuna tek düğme: mevcut kurulum ekranı (SportSetupScreen).</td><td class="aud">A</td></tr>
+      <tr><td>Hızlı kayıt — ilk seçim</td><td>Programı olmayan da ilk gün kayıt tutabilsin. Bir kez seçilir, sonra çip şeridine döner.</td><td class="aud">C, B</td></tr>
+      <tr><td>Hafta X/Y halkası</td><td>Boşken bile çerçeve görünür; seri yok, hedef haftalık.</td><td class="aud">A, B, C</td></tr>
+      <tr><td>Mini girişi</td><td>Form yerine cümleyle kayıt.</td><td class="aud">B, C</td></tr>
+    </table>
+    <ul><li>“Mini'yle kur” (Bana kur) Aşama 2: seviye/set kuralları onaysız.</li>
+      <li>İlk ekranda yalnızca 3 kart + Mini; boş durumda boşluk hissi yerine tek net adım.</li></ul>
+  </div>
+</section>
+
+<!-- 2. BUGÜN (DOLU) -->
+<section class="stage screen" id="s2">
+  <div class="phone"><span class="prev">önizleme</span>
+    <div class="status"><span>9:41</span><span>Spor</span></div>
+    <div class="scr">
+      <h2>Spor</h2>
+      <div class="state"><button class="btn2 on2" data-today="start">Durum: başlamadı</button><button class="btn2" data-today="done">Durum: yapıldı</button></div>
+
+      <div class="card" id="todayStart">
+        <div class="lbl">Bugün</div>
+        <div class="big"><span class="ex">[örnek gün adı]</span></div>
+        <div class="dim">— hareket · yaklaşık — dk</div>
+        <button class="btn">Başla</button>
+        <span class="link">Bugün başka bir şey yaptım</span>
+      </div>
+      <div class="card" id="todayDone" style="display:none">
+        <div class="lbl">Bugün</div>
+        <div class="big">Bugün yapıldı ✓</div>
+        <div class="dim"><span class="ex">[örnek tür]</span> · — dk</div>
+        <span class="link">Ayrıntıyı gör</span>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Hızlı kayıt</div>
+        <div class="chips">
+          <span class="chip"><i class="dot" style="background:var(--t1)"></i>Salon</span>
+          <span class="chip"><i class="dot" style="background:var(--t2)"></i>Koşu</span>
+          <span class="chip"><i class="dot" style="background:var(--t3)"></i>Pilates</span>
+          <span class="chip">Diğer…</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Bu hafta</div>
+        <div class="week"><svg class="ring" data-ring="0.33"></svg>
+          <div><div class="big"><span class="ex">[X]</span> / <span class="ex">[Y]</span> gün</div>
+            <div class="days" data-days="1.2...."></div></div>
+        </div>
+        <div class="dim" style="margin-top:6px">Yapılmayan günler gri: “yapılmadı”.</div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Program</div>
+        <div class="row" style="justify-content:space-between"><b><span class="ex">[program adı]</span></b><span class="dim">Hafta — · — günden —'i</span></div>
+        <div class="rail"><i></i></div>
+        <span class="link">Program ayrıntısı · Değiştir</span>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Son seans</div>
+        <div class="row" style="justify-content:space-between">
+          <div><b><span class="ex">[örnek gün]</span></b><div class="dim">— hareket · — dk</div></div>
+          <button class="btn2">Tekrarla</button>
+        </div>
+      </div>
+
+      <div class="mini"><span class="av"></span><span class="ph">Mini'ye sor: “bugün ne yapayım?”</span></div>
+
+      <div class="card later"><span class="tag">sonraki aşama</span>
+        <div class="lbl">İlerleme</div><div class="dim">Son 4 hafta dakika · en iyi set · kilo çizgisi</div></div>
+      <div class="card later"><span class="tag">sonraki aşama</span>
+        <div class="lbl">Adımlar</div><div class="dim">— adım (StepsCard)</div></div>
+      <div class="card later"><span class="tag">sonraki aşama</span>
+        <div class="lbl">Kalori</div><div class="dim">Salon dışı sporlar için gösterilecek mi: karar bekliyor</div></div>
+    </div>
+  </div>
+  <div class="note"><h3>Bugün (dolu) — programı olan, düzenli kullanıcı</h3>
+    <table><tr><th>Bölüm</th><th>Kolaylaştırdığı iş</th><th>Kitle</th></tr>
+      <tr><td>Bugün kartı</td><td>Gün adı + tek “Başla” → Gym modu. Yapıldıysa sade “yapıldı ✓”, konfeti yok.</td><td class="aud">A, B</td></tr>
+      <tr><td>Hızlı kayıt şeridi</td><td>Son kullanılan türler; tek dokunuş → süresi önceden dolu alt sayfa.</td><td class="aud">C, B</td></tr>
+      <tr><td>Hafta X/Y + 7 gün</td><td>İlerleme seri yerine hafta bazlı; nokta rengi tür.</td><td class="aud">B, A</td></tr>
+      <tr><td>Program şeridi (SetupRail)</td><td>Programın neresindeyim; korunan tek parça, ilerleme çubuğu olarak.</td><td class="aud">A, B</td></tr>
+      <tr><td>Son seansı tekrarla</td><td>Aynı hareketleri tek dokunuşla yeniden aç.</td><td class="aud">B</td></tr>
+      <tr><td>Mini girişi</td><td>“Bugün ne yapayım?” → Başla düğmesi sohbette.</td><td class="aud">A, B, C</td></tr>
+    </table>
+    <ul><li>Soluk: İlerleme kartı, Adımlar, Kalori (Aşama 2).</li>
+      <li>İlk ekranda yalnız Bugün + Hızlı kayıt + Hafta görünür; gerisi kaydırınca.</li>
+      <li>“Bugün başka bir şey yaptım”: programdan sapan gün suçlanmadan kayda geçer.</li></ul>
+  </div>
+</section>
+
+<!-- 3. KAYIT -->
+<section class="stage screen" id="s3">
+  <div class="phone"><span class="prev">önizleme</span>
+    <div class="status"><span>9:41</span><span>Spor</span></div>
+    <div class="scr" style="display:flex;flex-direction:column">
+      <h2 style="opacity:.35">Spor</h2>
+      <div class="card" style="opacity:.25">Bugün kartı …</div>
+      <div style="flex:1"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="row" style="justify-content:space-between"><b style="font-size:17px"><i class="dot" style="background:var(--t2)"></i> Koşu</b><span class="dim">Bugün</span></div>
+        <div class="lbl" style="margin-top:12px">Süre</div>
+        <div class="field"><span>—</span><span class="dim">dk · son değer</span></div>
+        <div class="lbl" style="margin-top:10px">Mesafe (isteğe bağlı)</div>
+        <div class="field"><span>—</span><span class="dim">km</span></div>
+        <div class="lbl" style="margin-top:10px">Nasıldı?</div>
+        <div class="seg"><span>Hafif</span><span class="sel">Orta</span><span>Zor</span></div>
+        <button class="btn">Kaydet</button>
+
+        <div class="card later" style="margin-top:14px"><span class="tag">sonraki aşama</span>
+          <div class="lbl">Seans sonu</div>
+          <div style="font-size:14px;margin-bottom:4px">Bir yerin ağrıdı mı?</div>
+          <div class="seg"><span>Yok</span><span>Hafif</span><span>Dikkat</span><span>Dur</span></div>
+          <div class="dim" style="margin-top:8px">“Dur” seçilirse: Bu hareketi bırak. Geçmezse bir uzmana danış.</div>
+          <div class="dim" style="font-size:11px;margin-top:4px">Seçenek önceden işaretli değil. Metin ve eşikler uzman onayı bekliyor.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="note"><h3>Kayıt — çipten açılan alt sayfa</h3>
+    <table><tr><th>Bölüm</th><th>Kolaylaştırdığı iş</th><th>Kitle</th></tr>
+      <tr><td>Süre (önceden dolu)</td><td>Çoğu kayıt tek dokunuş + Kaydet. Değer kişinin son kaydından gelir; varsayılan süreler knowledge'a eklenene kadar boş “—”.</td><td class="aud">C, B</td></tr>
+      <tr><td>Mesafe</td><td>Yalnız koşu/yürüyüş/bisiklet/yüzmede görünür.</td><td class="aud">C</td></tr>
+      <tr><td>Zorluk üçlüsü</td><td>Sayı yerine üç kelime; yorum yok, sadece not.</td><td class="aud">B, C</td></tr>
+      <tr><td>Ağrı check-in (soluk)</td><td>Seans sonunda, ana ekranda değil. “Dur / bırak” dili, hiçbir seçenek seçili gelmez, “devam et” düğmesi yok.</td><td class="aud">A, B, C</td></tr>
+    </table>
+    <ul><li>“Orta” yalnız görsel durumu göstermek için seçili; varsayılan olup olmayacağı açık soru.</li>
+      <li>Veri: yeni türler + distanceKm / effort (V1); senkron doğrulanmadı.</li></ul>
+  </div>
+</section>
+
+<!-- 4. MINI'YE SOR -->
+<section class="stage screen" id="s4">
+  <div class="phone"><span class="prev">önizleme</span>
+    <div class="status"><span>9:41</span><span>Mini</span></div>
+    <div class="scr">
+      <h2>Mini</h2>
+      <div class="msg me">Dün <span>[örnek]</span> dk pilates yaptım</div>
+      <div class="msg bot">Kaydedeyim mi?
+        <div class="inl"><b>Pilates</b> · Dün · — dk
+          <div class="row"><button class="btn2" style="background:var(--accent);color:var(--onAccent);border:0">Kaydet</button><button class="btn2">Düzelt</button></div></div>
+      </div>
+
+      <div class="msg me">Bugün ne yapayım?</div>
+      <div class="msg bot">Programında bugün <span class="ex">[örnek gün adı]</span> var.
+        <div class="inl">— hareket · yaklaşık — dk<div class="row"><button class="btn2" style="background:var(--accent);color:var(--onAccent);border:0">Başla</button></div></div>
+      </div>
+
+      <div class="msg me">Bugün okçuluk yaptım</div>
+      <div class="msg bot">Bu tür listemde yok. “Diğer” olarak kaydedeyim mi?
+        <div class="inl"><div class="row" style="margin-top:0"><button class="btn2">Diğer olarak kaydet</button><button class="btn2">Vazgeç</button></div></div>
+      </div>
+
+      <div class="msg me">Bugün yapamadım</div>
+      <div class="msg bot">Tamam, bugünü boş bırakıyorum. Hafta hâlâ açık.
+        <div class="inl later" style="position:relative;padding-right:90px"><span class="tag">sonraki aşama</span>Bu haftaya bir gün kaydırayım mı?</div>
+      </div>
+
+      <div class="mini" style="margin-top:12px"><span class="av"></span><span class="ph">Yaz…</span></div>
+      <div class="chips"><span class="chip">Bugün ne yapayım?</span><span class="chip">Kayıt ekle</span><span class="chip" style="opacity:.45">Bana kur · sonraki aşama</span></div>
+    </div>
+  </div>
+  <div class="note"><h3>Mini'ye sor — sohbetten kayıt ve yönlendirme</h3>
+    <table><tr><th>Akış</th><th>Kolaylaştırdığı iş</th><th>Kitle</th></tr>
+      <tr><td>Cümleden kayıt</td><td>Form doldurmadan kayıt; Mini her zaman onay kartı gösterir, kendiliğinden yazmaz. Eksik tek bilgiyi sorar.</td><td class="aud">B, C</td></tr>
+      <tr><td>“Bugün ne yapayım?”</td><td>Programdaki günü okur, Başla düğmesi verir. Mini sayı üretmez.</td><td class="aud">A, B</td></tr>
+      <tr><td>Bilinmeyen tür</td><td>Bugünkü sessiz atlama yerine “Diğer olarak kaydedeyim mi?”.</td><td class="aud">C</td></tr>
+      <tr><td>“Bugün yapamadım”</td><td>Nötr cevap, suçluluk dili yok. Gün kaydırma Aşama 2 (kural onay bekliyor).</td><td class="aud">A, B</td></tr>
+    </table>
+    <ul><li>Soluk: “Bana kur” ve gün kaydırma önerisi.</li>
+      <li>Mini girişi ana ekranda da var; aynı sohbete açılır.</li></ul>
+  </div>
+</section>
+</main>
+
+<p class="legend">Kitle: A = yeni başlayan · B = düzenli antrenman yapan · C = salon dışı spor yapan. Kesikli ve soluk kartlar Aşama 2'dir.</p>
+
+<script>
+(function(){
+  var cs = function(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();};
+  function drawRings(){
+    document.querySelectorAll('svg.ring').forEach(function(s){
+      var p=parseFloat(s.getAttribute('data-ring'))||0, r=30, c=2*Math.PI*r;
+      s.setAttribute('viewBox','0 0 72 72');
+      s.innerHTML='<circle cx="36" cy="36" r="'+r+'" fill="none" stroke="var(--cardAlt)" stroke-width="8"/>'+
+        '<circle cx="36" cy="36" r="'+r+'" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 36 36)"/>';
+    });
+  }
+  function drawDays(){
+    var names=['Pt','Sa','Ça','Pe','Cu','Ct','Pz'], col={'1':'var(--t1)','2':'var(--t2)','3':'var(--t3)'};
+    document.querySelectorAll('[data-days]').forEach(function(d){
+      var k=d.getAttribute('data-days'), h='';
+      for(var i=0;i<7;i++){var c=col[k[i]];
+        h+='<span class="day" title="'+(c?'yapıldı':'yapılmadı')+'"><b style="'+(c?'background:'+c+';border-color:'+c:'')+'"></b>'+names[i]+'</span>';}
+      d.innerHTML=h;
+    });
+  }
+  drawRings(); drawDays();
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.onclick=function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+      document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('on');});
+      t.classList.add('on'); document.getElementById(t.dataset.s).classList.add('on');
+    };
+  });
+  document.querySelectorAll('[data-today]').forEach(function(b){
+    b.onclick=function(){
+      var done=b.dataset.today==='done';
+      document.getElementById('todayStart').style.display=done?'none':'';
+      document.getElementById('todayDone').style.display=done?'':'none';
+    };
+  });
+  var th=document.getElementById('theme');
+  th.onclick=function(){
+    var root=document.documentElement, dark=root.getAttribute('data-theme')!=='light';
+    root.setAttribute('data-theme',dark?'light':'dark');
+    th.textContent='Tema: '+(dark?'Gündüz':'Gece');
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet hareket v2</title>
+<style>
+:root{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}}
+:root[data-theme="dark"]{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{width:100%;max-width:375px;margin:0 auto;min-width:0}
+h1{font-size:19px;margin:4px 0 4px}
+h2{font-size:15px;margin:0 0 2px}
+.lead{font-size:12.5px;color:var(--dim);margin:0 0 10px}
+.meta{font-size:12px;color:var(--dim);margin:0 0 10px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);min-height:44px;margin-bottom:8px}
+.demo{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;min-width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kick{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.small{font-size:12px;color:var(--dim)}
+.lbl{font-size:13px;color:var(--text);margin-top:4px;min-height:20px}
+.lbl.enter{animation:lblin 200ms cubic-bezier(.33,1,.68,1) both}
+@keyframes lblin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.btn{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;transition:transform 120ms ease-out,background-color 180ms ease-out,border-color 180ms ease-out;min-width:44px}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.btn.on{background:var(--soft);border-color:var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns .btn{flex:1 1 auto}
+.band{position:relative;height:10px;border-radius:5px;background:var(--border);margin-top:12px;overflow:hidden}
+.band .range{position:absolute;top:0;bottom:0;left:73%;width:15%;background:var(--soft);border-left:1px solid var(--accent);border-right:1px solid var(--accent)}
+.band .fill{position:absolute;inset:0;background:var(--accent);opacity:.85;transform-origin:left center;transform:scaleX(0);transition:transform 300ms cubic-bezier(.33,1,.68,1)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:4px}
+.plate{display:flex;align-items:center;gap:14px;margin-top:12px}
+.plate svg{flex:0 0 118px;width:118px;height:118px}
+.plate circle{fill:none;stroke-width:14;transition:stroke-dasharray 300ms cubic-bezier(.33,1,.68,1),stroke-dashoffset 300ms cubic-bezier(.33,1,.68,1)}
+.legend{min-width:0;flex:1}
+.legend div{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;gap:6px}
+.legend b{font-variant-numeric:tabular-nums}
+.meal{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--border)}
+.meal .nm{min-width:0;font-weight:600}
+.meal .nm small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--dim);border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.state{font-size:12px;color:var(--dim);transition:opacity 200ms ease-out}
+.est{animation:estin 220ms cubic-bezier(.33,1,.68,1) both}
+@keyframes estin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sk{background:var(--border);border-radius:8px;height:14px;margin-top:8px}
+.sk.w70{width:70%}.sk.w40{width:40%}
+.swap{animation:swapin 250ms cubic-bezier(.33,1,.68,1) both}
+@keyframes swapin{from{opacity:0;transform:translateX(var(--dx,16px))}to{opacity:1;transform:none}}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0}
+.day{display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.rm *,body.rm *::before,body.rm *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Diyet: hareket önizlemesi (v2)</h1>
+  <p class="lead">Taslak. Kalori, gram ve hedef değerleri örnektir. Aşımda kırmızı, eksi ya da sallanma yok. Ayrıntı: <code>diyet-hareket-v2.md</code>.</p>
+  <label class="toggle"><input type="checkbox" id="rmToggle"> Hareketi azalt (önizleme)</label>
+
+  <!-- E1–E5: kalan kalori, hedef bandı, tabak -->
+  <section class="demo" id="main">
+    <div class="kick">Bugün kalan</div>
+    <div class="big" id="left">1.240</div>
+    <div class="lbl" id="lbl">hedef 2.100 kcal · alınan 860</div>
+
+    <div class="band" aria-hidden="true">
+      <div class="range"></div>
+      <div class="fill" id="fill"></div>
+    </div>
+    <div class="scale"><span>0</span><span>hedef bandı 1.900–2.300</span><span>2.600</span></div>
+
+    <div class="plate">
+      <svg viewBox="0 0 118 118" aria-label="Öğün tabağı, protein yağ karbonhidrat yüzde dağılımı">
+        <circle cx="59" cy="59" r="46" stroke="var(--border)" stroke-dasharray="289 289" stroke-dashoffset="0"></circle>
+        <circle id="cP" cx="59" cy="59" r="46" stroke="var(--accent)" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 59 59)"></circle>
+        <circle id="cF" cx="59" cy="59" r="46" stroke="var(--dim)" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 59 59)"></circle>
+        <circle id="cC" cx="59" cy="59" r="46" stroke="var(--text)" stroke-dasharray="0 289" stroke-dashoffset="0" transform="rotate(-90 59 59)" opacity=".45"></circle>
+      </svg>
+      <div class="legend">
+        <div><span>Protein</span><b id="pP">30% · 45 g</b></div>
+        <div><span>Yağ</span><b id="pF">30% · 20 g</b></div>
+        <div><span>Karbonhidrat</span><b id="pC">40% · 75 g</b></div>
+        <div class="small">Tabak, öğünün gram değerinden türetilir (örnek).</div>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="btn" type="button" id="add350">+350 kcal öğün</button>
+      <button class="btn" type="button" id="add900">+900 kcal öğün</button>
+      <button class="btn" type="button" id="calReset">Sıfırla</button>
+    </div>
+    <p class="note">Kalan değer 0'da durur, negatife inmez. Aşımda etiket nötr yazılır.</p>
+  </section>
+
+  <!-- E6: öğün durumu -->
+  <section class="demo">
+    <div class="kick">Öğünler</div>
+    <div class="meal">
+      <div class="nm">Kahvaltı<small>390 kcal</small></div>
+      <div class="row" style="gap:6px">
+        <button class="btn" type="button" data-y="k1">Yedim</button>
+        <button class="btn" type="button" data-a="k1">Atladım</button>
+      </div>
+    </div>
+    <div class="meal">
+      <div class="nm">Ara öğün<small id="s2">işaretsiz</small></div>
+      <div class="row" style="gap:6px">
+        <button class="btn" type="button" data-y="k2">Yedim</button>
+        <button class="btn" type="button" data-a="k2">Atladım</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- E7: fotoğrafla ekle -->
+  <section class="demo">
+    <div class="row">
+      <div class="kick">Fotoğrafla ekle</div>
+      <span class="small">örnek fotoğraf</span>
+    </div>
+    <div id="photoBox" style="margin-top:8px">
+      <div class="small" id="photoIdle">Tahmin için fotoğraf çek ya da seç.</div>
+    </div>
+    <div class="btns"><button class="btn pri" type="button" id="photoBtn">Fotoğrafla ekle (önizleme)</button></div>
+    <p class="note">Tahmin sürerken iskelet gösterilir, döner gösterge yok. Sonuç gelince satır yerleşir; "tahmini" etiketi satırda baştan sona kalır.</p>
+  </section>
+
+  <!-- E8: gün değişimi -->
+  <section class="demo">
+    <div class="day">
+      <button class="btn" type="button" id="prevDay" aria-label="Önceki gün">‹</button>
+      <div style="text-align:center;min-width:0">
+        <div class="kick">Gün</div>
+        <div style="font-weight:700" id="dayName">Perşembe 5 Kasım</div>
+      </div>
+      <button class="btn" type="button" id="nextDay" aria-label="Sonraki gün">›</button>
+    </div>
+    <div class="meal" id="dayBody" style="border-top:0">
+      <div class="nm" id="dayMeal">Öğün: 2 · planlanan 1.900 kcal</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var RM = function(){ return document.body.classList.contains('rm') || window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  function restart(el, cls){ el.classList.remove(cls); void el.offsetWidth; if(!RM()) el.classList.add(cls); }
+  $('#rmToggle').addEventListener('change', function(e){ document.body.classList.toggle('rm', e.target.checked); });
+
+  var HEDEF = 2100, MAX = 2600, alinan = 860, token = 0;
+  function fmt(n){ return Math.round(n).toLocaleString('tr-TR'); }
+
+  /* E2 sayım: 300 ms, ease-out */
+  function countLeft(from, to){
+    var el = $('#left'), id = ++token;
+    if(RM()){ el.textContent = fmt(to); return; }
+    var t0 = performance.now();
+    function f(t){
+      if(id !== token) return;
+      var k = Math.min(1, (t - t0) / 300), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(from + (to - from) * e);
+      if(k < 1) requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+
+  function renderMain(prev){
+    var kalan = Math.max(0, HEDEF - alinan);
+    countLeft(prev, kalan);
+    /* E4: dolum ve işaret, 300 ms; aşımda dolu kalır */
+    var f = Math.min(1, alinan / MAX);
+    $('#fill').style.transform = 'scaleX(' + f + ')';
+    /* E3: nötr etiket */
+    var lbl = $('#lbl');
+    var text, over = alinan > HEDEF;
+    if(over){ text = 'Hedefin ' + fmt(alinan - HEDEF) + ' kcal üzerinde'; }
+    else { text = 'hedef ' + fmt(HEDEF) + ' kcal · alınan ' + fmt(alinan); }
+    if(lbl.textContent !== text){
+      lbl.textContent = text;
+      restart(lbl, 'enter');
+    }
+  }
+
+  /* E5: tabak yüzdeleri, halka dilimleri (dasharray 300 ms) */
+  var C = 2 * Math.PI * 46;
+  var plate = { p: 30, f: 30, c: 40 };
+  function setPlate(){
+    var pu = {p: plate.p, f: plate.f, c: plate.c};
+    var off = 0;
+    [['cP','p'],['cF','f'],['cC','c']].forEach(function(pair){
+      var el = document.getElementById(pair[0]), v = pu[pair[1]] / 100 * C;
+      el.setAttribute('stroke-dasharray', v.toFixed(1) + ' ' + (C - v).toFixed(1));
+      el.setAttribute('stroke-dashoffset', (-off).toFixed(1));
+      off += v;
+    });
+    $('#pP').textContent = plate.p + '% · 45 g';
+    $('#pF').textContent = plate.f + '% · 20 g';
+    $('#pC').textContent = plate.c + '% · 75 g';
+  }
+  setPlate();
+
+  var presets = [{p:34,f:26,c:40},{p:22,f:28,c:50},{p:30,f:30,c:40}];
+  var pi = 0;
+  function add(kc){
+    var prev = Math.max(0, HEDEF - alinan);
+    alinan += kc;
+    plate = presets[pi = (pi + 1) % presets.length];
+    setPlate();
+    renderMain(prev);
+  }
+  $('#add350').addEventListener('click', function(){ add(350); });
+  $('#add900').addEventListener('click', function(){ add(900); });
+  $('#calReset').addEventListener('click', function(){
+    var prev = Math.max(0, HEDEF - alinan);
+    alinan = 860; renderMain(prev);
+  });
+  renderMain(HEDEF - alinan);
+
+  /* E6: Yedim / Atladım */
+  document.querySelectorAll('[data-y]').forEach(function(b){
+    b.addEventListener('click', function(){
+      b.classList.add('on'); var a = document.querySelector('[data-a="' + b.dataset.y + '"]'); a.classList.remove('on');
+      if(b.dataset.y === 'k2') $('#s2').textContent = 'yedim';
+    });
+  });
+  document.querySelectorAll('[data-a]').forEach(function(b){
+    b.addEventListener('click', function(){
+      b.classList.add('on'); var y = document.querySelector('[data-y="' + b.dataset.a + '"]'); y.classList.remove('on');
+      if(b.dataset.a === 'k2') $('#s2').textContent = 'atlandı';
+    });
+  });
+
+  /* E7: fotoğrafla ekle, iskelet, sonra yerleşme */
+  var photoDone = false;
+  $('#photoBtn').addEventListener('click', function(){
+    if(photoDone) return;
+    photoDone = true;
+    var box = $('#photoBox');
+    box.innerHTML = '<div class="small">Tahmin ediliyor</div><div class="sk w70"></div><div class="sk w40"></div>';
+    setTimeout(function(){
+      box.innerHTML = '<div class="meal est" style="border-top:0;padding-top:0"><div class="nm">Ara öğün' +
+        '<small>Fotoğraftan · tahmini</small></div><span class="tag">tahmini</span></div>';
+      var prev = Math.max(0, HEDEF - alinan);
+      alinan += 230; renderMain(prev);
+    }, 900);
+  });
+
+  /* E8: gün değişimi */
+  var days = ['Perşembe 5 Kasım', 'Cuma 6 Kasım', 'Cumartesi 7 Kasım'];
+  var di = 0;
+  function day(dir){
+    di = (di + dir + days.length) % days.length;
+    var name = $('#dayName'), body = $('#dayBody');
+    body.style.setProperty('--dx', (dir * 16) + 'px');
+    name.textContent = days[di];
+    $('#dayMeal').textContent = 'Öğün: ' + (2 + di) + ' · planlanan ' + fmt(1900 + di * 50) + ' kcal';
+    restart(body, 'swap');
+  }
+  $('#prevDay').addEventListener('click', function(){ day(-1); });
+  $('#nextDay').addEventListener('click', function(){ day(1); });
+})();
+</script>
+</body>
+</html>

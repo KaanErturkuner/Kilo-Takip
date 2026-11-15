@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor C Bildirim — Kilit Ekranı</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+/* Kilit ekrani */
+.frame .lock{background:linear-gradient(160deg,var(--card) 0%,var(--bg) 70%);border-radius:18px;border:1px solid var(--border);padding:16px 12px 14px;min-height:430px;display:flex;flex-direction:column}
+.frame .time{text-align:center;margin-top:8px}
+.frame .time b{display:block;font-size:52px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+.frame .time span{font-size:13px;color:var(--dim)}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:20px;line-height:1.25;margin:8px 0 2px}
+
+/* Bildirim karti */
+.frame .notif{margin-top:auto;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;box-shadow:0 1px 0 var(--border)}
+.frame .head{display:flex;align-items:center;gap:8px}
+.frame .ico{width:22px;height:22px;border-radius:6px;background:var(--accentDeep);color:var(--onAccent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.frame .app{font-size:12px;color:var(--dim);flex:1;min-width:0}
+.frame .ttl{font-size:15px;font-weight:700;margin-top:8px}
+.frame .body{font-size:13px;margin-top:2px}
+.frame .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.frame .acts button{min-height:46px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;border:1px solid var(--dim);background:transparent;color:var(--text);padding:0}
+.frame .acts button.yap{background:var(--accentDeep);border-color:var(--accentDeep);color:var(--onAccent)}
+
+/* Bildirim kurali notu */
+.frame .rules{margin-top:12px;font-size:12px;color:var(--dim)}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kilit ekranı kartı — Spor C</h1>
+  <p>Antrenman sırasında telefon kilitliyken dinlenme bitişi ve set kaydı: bildirimde "Yaptım" ve "Atla". Bu, plan raporunun 1a ve 1b önerisidir. Live Activity (kilit ekranı canlı sayaç) <b>sonraki sürüm</b>; burada yok. Taslak önizlemedir; kilit ekranı görünümü cihaza göre değişir. Set, kilo ve süre değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı set arasında telefonu cebine ya da yere koyduğunda; uygulamayı açmadan sıradaki seti görmek ve kaydetmek istediğinde.</p>
+    <p><b>Kime hitap eder:</b> Salonda telefonla uğraşmak istemeyen, set kaydını hızlı yapmak isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> "Yaptım" yalnızca mevcut ağırlık ve tekrarı yazar; ağırlık değiştiyse eski değer yazılır, bu yüzden ağırlık düzenlemesi uygulama içinde kalır. Uygulama kapalıyken eylemin işlenmesi iOS ve Android'de farklı davranabilir; cihazda doğrulanmadan kesin söylenmez. Bildirim izni reddedilirse işlev çalışmaz.</p>
+    <h2 style="margin-top:12px">Kurallar</h2>
+    <ul>
+      <li>Dinlenme bitince nötr dil: "Sıradaki set için hazır". Kırmızı ya da "geç kaldın" yok.</li>
+      <li>"Atla": bu seti kaydetmez, yalnızca sıradaki sete geçer.</li>
+      <li>Yeni native paket gerekmez (mevcut bildirim altyapısı); kategori eylemleri cihazda test edilmeli.</li>
+    </ul>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="lock">
+    <div class="top"><span class="kick">Kilit ekranı</span><span class="tag">Önizleme · taslak</span></div>
+    <div class="time"><b>18:42</b><span>Perşembe, 5 Kasım</span></div>
+
+    <div class="notif" role="group" aria-label="Kilo Takip dinlenme bildirimi (örnek)">
+      <div class="head">
+        <span class="ico" aria-hidden="true">KT</span>
+        <span class="app">Kilo Takip · şimdi</span>
+      </div>
+      <div class="ttl">Dinlenme bitti</div>
+      <div class="body">Sıradaki set: Dumbbell Göğüs Press · 22,5 kg × 8</div>
+      <div class="acts">
+        <button class="yap" type="button">Yaptım</button>
+        <button type="button">Atla</button>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="rules">Yaptım: set 2 · 22,5 kg × 8 olarak taslağa yazılır. Atla: set kaydedilmez. Ağırlığı değiştirmek için uygulamayı aç.</p>
+
+  <p class="foot">Örnek veri: set, kilo, tekrar ve saat değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

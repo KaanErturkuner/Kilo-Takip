@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget C — Haftalık ilerleme</title>
+<style>
+/* ---------- Sayfa (önizleme çerçevesi) ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
+  background:#0F0E22;color:#ECEBFA;line-height:1.45;padding:24px 16px 64px;overflow-x:hidden}
+a{color:#5BC0BE}
+.top{max-width:1240px;margin:0 auto 28px}
+.draft{display:inline-block;background:#E8B65A;color:#0A1626;font-weight:800;font-size:12px;letter-spacing:.06em;
+  text-transform:uppercase;padding:5px 10px;border-radius:999px}
+h1{font-size:26px;letter-spacing:-.5px;margin:12px 0 6px}
+.lead{color:#AFAACF;max-width:760px}
+.sample{color:#7A76A0;font-size:13px;margin-top:6px}
+.other{font-size:13px;margin-top:10px;color:#AFAACF}
+main{max-width:1240px;margin:0 auto}
+section.platform{margin-top:36px}
+h2{font-size:19px;margin-bottom:14px}
+h2 small{display:block;font-size:13px;color:#7A76A0;font-weight:500;margin-top:2px}
+.row{display:grid;grid-template-columns:minmax(0,413px) minmax(0,413px) minmax(240px,1fr);gap:24px;align-items:start}
+@media (max-width:1150px){.row{grid-template-columns:minmax(0,413px) minmax(0,413px)}.row .notes{grid-column:1/-1}}
+@media (max-width:880px){.row{grid-template-columns:minmax(0,1fr)}.row>*{max-width:413px;width:100%;margin:0 auto}}
+figure{min-width:0}
+figcaption{font-size:13px;color:#AFAACF;font-weight:700;margin-bottom:8px}
+.notes{background:#1B1937;border:1px solid #36325E;border-radius:16px;padding:16px 18px;font-size:13.5px}
+.notes h3{font-size:14px;margin:12px 0 4px;color:#ECEBFA}
+.notes h3:first-child{margin-top:0}
+.notes p,.notes li{color:#AFAACF}
+.notes ul{padding-left:18px}
+.notes b{color:#ECEBFA}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(232,182,90,.18);color:#E8B65A;vertical-align:1px}
+.general{margin-top:40px;background:#1B1937;border:1px solid #36325E;border-radius:16px;padding:18px 20px;font-size:14px}
+.general h2{font-size:17px}
+.general li{color:#AFAACF;margin-left:18px;margin-top:4px}
+
+/* ---------- Telefon ---------- */
+.phone-fit{width:100%;overflow:hidden}
+.phone{width:413px;border-radius:56px;padding:10px;background:#050510;box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 0 0 2px #2a2a3a}
+.os-android .phone,.phone.os-android{border-radius:40px}
+.screen{border-radius:46px;overflow:hidden;position:relative;padding-bottom:18px;min-height:560px}
+.phone.os-android .screen{border-radius:30px}
+.status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:700;font-size:16px}
+.phone.os-android .status{height:40px;padding:0 22px;font-size:14px;font-weight:500}
+.status .ic{display:flex;gap:6px;align-items:center}
+.status .ic i{display:block;background:currentColor;border-radius:2px}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000}
+.phone.os-android .island{width:12px;height:12px;top:14px;border-radius:50%}
+.grid{display:flex;flex-wrap:wrap;gap:24px 24px;padding:14px 14.5px 0}
+.phone.os-android .grid{gap:20px 24px;padding-top:18px}
+.slot{display:flex;flex-direction:column;align-items:center}
+.wlabel{font-size:12px;margin-top:6px;font-weight:500;opacity:.92}
+.apps{display:flex;justify-content:space-between;padding:22px 26px 0}
+.app{width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px}
+.app i{display:block;width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.phone.os-android .app i{border-radius:50%;width:56px;height:56px}
+.app i.kt{background:linear-gradient(135deg,#5BC0BE,#7C9CF5 60%,#E79BC3)}
+.dock{margin:22px 12px 0;padding:14px 14px;border-radius:34px;background:rgba(255,255,255,.18);display:flex;justify-content:space-between}
+.dock i{display:block;width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.28)}
+.phone.os-android .dock{background:transparent;padding:0 14px}
+.phone.os-android .dock i{border-radius:50%;width:56px;height:56px}
+.search{margin:16px 18px 0;height:52px;border-radius:26px;background:rgba(255,255,255,.28)}
+.navpill{width:110px;height:4px;border-radius:2px;margin:14px auto 0;background:currentColor;opacity:.6}
+.homebar{width:134px;height:5px;border-radius:3px;margin:16px auto 0;background:currentColor;opacity:.75}
+
+/* Duvar kağıtları — telefonun kendi arka planı, uygulama paleti değil */
+.phone.t-dark .screen{color:#fff;background:
+  radial-gradient(120% 70% at 15% 0%,#3B2F80 0%,rgba(59,47,128,0) 62%),
+  radial-gradient(90% 60% at 100% 100%,#0F5163 0%,rgba(15,81,99,0) 65%),
+  linear-gradient(180deg,#17154A 0%,#0A0A20 100%)}
+.phone.t-light .screen{color:#1A1C2B;background:
+  radial-gradient(120% 70% at 10% 0%,#FFD8C4 0%,rgba(255,216,196,0) 60%),
+  radial-gradient(100% 70% at 100% 100%,#BCD6FF 0%,rgba(188,214,255,0) 62%),
+  linear-gradient(180deg,#F7EAF4 0%,#DDE8FA 100%)}
+.phone.os-android.t-dark .screen{background:
+  radial-gradient(110% 70% at 90% 0%,#2B3E7A 0%,rgba(43,62,122,0) 60%),
+  radial-gradient(90% 60% at 0% 100%,#4A2A66 0%,rgba(74,42,102,0) 65%),
+  linear-gradient(180deg,#121433 0%,#08081A 100%)}
+.phone.os-android.t-light .screen{background:
+  radial-gradient(110% 70% at 90% 0%,#D3E4FF 0%,rgba(211,228,255,0) 60%),
+  radial-gradient(90% 60% at 0% 100%,#FBD9E7 0%,rgba(251,217,231,0) 65%),
+  linear-gradient(180deg,#EEF1FB 0%,#E6E3F6 100%)}
+.phone.t-light .app i:not(.kt),.phone.t-light .dock i{background:rgba(255,255,255,.65)}
+.phone.os-ios.t-light .dock,.phone.t-light .search{background:rgba(255,255,255,.45)}
+
+/* ---------- Uygulama belirteçleri (src/theme.ts) ---------- */
+.t-dark{--bg:#13122A;--bgEl:#1B1937;--card:#1E1C3D;--cardAlt:#27244B;--border:#36325E;--text:#ECEBFA;--dim:#AFAACF;--faint:#7A76A0;
+  --accent:#5BC0BE;--accentDeep:#50A9A7;--accentSoft:rgba(91,192,190,.16);--onAccent:#0A1626;--g1:#5BC0BE;--g2:#7C9CF5;--g3:#E79BC3;
+  --good:#5CCB91;--bad:#EF7D7D;--warn:#E8B65A;--violet:#A99BF0;--shadow:0 6px 12px rgba(0,0,0,.25)}
+.t-light{--bg:#F4F7FC;--bgEl:#FFFFFF;--card:#FFFFFF;--cardAlt:#EAF0F9;--border:#D7E0EE;--text:#0D1726;--dim:#4E5F7A;--faint:#8192A8;
+  --accent:#0E7490;--accentDeep:#0C667F;--accentSoft:rgba(14,116,144,.16);--onAccent:#F4FAFF;--g1:#0E7490;--g2:#4338CA;--g3:#BE185D;
+  --good:#0F7A52;--bad:#C2322F;--warn:#8A5A00;--violet:#6D4ACC;--shadow:0 3px 10px rgba(27,42,74,.10)}
+/* Açık temada boş ray için kart üstünde seçilen ton */
+.t-light{--track:#EAF0F9}.t-dark{--track:#27244B}
+
+/* ---------- Widget ---------- */
+.w{background:var(--card);color:var(--text);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;position:relative;padding:15px}
+.phone.os-android .w{border-radius:24px}
+.w-s{width:170px;height:170px}
+.w-m{width:364px;height:170px}
+.w-l{width:364px;height:382px}
+.phone.os-android .w-l{height:364px}
+.lbl{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--faint);text-transform:uppercase}
+.big{font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.unit{font-size:13px;font-weight:700;color:var(--dim);margin-left:3px;letter-spacing:0}
+.dim{color:var(--dim)}.faint{color:var(--faint)}
+.bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+.chip{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px}
+.chip.good{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.head{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2))}
+.btn{display:flex;align-items:center;justify-content:center;gap:4px;height:34px;border-radius:999px;font-size:13.5px;font-weight:800;
+  background:var(--accentDeep);color:var(--onAccent)}
+.btn.ghost{background:var(--accentSoft);color:var(--accent)}
+.sep{width:1px;background:var(--border);align-self:stretch}
+
+/* Konsept C */
+.c-m{display:flex;gap:14px;height:100%}
+.c-m .l{flex:1;min-width:0;display:flex;flex-direction:column}
+.c-m .r{width:112px;flex:none;display:flex;flex-direction:column}
+.kgrow{display:flex;align-items:center;gap:6px;margin-top:3px}
+.kgrow .big{font-size:25px}
+.streak{display:flex;align-items:center;gap:6px}
+.streak b{font-size:20px;font-weight:800;letter-spacing:-.4px}
+.streak b small{font-size:11px;color:var(--dim);font-weight:700;margin-left:2px}
+.wk{font-size:14px;font-weight:800;margin-top:2px;line-height:1.2}
+.c-l{display:flex;flex-direction:column;height:100%}
+.c-l .hd{display:flex;justify-content:space-between;align-items:center}
+.c-l .duo{display:grid;grid-template-columns:118px 1fr;gap:8px;margin-top:10px}
+.days{display:flex;justify-content:space-between;margin-top:6px}
+.days span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:var(--faint)}
+.days i{width:16px;height:16px;border-radius:50%;background:var(--track);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:var(--onAccent)}
+.days i.done{background:var(--accentDeep)}
+.days i.today{background:transparent;box-shadow:inset 0 0 0 2px var(--accent)}
+.today-card{margin-top:auto;background:var(--cardAlt);border-radius:14px;padding:9px 11px}
+.today-card ul{list-style:none;margin-top:4px;font-size:12px;color:var(--dim)}
+.today-card li{display:flex;justify-content:space-between;padding:1px 0}
+.meta{font-size:11px;color:var(--faint);margin-top:3px}
+.tile{background:var(--cardAlt);border-radius:12px;padding:7px 9px}
+.today-card li em{font-style:normal;color:var(--faint);font-size:11px}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="draft">Önizleme — taslak</span>
+  <h1>Widget C · Haftalık ilerleme</h1>
+  <p class="lead">Kilonun son 7 günlük gidişatı, antrenman serisi ve bugünün antrenmanı bir arada. Uygulamanın "beslenme ve antrenman aynı hedeften" farkını ana ekranda gösteren seçenek. Küçük boyutu yok: grafik 2×2'de okunmuyor.</p>
+  <p class="sample">Tüm sayılar örnek veridir (7 günde 79,0 → 78,4 kg; 3 günlük seri); kişisel veri değildir ve bir sonuç vaadi taşımaz.</p>
+  <p class="other">Diğer seçenekler: <a href="widget-A.html">A — Günün özeti</a> · <a href="widget-B.html">B — Su odaklı</a> · <a href="README.md">README</a></p>
+</header>
+
+<main>
+  <section class="platform">
+    <h2>iOS <small>WidgetKit · orta 364×170 pt, büyük 364×382 pt</small></h2>
+    <div class="row">
+      <figure><figcaption>Gece (koyu tema)</figcaption><div class="phone-fit"><div class="phone" data-os="ios" data-theme="dark"></div></div></figure>
+      <figure><figcaption>Gündüz (açık tema)</figcaption><div class="phone-fit"><div class="phone" data-os="ios" data-theme="light"></div></div></figure>
+      <aside class="notes">
+        <h3>Orta</h3>
+        <p><b>Gösterir:</b> son 7 günün kilo çizgisi ve 7 günlük fark, antrenman serisi (alev), bugünün antrenmanı.<br>
+        <b>Dokununca:</b> sol taraf → Kilo / Gidişat, sağ taraf → Spor ekranı (orta ve büyükte bölgesel bağlantı).</p>
+        <h3>Büyük</h3>
+        <p><b>Gösterir:</b> gün etiketli grafik, seri, bu haftanın antrenman günleri (yapıldı / bugün / boş), bugünün ilk üç egzersizi.<br>
+        <b>Dokununca:</b> grafik → Kilo, hafta ve seri → Spor, antrenman kartı → o günün antrenmanı.</p>
+        <h3>Sınır</h3>
+        <p>Grafik SwiftUI ile widget içinde çizilir; dokunarak noktaları gezmek mümkün değil. Alev uygulamadaki gibi titremez — widget'lar sürekli animasyon desteklemez, alevin rengi yine seri gününe göre ısınır. Veri günde birkaç kez değiştiği için yenileme bütçesi sorun olmaz.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="platform">
+    <h2>Android <small>App Widget · 4×2 ≈ 364×170 dp, 4×4 ≈ 364×364 dp</small></h2>
+    <div class="row">
+      <figure><figcaption>Gece (koyu tema)</figcaption><div class="phone-fit"><div class="phone" data-os="android" data-theme="dark"></div></div></figure>
+      <figure><figcaption>Gündüz (açık tema)</figcaption><div class="phone-fit"><div class="phone" data-os="android" data-theme="light"></div></div></figure>
+      <aside class="notes">
+        <h3>4×2 ve 4×4</h3>
+        <p><b>Gösterir:</b> iOS ile aynı. 4×4 biraz daha kısa olduğu için grafik alanı küçüldü.<br>
+        <b>Dokununca:</b> her bölge ayrı ekran açar (iOS ile aynı eşleme).</p>
+        <h3>Sınır</h3>
+        <p>Klasik App Widget grafik ve alev çizemez; ikisi de resim olarak üretilip yerleştirilir ya da Jetpack Glance kullanılır. Başlatıcı 4×4'ü farklı oranda verebilir; grafik esnek yükseklikte kurulmalı.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="general">
+    <h2>Bu seçenek hakkında</h2>
+    <ul>
+      <li><b>Ne zaman iyi çalışır:</b> günlük sayıdan çok gidişata bakan, antrenmanı da uygulamadan izleyen kullanıcı için.</li>
+      <li><b>Güçlü yanı:</b> konumlandırmadaki farkı (beslenme planı ile antrenman programı aynı hedeften) görünür kılar; salt okunur, eşitleme çakışması yok.</li>
+      <li><b>Riski:</b> günlük kararı (bugün ne kadar yiyebilirim) desteklemez; kilo dalgalanması olan haftalarda çizgi motivasyonu düşürebilir. Grafiğin iki platformda ayrı çizilmesi native işi artırır.</li>
+      <li><b>Renkler:</b> çizgi accent, alan accentSoft; alev StreakFlame.tsx'teki gibi warn → bad arasında seri gününe göre.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+/* Örnek veri — kişisel değil. Bugün Çarşamba. */
+const KG = [79.0, 78.9, 78.7, 78.8, 78.6, 78.5, 78.4];
+const DAYS = ['Per', 'Cum', 'Cmt', 'Paz', 'Pzt', 'Sal', 'Çar'];
+const STREAK = 3;
+const fmt = (n) => n.toFixed(1).replace('.', ',');
+const delta = '−' + fmt(KG[0] - KG[6]);
+
+/* StreakFlame.tsx: renk seri gününe göre warn → bad arasında */
+function flame(size, id) {
+  const heat = Math.min(STREAK, 7) / 7;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="flex:none">
+    <circle cx="32" cy="34" r="30" fill="var(--bad)" opacity="${0.1 + 0.2 * heat}"/>
+    <path d="M 32 6 C 34 16, 40 19, 44 25 C 47.5 30, 48 36.5, 45 42.5 C 42 48.5, 37 57, 32 57 C 24 57, 16.5 50, 16.5 39 C 16.5 31, 20 26, 23.5 21.5 C 24.5 27.5, 27 30, 30 30.5 C 26 21, 28 13, 32 6 Z"
+      fill="color-mix(in srgb, var(--bad) ${Math.round(heat * 100)}%, var(--warn))" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 32 29 C 34 33.5, 37.5 36, 37.5 40.5 C 37.5 45.5, 35 49, 32 49 C 29 49, 26.5 45.5, 26.5 40.5 C 26.5 36, 30 33.5, 32 29 Z" fill="var(--warn)" stroke="var(--warn)" stroke-width="2"/></svg>`;
+}
+
+function chart(w, h, id, labels) {
+  const pad = 6, lo = Math.min(...KG) - 0.15, hi = Math.max(...KG) + 0.15;
+  const x = (i) => pad + i * (w - 2 * pad) / (KG.length - 1);
+  const y = (v) => pad + (hi - v) / (hi - lo) * (h - 2 * pad);
+  const pts = KG.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const area = `M ${pts[0]} L ${pts.join(' L ')} L ${x(6)},${h} L ${x(0)},${h} Z`;
+  const dots = KG.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === 6 ? 4.5 : 2.5}" fill="${i === 6 ? 'var(--accent)' : 'var(--card)'}" stroke="var(--accent)" stroke-width="2"/>`).join('');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">
+    <defs><linearGradient id="ar${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#ar${id})"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>
+    ${labels ? `<div style="display:flex;justify-content:space-between;margin:2px -${12}px 0 -${12}px">${DAYS.map((d, i) => `<span style="width:26px;text-align:center;font-size:9.5px;font-weight:700;color:${i === 6 ? 'var(--accent)' : 'var(--faint)'}">${d}</span>`).join('')}</div>` : ''}`;
+}
+
+const medium = (id) => `<div class="c-m">
+  <div class="l"><span class="lbl">Kilo · son 7 gün</span>
+    <div class="kgrow"><span class="big">${fmt(KG[6])}<span class="unit">kg</span></span><span class="chip good">${delta}</span></div>
+    <div style="margin-top:auto">${chart(196, 66, id, false)}</div></div>
+  <div class="sep"></div>
+  <div class="r"><span class="lbl">Seri</span>
+    <div class="streak" style="margin-top:2px">${flame(32, id)}<b>${STREAK}<small>gün</small></b></div>
+    <span class="lbl" style="margin-top:auto">Bugün</span>
+    <div class="wk">Üst vücut A</div><div class="meta">6 egzersiz</div></div></div>`;
+
+const WEEK = [['Pzt', 'done'], ['Sal', 'done'], ['Çar', 'today'], ['Per', ''], ['Cum', ''], ['Cmt', ''], ['Paz', '']];
+const large = (os, id) => `<div class="c-l">
+  <div class="hd"><span class="lbl">Haftalık ilerleme</span><span class="faint" style="font-size:11px;font-weight:700">Son 7 gün</span></div>
+  <div class="kgrow"><span class="big">${fmt(KG[6])}<span class="unit">kg</span></span><span class="chip good">${delta} kg</span></div>
+  <div style="margin:8px 12px 0">${chart(310, os === 'ios' ? 92 : 76, id, true)}</div>
+  <div class="duo">
+    <div class="tile"><div class="lbl">Seri</div><div class="streak" style="margin-top:3px">${flame(28, id)}<b>${STREAK}<small>gün</small></b></div></div>
+    <div class="tile"><div class="lbl">Bu hafta · 2 / 4 antrenman</div>
+      <div class="days">${WEEK.map(([d, st]) => `<span><i class="${st}">${st === 'done' ? '✓' : ''}</i>${d}</span>`).join('')}</div></div>
+  </div>
+  <div class="today-card"><div class="lbl">Bugün · Üst vücut A</div>
+    <ul><li>Göğüs press (dambıl)<em>4 set</em></li><li>Barfiks<em>3 set</em></li><li>Omuz press<em>3 set</em></li></ul>
+    <div class="meta">+3 egzersiz daha</div></div></div>`;
+
+const slot = (os, size, inner, label = 'Kilo Takip') =>
+  `<div class="slot"><div class="w w-${size}">${inner}</div>${os === 'ios' ? `<div class="wlabel">${label}</div>` : ''}</div>`;
+
+function layout(os, key) {
+  return slot(os, 'm', medium('m' + key)) + slot(os, 'l', large(os, 'l' + key));
+}
+
+/* ---------- Ortak telefon çizimi ---------- */
+function statusBar(os) {
+  return `<div class="island"></div><div class="status"><span>9:41</span><span class="ic">
+    <i style="width:17px;height:10px"></i><i style="width:15px;height:10px;border-radius:5px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span></div>`;
+}
+const apps = (os) => `<div class="apps">${['Takvim', 'Saat', 'Notlar'].map(n => `<div class="app"><i></i>${n}</div>`).join('')}<div class="app"><i class="kt"></i>Kilo Takip</div></div>`;
+const bottom = (os) => os === 'ios'
+  ? `<div class="dock"><i></i><i></i><i></i><i></i></div><div class="homebar"></div>`
+  : `<div class="dock"><i></i><i></i><i></i><i></i></div><div class="search"></div><div class="navpill"></div>`;
+
+document.querySelectorAll('.phone').forEach((el, i) => {
+  const os = el.dataset.os, th = el.dataset.theme;
+  el.classList.add('os-' + os, 't-' + th);
+  el.innerHTML = `<div class="screen">${statusBar(os)}<div class="grid">${layout(os, i)}</div>${apps(os)}${bottom(os)}</div>`;
+});
+
+/* Dar ekranda telefonu orantılı küçült — yatay kaydırma olmasın */
+function fit() {
+  document.querySelectorAll('.phone-fit').forEach(w => {
+    const p = w.firstElementChild; const z = Math.min(1, w.clientWidth / 413);
+    p.style.zoom = z;
+  });
+}
+fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

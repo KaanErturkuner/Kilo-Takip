@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parti 1: Sadelik ve güven | Kilo Takip Meclisi</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #eaeef7;
+    --text: #151a2d;
+    --text-dim: #3f4660;
+    --text-faint: #565d75;
+    --accent: #2f4fc4;
+    --accent-text: #ffffff;
+    --good: #22692f;
+    --warn: #8a4b00;
+    --bad: #a61e1e;
+    --border: #d3d9e8;
+    --code-bg: #e4e9f5;
+    --shadow: 0 1px 2px rgba(20, 30, 60, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1120;
+      --surface: #181b30;
+      --surface-2: #1f2340;
+      --text: #eceef8;
+      --text-dim: #c4cadf;
+      --text-faint: #a9b0cc;
+      --accent: #9db0ff;
+      --accent-text: #0f1120;
+      --good: #8be59a;
+      --warn: #ffc57f;
+      --bad: #ff9a9a;
+      --border: #2e3352;
+      --code-bg: #262b48;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1120;
+    --surface: #181b30;
+    --surface-2: #1f2340;
+    --text: #eceef8;
+    --text-dim: #c4cadf;
+    --text-faint: #a9b0cc;
+    --accent: #9db0ff;
+    --accent-text: #0f1120;
+    --good: #8be59a;
+    --warn: #ffc57f;
+    --bad: #ff9a9a;
+    --border: #2e3352;
+    --code-bg: #262b48;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 6px 0 8px; }
+  h2 { font-size: 1.3rem; margin: 0 0 4px; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  h4 { font-size: 0.95rem; margin: 18px 0 6px; color: var(--text-dim); text-transform: none; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 20px; margin: 6px 0; }
+  li { margin: 4px 0; }
+  code {
+    background: var(--code-bg);
+    color: var(--text);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    word-break: break-word;
+  }
+  .muted { color: var(--text-faint); font-size: 0.9rem; }
+  a { color: var(--accent); }
+
+  /* Gezinme */
+  .toc {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 0;
+  }
+  .toc .wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toc a {
+    text-decoration: none;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+  .toc a[aria-current="true"] {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  section { padding: 22px 0 6px; }
+  section > h2 { padding-top: 4px; }
+
+  /* Kapak */
+  .cover { padding: 28px 0 8px; }
+  .eyebrow { color: var(--text-faint); font-size: 0.85rem; letter-spacing: 0.02em; margin: 0; }
+  .lead { font-size: 1.05rem; color: var(--text-dim); margin: 6px 0 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat b { display: block; font-size: 1.3rem; }
+  .stat span { font-size: 0.8rem; color: var(--text-faint); }
+
+  /* Kartlar */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    box-shadow: var(--shadow);
+  }
+  .card header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+  .card dl { margin: 0; }
+  .card dt {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-top: 10px;
+  }
+  .card dd { margin: 2px 0 0; color: var(--text); }
+  .card dd ul { margin-top: 4px; }
+  .card.warn-card { border-left: 4px solid var(--warn); }
+  .card.good-card { border-left: 4px solid var(--good); }
+
+  .box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    border: 1px solid var(--border);
+  }
+  .box h3 { margin-bottom: 4px; }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 1px 7px;
+    background: var(--surface-2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    margin-right: 4px;
+  }
+  .tag.warn { color: var(--warn); }
+  .tag.good { color: var(--good); }
+  .tag.bad { color: var(--bad); }
+
+  /* Tablolar */
+  .table-wrap { overflow-x: auto; margin: 10px 0; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 0.8rem; color: var(--text-faint); font-weight: 600; background: var(--surface-2); }
+  td.num, th.num { text-align: center; white-space: nowrap; }
+  tr.total td { font-weight: 700; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr; gap: 0; }
+
+  footer {
+    margin: 28px 0 40px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 0.85rem;
+  }
+
+  @media (min-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-2 .card { margin: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="Bölümler">
+  <div class="wrap">
+    <a href="#kapak">Kapak</a>
+    <a href="#ekranlar">Ekranlar</a>
+    <a href="#mini">Mini</a>
+    <a href="#dogruluk">Doğruluk</a>
+    <a href="#puanlar">Puanlar</a>
+    <a href="#kanit">Kanıt ve açık kararlar</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 1. KAPAK -->
+  <section class="cover" id="kapak">
+    <p class="eyebrow">Kilo Takip Meclisi · Tur 4 · Parti sunumu</p>
+    <h1>Parti 1: Sadelik ve güven</h1>
+    <p class="lead">Yeni başlayan ve günlük kullanımda zorlanan kullanıcı için kısa akış, net dil ve az karar. Hedef: her işte tek giriş, tek karar ve onaydan sonra yazım.</p>
+
+    <div class="stats" role="list">
+      <div class="stat" role="listitem"><b>3 / 5</b><span>karar verici oyu</span></div>
+      <div class="stat" role="listitem"><b>103</b><span>puan (175 üzerinden)</span></div>
+      <div class="stat" role="listitem"><b>Koşullu</b><span>kazanma</span></div>
+    </div>
+
+    <div class="card good-card">
+      <header><h3>Kazanma gerekçesi</h3></header>
+      <dl>
+        <dt>Oy veren kararlar</dt>
+        <dd>
+          <ul>
+            <li>Karar 1, yeni başlayan kullanıcı temsilcisi: karar yükü en az, dil en açık.</li>
+            <li>Karar 3, erişilebilirlik uzmanı: en geniş bilişsel yük ve hata önleme kapsamı (22 puan, P3 21).</li>
+            <li>Karar 5, güvenlik ve etik uzmanı: en az manipülasyon ve en az veri gönderimi (22 puan).</li>
+          </ul>
+        </dd>
+        <dt>Toplam puan</dt>
+        <dd>P1 103, P2 96, P3 90 (5 karar vericinin 7 başlıktaki toplamı, 175 üzerinden).</dd>
+      </dl>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>Koşullar</h3></header>
+      <ol>
+        <li><strong>Doğruluk önce, sadelik sonra.</strong> Kalori tabanı, sakatlık etiketleri, üzerine yazma onayı ve toplu "Yaptım" kaldırılması sadeleştirmeden önce uygulanır. Aksi halde sadelik hataları gizler (karar 1).</li>
+        <li><strong>Erişilebilirlik eklensin.</strong> Hareket azaltma (`isReduceMotionEnabled`) ve metin kontrastı eklenir. `textFaint` iki temada da AA eşiğinin altında (karar 3).</li>
+        <li><strong>Parti 2'nin güvenlik düzeltmeleri içeride.</strong> 1200 kcal tabanı, sakatlık etiketleri ve Mini önizlemesi bu yönün parçası olur (karar 5).</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2. EKRANLAR -->
+  <section id="ekranlar">
+    <h2>Ekranlar</h2>
+    <p class="muted">Her kart: ekranın amacı, kullanıcının yaptığı iş, bu partinin önerisi ve varsa koşul. Koşul, sadeleştirmeden önce gelir.</p>
+
+    <article class="card">
+      <header><h3>Ana ekran</h3><code>src/screens/HomeScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Günün özeti ve sıradaki iş.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Öğünü "Ye" ile işaretler, su ve kilo girer, programa bakar.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>Yedi bölümün başına tek satırlık "bugün ne yapılacak" özeti. Halkaların ortasına değer yazılır, renk tek başına bilgi taşımaz. "Atladım" bu ekrandan da yapılabilsin.</dd>
+        <dt>Koşul</dt>
+        <dd>Ekranın tamamı bu turda okunmadı. Kalan kalori ve halka değerleri doğrulanmadan görsel değişiklik yapılmaz.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Diyet</h3><code>src/screens/DietScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Günlük öğünler ve kalan kalori.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Öğünü "Yedim / Atladım" ile işaretler, fotoğrafla ekler, haftalık menüye bakar.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>Dört eylem düğmesi (öğün ekle, fotoğrafla ekle, bu güne özel değişiklik, haftalık menü düzenle) tek bir "Ekle" menüsüne iner. Yeniden kurma kartı ile menü ekranındaki yeniden kurma tek yerde kalır.</dd>
+        <dt>Koşul</dt>
+        <dd>"Kalan kalori" tek sayısı korunur. Hedef değişirse kaynağı "bu sayı nasıl hesaplandı" bağlantısıyla açıklanır.</dd>
+      </dl>
+    </article>
+
+    <article class="card warn-card">
+      <header><h3>Diyet kurulumu</h3><code>src/screens/DietSetupScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Kalori hedefi ve öğün planını kurmak.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Kalori ve üç makro alanını doldurur ya da onaylar, öğün sayısını seçer, kaydeder.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>
+          <ul>
+            <li>Spor kurulumu gibi adım adım; her adımda tek karar.</li>
+            <li>İlk ekranda rakam yerine "hedefi onayla" ve kısa açıklama.</li>
+            <li>Öğün sayısı 1–2 seçildiğinde akış değiştiği için adım sayacı gösterilir.</li>
+          </ul>
+        </dd>
+        <dt>Koşul</dt>
+        <dd><span class="tag bad">Önce doğruluk</span> Uyarı eşiği 1000 kcal, bilgi tabanı 1200 kcal. Taban kararı diyetisyenindir; kalori alanı bu karar gelmeden sadeleştirilmez. Kayıtta üzerine yazma onayı zorunlu.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Spor</h3><code>src/screens/SportScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Haftalık hedef, seri ve bugünün planı.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Plan ekler, antrenmanı başlatır, bugünkü planları "Yaptım" ile işaretler.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>
+          <ul>
+            <li>Plan ekleme beş giriş yerinden tek düğmeye iner (`:403`, `:431`, `:468`, `:486`).</li>
+            <li>Seri kutucuğu "bu ay N antrenman" birikimine döner. Suçlayıcı dil kalkar.</li>
+          </ul>
+        </dd>
+        <dt>Koşul</dt>
+        <dd><span class="tag bad">Önce doğruluk</span> Toplu "Yaptım" (`:211–213`, düğme `:411–415`) onaysız kayıt üretir. Kaldırılmadan sadeleşme sayılmaz. Her satırdaki tek tek "Yaptım" kalır.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Spor kurulumu</h3><code>src/screens/SportSetupScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Program kurmak; adım adım.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Hedef, ekipman, gün ve sakatlık bilgisini sırayla seçer; özeti onaylar.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>
+          <ul>
+            <li>Ekipman başta boş gelmesin; varsayılan seçili olsun.</li>
+            <li>Sakatlık alanı kurulumda açık görünsün: tek alan, tek cümle. Kapalı kartta gizlenmesin.</li>
+            <li>"Özet" ilk basışta ilerlesin (şu an ikinci basış gerekiyor: `:266–273`, `:583`).</li>
+          </ul>
+        </dd>
+        <dt>Koşul</dt>
+        <dd><span class="tag bad">Önce doğruluk</span> Sakatlık etiketleri tamamlanmadan "güvenli" denmez (bkz. Doğruluk bölümü, madde 2). Mevcut program üzerine yazma onayı korunur (`:318–323`).</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Program editörü</h3><code>src/screens/ProgramEditorScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Haftalık programı elle düzenlemek.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Hareket, set, tekrar, RPE ve tahmini kalori girer.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>"RPE" ve "Tahmini kalori" alanlarına tek satırlık açıklama ve örnek. "Zorunlu değil" notu, alanın ne işe yaradığını da söyler.</dd>
+        <dt>Koşul</dt>
+        <dd>Eksikleri kaydetmeden önce gösterme (`:453–467`) ve silme onayı (`:234`) korunur. Alan kaldırılırsa veri kaybı onayla yapılır.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Salon modu</h3><code>src/screens/GymModeScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Antrenman sırasında set kaydı ve dinlenme sayacı.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Set girer, dinlenme sayacını başlatır, hareket ekler, antrenmanı bitirir.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>"Salon modu" adı yerine "Antrenmanı başlat". Giriş iki yerden (`SportScreen.tsx:251`, `:452`) tek düğmeye iner. Kardiyo satırlarında süre girişi açıklanır.</dd>
+        <dt>Koşul</dt>
+        <dd>Yanlış girilen seti düzeltme ve geri alma yolu tam okunmadı; doğrulanmadan kayıt akışı değişmez.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Kilo</h3><code>src/screens/WeightScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Kilo kaydı ve grafik.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Ondalıklı kilo girer; son kaydı, grafiği ve hatırlatmayı görür.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>Giriş alanının yer tutucusu son kiloyu gösteriyor (`:142`). Dolu gibi göründüğü için kullanıcı aynı değeri yanlışlıkla kaydedebilir. Yer tutucu "örnek" olarak açıkça ayrılsın.</dd>
+        <dt>Koşul</dt>
+        <dd>20–400 kg doğrulaması ve geçersiz değerde kapalı düğme korunur (`:60`, `:117`, `:153`).</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Menü</h3><code>src/screens/MenuScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Haftalık menü ve yardımcı araçlar.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Menü oluşturur ya da düzenler; altındaki yedi kutudan birini açar.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>
+          <ul>
+            <li>"Yemek fotoğrafı" kutusu terazi simgesi kullanıyor (`:38`). Kilo kartıyla aynı simge yanlış beklenti yaratır; farklı bir simge.</li>
+            <li>Yedi kutu iki gruba ayrılır: günlük araçlar ve ayarlar.</li>
+          </ul>
+        </dd>
+        <dt>Koşul</dt>
+        <dd><span class="tag bad">Önce doğruluk</span> "Menüyü yeniden kur" (`:97`) onay ister.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><h3>Yemek fotoğrafı</h3><code>src/screens/FoodPhotoScreen.tsx</code></header>
+      <dl>
+        <dt>Amacı</dt>
+        <dd>Fotoğraftan öğün besin tahmini.</dd>
+        <dt>Kullanıcı ne yapar</dt>
+        <dd>Fotoğraf çeker ya da seçer; tahmin satırlarını açıp kapatır, miktarı düzenler, kaydeder.</dd>
+        <dt>Bu partinin önerisi</dt>
+        <dd>Her satırın değer kaynağı (fotoğraf, havuz, tahmin) kısa etiketle görünür. "Alınamadı" satırının kaydedilmediği tek cümleyle söylenir.</dd>
+        <dt>Koşul</dt>
+        <dd><span class="tag bad">Önce doğruluk</span> Kaydetmeden önce önizleme ve onay adımı gerekir. Bu, Mini'nin onaysız besin yazımıyla aynı riski taşır.</dd>
+      </dl>
+    </article>
+
+  </section>
+
+  <!-- 3. MINI -->
+  <section id="mini">
+    <h2>Mini</h2>
+    <p class="muted">Mini her ekranın üstünde yüzen bir top olarak durur (`App.tsx:270`). Bağlantı, eylem ve doğrulama kodu kanıt sınırı içinde okundu.</p>
+
+    <div class="card">
+      <header><h3>Nasıl kullanılıyor</h3><code>src/components/Mini.tsx</code></header>
+      <ul>
+        <li>Kısa dokunuş sohbeti açar; sürükleme topu kenara yapıştırır (`Mini.tsx:64–66`).</li>
+        <li>Tur ilk açılışta bir kez çalışır. Ayarlar'dan yeniden başlatılabilir (`SettingsScreen.tsx:339–342`).</li>
+        <li>Karşılama: "Merhaba, ben Mini. Nasıl yardımcı olabilirim?" Alan yer tutucusu: "Ne yapmak istiyorsun?" Örnek cümle yok.</li>
+        <li>Model soru sorarsa seçenek düğmeleri çıkar (`Mini.tsx:1454–1468`).</li>
+        <li>Bağlı değilse "Henüz bir yapay zekâya bağlı değilim" yazar (`Mini.tsx:1386–1395`).</li>
+        <li>Telefon sallanınca baş döner ve pizza dilimleri çıkar (`Mini.tsx:400–420`). Kapatma yolu yok.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <header><h3>Sadeleştirme önerisi</h3></header>
+      <ul>
+        <li>Sohbet açılışında üç dört örnek cümle.</li>
+        <li>Bağlı değilken ne yapabildiğini ve yapamadığını tek cümleyle söylemek. Yer tutucu sözü, eylemin yapıldığı anlamına gelmemeli (`src/mini.ts:257–272`).</li>
+        <li>Sallama jesti kapatılabilir ya da kaldırılır. Ayarlarda gizleme seçeneği.</li>
+      </ul>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>Onay ve önizleme</h3></header>
+      <ul>
+        <li><strong>Önizleme:</strong> Besin yazımı (`food.add`, `meal.set`, `Mini.tsx:1239–1260`) yazmadan önce önizleme ve onay gösterilir.</li>
+        <li><strong>Geri al:</strong> Yazıldıktan sonra "geri al" düğmesi. Bugün yok; `undo` ve `geri al` taraması boş.</li>
+        <li><strong>Kaynak:</strong> Besin değerinin kaynağı (veri tabanı mı, tahmin mi) gösterilir.</li>
+        <li><strong>Kota:</strong> Günlük sınır önerisi (Tur 2).</li>
+      </ul>
+      <p class="muted">Düzeltme: Tur 1 "eylem güvenliği iyi" dedi. Tur 2 bunu geri aldı. Mevcut doğrulama yalnızca biçim ve sınır kontrolü yapar (`Mini.tsx:1124–1138`, `:1158–1170`); besin değerinin doğruluğunu denetlemez.</p>
+    </div>
+  </section>
+
+  <!-- 4. DOĞRULUK -->
+  <section id="dogruluk">
+    <h2>Doğruluk koşulları</h2>
+    <p class="muted">Sadeleştirmeden önce çözülmesi gereken beş konu. Yanındaki etiketler, sorunun kime ait olduğunu gösterir.</p>
+
+    <div class="card warn-card">
+      <header><h3>1. Kalori tabanı</h3><span class="tag bad">Diyetisyen kararı</span></header>
+      <dl>
+        <dt>Kodda</dt>
+        <dd>Diyet kurulumunda 1000 kcal altı yalnızca uyarı; engel yok (`DietSetupScreen.tsx:58`, `:348`). Hedef hesabında `kcalOverride` taban kontrolünü atlıyor (`onboarding.ts:351`).</dd>
+        <dt>Belgede</dt>
+        <dd>`knowledge/beslenme.md` §3: taban = max(BMR, 1200 kcal, TDEE × 0,75).</dd>
+        <dt>Aktivite katsayısı</dt>
+        <dd>Kod: 1,30 / 1,40 / 1,55 / 1,75 (`onboarding.ts:64–70`), varsayılan 1,30. Belge: 1,375 / 1,55 / 1,725 / 1,9, varsayılan 1,375 (`beslenme.md:41–49`). Örnek erkek 80 kg, 180 cm, 30 yaş için 2 492 ile 2 759 kcal arasında fark var.</dd>
+        <dt>İmza</dt>
+        <dd>`beslenme.md` içinde "İmzalayan: boş". `CLAUDE.md` ise bu dosyaların insan uzman imzalı olduğunu söylüyor. Bu çelişki açık.</dd>
+        <dt>Karar</dt>
+        <dd>1000 mi 1200 mü ve 1000–1199 kcal girişi kabul edilecek mi, diyetisyen karar verir. Bu karar gelene kadar kod kendi değerini ve kaynağını ekranda gösterir.</dd>
+      </dl>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>2. Sakatlık etiketleri</h3><span class="tag bad">Güvenlik</span></header>
+      <dl>
+        <dt>Kodda</dt>
+        <dd>`cautionAllowed` (`exercises.ts:532–535`): stres etiketi yoksa hareket her zaman geçer. Yani etiketsiz hareket, sakatlık uyarısına rağmen gösterilir.</dd>
+        <dt>Etiketsiz hareketler</dt>
+        <dd>
+          <ul>
+            <li>Diz: Goblet Squat (`:213`), Kettlebell Goblet Squat (`:214`), Step Up (`:216`), Vücut Ağırlığı Squat (`:218`)</li>
+            <li>Bel: Tek Bacak RDL (`:323`)</li>
+            <li>Omuz: Dar Tutuş Bench Press (`:198`), Alt Eğimli Bench Press (`:132`), Dumbbell Göğüs Press (`:133`), Eğimli Dumbbell Press (`:134`), Machine Chest Press (`:135`), Sehpada Dips (`:200`)</li>
+            <li>Dirsek: Tepeden Cable Triceps (`:307`)</li>
+          </ul>
+        </dd>
+        <dt>Gerekli</dt>
+        <dd>Etiketler eklenir, filtreye test yazılır. Sakatlık bilgisi kurulumda açık kalır.</dd>
+      </dl>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>3. Üzerine yazma onayı</h3><span class="tag bad">Veri kaybı</span></header>
+      <dl>
+        <dt>Diyet</dt>
+        <dd>Kayıt, haftalık menüyü onaysız değiştiriyor (`DietSetupScreen.tsx:920` ve `:416`, `persist`).</dd>
+        <dt>Spor</dt>
+        <dd>Onay var: mevcut program varsa kayıt öncesi soru sorulur (`SportSetupScreen.tsx:318–323`).</dd>
+        <dt>Gerekli</dt>
+        <dd>Diyet kaydında da aynı onay. İki ekran aynı kuralı izler.</dd>
+      </dl>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>4. Toplu "Yaptım" kaldırılsın</h3><span class="tag bad">Kayıt doğruluğu</span></header>
+      <dl>
+        <dt>Bugün</dt>
+        <dd>`markTodayDone` (`SportScreen.tsx:211–213`) bugünün açık planlarının hepsini onaysız işaretler. Düğme seri kutucuğunda (`:411–415`). Etiket sayıyı söyler, geri alma yoktur.</dd>
+        <dt>Gerekli</dt>
+        <dd>Düğme kaldırılır. Her satırdaki tek tek "Yaptım" kalır. Seri ya da birikim sayısı yalnızca gerçek işaretlerden hesaplanır.</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <header><h3>5. Geri alma</h3></header>
+      <dl>
+        <dt>Var</dt>
+        <dd>"Yedim / Atladım" işareti geri alınabilir; işaretli öğüne dokunmak yeterli (`DietScreen.tsx:865`).</dd>
+        <dt>Yok</dt>
+        <dd>Mini'nin besin yazımı (`food.add`, `meal.set`) geri alınamaz.</dd>
+        <dt>Gerekli</dt>
+        <dd>Her yazım ya geri alınabilir olur ya da önizlemeyle onaylanır.</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <header><h3>Ek koşul: erişilebilirlik</h3></header>
+      <dl>
+        <dt>Kontrast</dt>
+        <dd>`textFaint` gece temasında 3,82–4,29:1, gündüz temasında 2,96–3,18:1. Metin için AA eşiği 4,5:1. `src/theme.ts` içinde düzeltilir; OTA ile gider.</dd>
+        <dt>Hareket</dt>
+        <dd>`isReduceMotionEnabled` kullanılmıyor; `StreakFlame.tsx` (`:43`, `:60`) ve Mini döngüleri bu kontrole bağlanır.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 5. PUANLAR -->
+  <section id="puanlar">
+    <h2>Puan tablosu</h2>
+    <p class="muted">Her başlık 1–5 puanlanır. Tablo, 5 karar vericinin verdiği puanların toplamıdır (en çok 25 puan her parti için).</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Başlık</th>
+            <th class="num">P1</th>
+            <th class="num">P2</th>
+            <th class="num">P3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Ne kadar kullanışlı?</td><td class="num">16</td><td class="num">16</td><td class="num">15</td></tr>
+          <tr><td>2. Ne kadar kullanıcı dostu?</td><td class="num">19</td><td class="num">13</td><td class="num">15</td></tr>
+          <tr><td>3. Kullanıcıyı kendine bağlama</td><td class="num">16</td><td class="num">16</td><td class="num">11</td></tr>
+          <tr><td>4. İş ne ve ne kadar doğru?</td><td class="num">13</td><td class="num">16</td><td class="num">11</td></tr>
+          <tr><td>5. Mini: kullanım ve verim</td><td class="num">13</td><td class="num">13</td><td class="num">12</td></tr>
+          <tr><td>6. Geçiş, düzen ve merak</td><td class="num">11</td><td class="num">12</td><td class="num">14</td></tr>
+          <tr><td>7. Diğer (güven, erişilebilirlik, bakım)</td><td class="num">15</td><td class="num">10</td><td class="num">12</td></tr>
+          <tr class="total"><td>Toplam (175 üzerinden)</td><td class="num">103</td><td class="num">96</td><td class="num">90</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Karar vericilere göre</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Karar verici</th>
+            <th class="num">P1</th>
+            <th class="num">P2</th>
+            <th class="num">P3</th>
+            <th class="num">Oy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Yeni başlayan</td><td class="num">19</td><td class="num">16</td><td class="num">17</td><td class="num">P1</td></tr>
+          <tr><td>2. Uzun süreli kullanıcı</td><td class="num">21</td><td class="num">23</td><td class="num">18</td><td class="num">P2</td></tr>
+          <tr><td>3. Erişilebilirlik</td><td class="num">22</td><td class="num">18</td><td class="num">21</td><td class="num">P1</td></tr>
+          <tr><td>4. Ürün ve iş değeri</td><td class="num">19</td><td class="num">20</td><td class="num">18</td><td class="num">P2</td></tr>
+          <tr><td>5. Güvenlik ve etik</td><td class="num">22</td><td class="num">19</td><td class="num">16</td><td class="num">P1</td></tr>
+          <tr class="total"><td>Oy sayısı</td><td class="num">3</td><td class="num">2</td><td class="num">0</td><td class="num">P1 kazanır</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <header><h3>Okuma notu</h3></header>
+      <ul>
+        <li>P1'in en güçlü başlığı kullanıcı dostu (19/25). En zayıfı Mini'nin kullanımı ve verimi (13/25); sohbet açılışında örnek yok, onaysız yazım sürüyor.</li>
+        <li>P2 yalnızca doğruluk başlığında önde (16/25, P1 13/25) ve Mini başlığında eşit. Kullanıcı dostu başlığında P2 son sırada (13/25).</li>
+        <li>Oy farkı küçük. Erişilebilirlik uzmanında P1 ile P3 arasında tek puan fark var (22'ye 21).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6. KANIT VE AÇIK KARARLAR -->
+  <section id="kanit">
+    <h2>Kanıt sınırı ve açık kararlar</h2>
+
+    <div class="card">
+      <header><h3>Kanıt sınırı</h3></header>
+      <ul>
+        <li>Cihaz, emülatör ve kullanıcı testi yapılmadı. Klavye davranışı web önizlemesinde doğrulanamaz (`CLAUDE.md`).</li>
+        <li>Kullanım verisi yok. "Kullanılmış mı, ne kadar?" sorusu ölçülmedi.</li>
+        <li>Okunmayan ayrıntılar: `HomeScreen.tsx` tamamı (Tur 2), diyet kurulumu önizleme bölümü, Mini eylem uygulayıcısının tamamı, Salon modu geri alma akışı.</li>
+        <li>Mini'nin sunucu tarafı (`supabase/functions/mini`) dağıtılmış mı, bu depodan doğrulanamadı.</li>
+        <li>Puanlar kod okumaya ve metin dosyalarına dayanır. Karar vericiler birbirlerinin kanıtına yaslandı.</li>
+      </ul>
+    </div>
+
+    <div class="card warn-card">
+      <header><h3>Açık kararlar (insan kararı)</h3></header>
+      <ul>
+        <li><strong>Kalori tabanı:</strong> 1000 mi 1200 mü; 1000–1199 kcal girişi kabul edilecek mi. Diyetisyen.</li>
+        <li><strong>Aktivite katsayıları:</strong> kod (1,30 ailesi) ile belge (1,375 ailesi) arasında hangisi geçerli. Diyetisyen.</li>
+        <li><strong>Belge imzası:</strong> `beslenme.md` imzasız; `CLAUDE.md` imzalı diyor. Hangisi doğru olduğu kayda geçmeli.</li>
+        <li><strong>Sıfır set kas grupları ve kas hacmi:</strong> antrenör kararı.</li>
+        <li><strong>Mini'ye giden veri:</strong> sohbet metni ve tahlil dosyası üçüncü taraf AI servisine gidiyor. Saklama süresi tanımlı değil. Bu konu henüz tartışılmadı.</li>
+        <li><strong>Mini besin kaynağı:</strong> veri tabanı mı, tahmin mi. Önizlemede gösterilecek.</li>
+        <li><strong>Widget:</strong> kırmızı kalan kalori ve "aştın" dili. Native build gerektiriyor; OTA ile düzelmez.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>Parti 1: Sadelik ve güven. Tarih: 2026-11-05. Kaynak: `docs/meclis/tuzuk.md`, tur 1 ve tur 2 metinleri, tur 3 karar dosyaları ve kod satır referansları. Uygulama koduna dokunulmadı.</p>
+  </footer>
+
+</main>
+
+<script>
+  (function () {
+    var links = document.querySelectorAll('.toc a');
+    var map = {};
+    links.forEach(function (a) {
+      var id = a.getAttribute('href').slice(1);
+      map[id] = a;
+    });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && map[e.target.id]) {
+          links.forEach(function (l) { l.removeAttribute('aria-current'); });
+          map[e.target.id].setAttribute('aria-current', 'true');
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  })();
+</script>
+</body>
+</html>

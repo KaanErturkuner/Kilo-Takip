@@ -1,0 +1,646 @@
+/**
+ * Spor ekranı: kart sistemi. Her bölüm bir kart kümesi; dokununca bir sayfa açılır.
+ * 1. Bu hafta: yapılan antrenman sayısı ve yedi gün.
+ * 2. Aktif plan: programı varsa sıradaki gün, gün kısayolları ve düzenleme.
+ * 3. Popüler programlar: yatay sıra; öneri sayfası seçili açılır.
+ * 4. Vücut odakları: yatay sıra, silüetli kartlar; hareketler odak sayfasında.
+ * 5. Serbest spor: yatay sıra, her türün anahtar görseli. Pilates ve kalistenik öneri sunar.
+ * 6. Son yapılanlar.
+ *
+ * Bölümler sırayla belirir; kartlar basınca hafifçe küçülür. Seri yok, nötr dil.
+ */
+
+import React, { useMemo, useState } from 'react';
+import { Alert, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import BodyFigure from '../components/BodyFigure';
+import HScroll from '../components/HScroll';
+import PressScale from '../components/PressScale';
+import ProgressBar from '../components/ProgressBar';
+import Reveal from '../components/Reveal';
+import Screen from '../components/Screen';
+import SportArt from '../components/SportArt';
+import SportDayDetail from '../components/SportDayDetail';
+import SportFocusSheet from '../components/SportFocusSheet';
+import SportPlanSheet, { PlaceArt, placeLabel } from '../components/SportPlanSheet';
+import WorkoutSheet from '../components/WorkoutSheet';
+import { Button, Chip, Field, KeyboardDoneBar, Muted, Row } from '../components/ui';
+import { Caution, Level } from '../exercises';
+import { FOCUS_KEYS, FocusKey, focusLabel, focusMoveCount, focusMuscleLine } from '../focusAreas';
+import { dayTitle } from '../gym';
+import { t } from '../i18n';
+import { GoalKey } from '../onboarding';
+import { DisciplineKey } from '../programGen';
+import { buildPreset, Discipline, Preset, PRESETS, presetsFor } from '../programPresets';
+import { useStore } from '../store';
+import { useTourTarget } from '../tour';
+import { themedStyles } from '../themeContext';
+import { Workout } from '../types';
+import { addDays, todayKey, uid, weekStart, WEEKDAYS_SHORT } from '../utils';
+import { typeOf, WORKOUT_TYPES, WorkoutTypeDef } from '../workouts';
+import GymModeScreen from './GymModeScreen';
+import ProgramEditorScreen, { hasProgramData } from './ProgramEditorScreen';
+
+/** Tek kayıtta kabul edilen en uzun süre (dk) ve mesafe (km). */
+const MAX_MIN = 600;
+const MAX_KM = 500;
+
+/** Ekran kenar boşluğu (Screen ile aynı); yatay sıralar bu boşlukla hizalanır. */
+const GUTTER = 18;
+
+/** Serbest spor kartları: programa bağlı olmayan türler, bu sırayla. */
+const FREE_KEYS = ['walk', 'run', 'bike', 'swim', 'tennis', 'pilates', 'calisthenics', 'cardio', 'other'];
+
+/** Mesafe alanı olan türler. */
+const DISTANCE_KEYS = ['walk', 'run', 'bike', 'swim'];
+
+/** Tür seçimi olan türler: tür anahtarı → seçenekler. */
+const VARIANTS: Record<string, string[]> = {
+  tennis: ['match', 'practice'],
+  pilates: ['mat', 'reformer'],
+};
+
+/** Öneri programı olan türler; dokununca öneri sayfası açılır. */
+const DISCIPLINES: Record<string, Discipline> = { pilates: 'pilates', calisthenics: 'calisthenics' };
+
+/** Kaydın adı: program günü varsa o, yoksa tür adı. */
+const recordName = (w: Workout) => (w.programDay ? dayTitle(w.programDay) : typeOf(w.type).label);
+
+/** Kayıt satırının alt metni: süre, mesafe ve tür (varsa). */
+function detailText(w: Workout): string {
+  if (!w.done) return t('sport.a1.notDone');
+  const parts: string[] = [];
+  if (w.duration) parts.push(`${w.duration} ${t('sport.unitMin')}`);
+  if (w.distanceKm) parts.push(`${w.distanceKm} ${t('sport.extra.unitKm')}`);
+  if (w.variant) parts.push(t(`sport.var.${w.variant}`));
+  return parts.length ? parts.join(' · ') : t('sport.a1.done');
+}
+
+/** Bu türün en son kaydedilmiş süresi; hızlı kayıtta ön dolum için. */
+function lastMinutes(workouts: Workout[], key: string): string {
+  let best: Workout | undefined;
+  for (const w of workouts) {
+    if (w.type === key && w.duration && (!best || w.date > best.date)) best = w;
+  }
+  return best?.duration ? String(best.duration) : '';
+}
+
+/** Seçili öneri: disiplin ve (varsa) hangi öneriyle açılacağı. */
+type Pick = { discipline: Discipline; key?: DisciplineKey };
+
+export default function SportScreen() {
+  const programTarget = useTourTarget('sport.program');
+  const { workouts, toggleWorkoutDone, removeWorkout, removeGymSession, upsertWorkouts, settings, plan, setPlan } =
+    useStore();
+  const { width: winW } = useWindowDimensions();
+  const avail = winW - GUTTER * 2;
+  const popularW = Math.round(avail * 0.78);
+  const cardW = Math.round(avail * 0.46);
+
+  const today = todayKey();
+  const program = useMemo(() => plan?.program ?? [], [plan]);
+  const cautions: Caution[] = settings.cautions ?? [];
+  /** Öneriler, kişinin hedefine göre kurulur; hedef onboarding'den gelir. */
+  const planGoal: GoalKey = settings.goal ?? 'maintain';
+
+  const [dayKey, setDayKey] = useState<string | null>(null);
+  const [gymOpen, setGymOpen] = useState(false);
+  /** Antrenman ekranının açılacağı program günü (Gün detayındaki Başlangıç). */
+  const [gymStart, setGymStart] = useState<string | undefined>(undefined);
+  /** Son kayıt için geri al satırı; gym: seans kaydıysa true. */
+  const [undo, setUndo] = useState<{ id: string; gym: boolean; text: string } | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [focusArea, setFocusArea] = useState<FocusKey | null>(null);
+  const [quick, setQuick] = useState<WorkoutTypeDef | null>(null);
+  const [quickMin, setQuickMin] = useState('');
+  const [quickErr, setQuickErr] = useState(false);
+  const [quickDist, setQuickDist] = useState('');
+  const [quickDistErr, setQuickDistErr] = useState(false);
+  const [quickVariant, setQuickVariant] = useState<string | undefined>(undefined);
+  const [sheet, setSheet] = useState<{ open: boolean; editing?: Workout }>({ open: false });
+
+  const ws = weekStart(today);
+  const weekEnd = addDays(ws, 6);
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(ws, i)), [ws]);
+  const weekDone = workouts.filter((w) => w.done && w.date >= ws && w.date <= weekEnd).length;
+  const weekGoal = settings.weeklySportGoal;
+
+  const freeTypes = useMemo(() => WORKOUT_TYPES.filter((wt) => FREE_KEYS.includes(wt.key)), []);
+
+  /** Son kayıtlar: en yeni tarih önce, en fazla altı. */
+  const recent = useMemo(
+    () => [...workouts].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 6),
+    [workouts]
+  );
+
+  /** Sıradaki program günü: en son yapılmış programlı antrenmanın bir sonrakisi. */
+  const nextDay = useMemo(() => {
+    if (!program.length) return null;
+    let last: Workout | undefined;
+    for (const w of workouts) {
+      if (w.done && w.programDay && (!last || w.date > last.date)) last = w;
+    }
+    const lastKey = last?.programDay;
+    const idx = lastKey ? program.findIndex((d) => d.day === lastKey) : -1;
+    return program[(idx + 1) % program.length];
+  }, [program, workouts]);
+
+  const activeDay = dayKey ? program.find((d) => d.day === dayKey) : undefined;
+  const nextIndex = nextDay ? program.indexOf(nextDay) : -1;
+
+  const openQuick = (wt: WorkoutTypeDef) => {
+    setQuick(wt);
+    setQuickMin(lastMinutes(workouts, wt.key));
+    setQuickErr(false);
+    setQuickDist('');
+    setQuickDistErr(false);
+    setQuickVariant(undefined);
+  };
+
+  /** Serbest spor kartı: öneri programı varsa öneri sayfası, yoksa süre sorusu. */
+  const pickFree = (wt: WorkoutTypeDef) => {
+    const d = DISCIPLINES[wt.key];
+    if (d) setPick({ discipline: d });
+    else openQuick(wt);
+  };
+
+  const saveQuick = () => {
+    const n = Math.round(Number(quickMin.replace(',', '.')));
+    const dist = quickDist.trim() ? Number(quickDist.replace(',', '.')) : undefined;
+    const badMin = !Number.isFinite(n) || n < 1 || n > MAX_MIN;
+    const badDist = dist !== undefined && (!Number.isFinite(dist) || dist <= 0 || dist > MAX_KM);
+    if (!quick || badMin || badDist) {
+      setQuickErr(badMin);
+      setQuickDistErr(badDist);
+      return;
+    }
+    const id = uid();
+    upsertWorkouts([
+      { id, date: today, type: quick.key, duration: n, done: true, distanceKm: dist, variant: quickVariant },
+    ]);
+    setUndo({ id, gym: false, text: t('sport.a2.savedQuick', { name: quick.label }) });
+    setQuick(null);
+  };
+
+  /** Öneri programı programa yazılır. Kayıtlı bir program varsa önce onay sorulur. */
+  const applyPreset = (p: Preset, level: Level) => {
+    if (!plan) {
+      Alert.alert(t('sport.setup.needProfileTitle'), t('sport.setup.needProfileMsg'));
+      return;
+    }
+    const { program: next, notes } = buildPreset(p, level, planGoal, cautions);
+    if (!next.length) {
+      Alert.alert(t('sport.plans.emptyTitle'), t('sport.plans.empty'));
+      return;
+    }
+    const write = () => {
+      setPlan({ ...plan, program: next, cardio: [], notes });
+      setPick(null);
+      Alert.alert(t('sport.plans.savedTitle'), t('sport.plans.savedMsg'));
+    };
+    if (hasProgramData(plan.program)) {
+      Alert.alert(t('sport.plans.replaceTitle'), t('sport.plans.replaceMsg'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('sport.plans.replace'), onPress: write },
+      ]);
+    } else {
+      write();
+    }
+  };
+
+  const confirmDelete = (w: Workout) =>
+    Alert.alert(t('sport.a1.deleteTitle'), t('sport.a1.deleteMsg', { name: recordName(w) }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => removeWorkout(w.id) },
+    ]);
+
+  const variants = quick ? VARIANTS[quick.key] : undefined;
+  const hasDistance = !!quick && DISTANCE_KEYS.includes(quick.key);
+
+  return (
+    <>
+      <Screen title={t('sport.title')}>
+        {/* Kayıt sonrası nötr onay ve geri al; kendi başına bir uyarı değil */}
+        {undo ? (
+          <View style={s.toast} accessibilityRole="alert">
+            <Text style={s.toastText}>{undo.text}</Text>
+            <Pressable
+              onPress={() => {
+                if (undo.gym) removeGymSession(undo.id);
+                else removeWorkout(undo.id);
+                setUndo(null);
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+            >
+              <Text style={s.toastAction}>{t('sport.a2.undo')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* 1. Bu hafta */}
+        <Reveal delay={0}>
+          <View style={s.card}>
+            <Text style={s.kicker}>{t('sport.a1.week')}</Text>
+            <Text style={s.big}>{t('sport.a1.weekCount', { done: weekDone, goal: weekGoal })}</Text>
+            <View style={s.weekRow}>
+              {weekDays.map((d, i) => {
+                const done = workouts.find((w) => w.date === d && w.done);
+                const isToday = d === today;
+                return (
+                  <View
+                    key={d}
+                    style={s.dayCell}
+                    accessible
+                    accessibilityLabel={`${WEEKDAYS_SHORT[i]}, ${done ? t('sport.a1.done') : t('sport.a1.notDone')}`}
+                  >
+                    <View
+                      style={[
+                        s.dayDot,
+                        done ? { backgroundColor: typeOf(done.type).color, borderColor: typeOf(done.type).color } : null,
+                        isToday && !done ? s.dayDotToday : null,
+                      ]}
+                    />
+                    <Text style={[s.dayLabel, isToday && s.dayLabelToday]}>{WEEKDAYS_SHORT[i]}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </Reveal>
+
+        {/* 2. Aktif plan veya boş durum */}
+        <Reveal delay={60} style={s.mtBig}>
+          {program.length > 0 && nextDay ? (
+            <View style={s.card} {...programTarget}>
+              <View style={s.cardHead}>
+                <Text style={s.kicker}>{t('sport.plans.active')}</Text>
+                <Pressable onPress={() => setEditorOpen(true)} hitSlop={8} accessibilityRole="button">
+                  <Text style={s.link}>{t('sport.a2.edit')}</Text>
+                </Pressable>
+              </View>
+              <Text style={s.heroTitle}>{t('sport.a1.next', { name: dayTitle(nextDay.day) })}</Text>
+              <ProgressBar progress={(nextIndex + 1) / program.length} />
+              <Muted style={s.mt}>{t('sport.a2.progress', { n: nextIndex + 1, total: program.length })}</Muted>
+              <Button title={t('sport.a2.continue')} onPress={() => setDayKey(nextDay.day)} style={s.mt} />
+              <View style={[s.chips, s.mt]}>
+                {program.map((d) => (
+                  <Chip key={d.day} label={dayTitle(d.day)} onPress={() => setDayKey(d.day)} />
+                ))}
+              </View>
+            </View>
+          ) : (
+            <View style={s.card}>
+              <Text style={s.kicker}>{t('sport.plans.active')}</Text>
+              <Text style={s.heroTitle}>{t('sport.plans.none')}</Text>
+              <Button title={t('sport.plans.custom')} variant="soft" onPress={() => setEditorOpen(true)} style={s.mt} />
+            </View>
+          )}
+        </Reveal>
+
+        {/* 3. Popüler programlar: yatay sıra */}
+        <Reveal delay={120}>
+          <Text style={s.section}>{t('sport.sec.popular')}</Text>
+          <HScroll itemWidth={popularW}>
+            {PRESETS.map((p) => (
+              <PressScale
+                key={p.key}
+                onPress={() => setPick({ discipline: p.discipline, key: p.key })}
+                style={[s.popCard, { width: popularW }]}
+                accessibilityLabel={t(`sport.preset.${p.key}`)}
+              >
+                <View style={s.popArt}>
+                  <PlaceArt place={p.place} size={72} />
+                </View>
+                <Text style={s.popName}>{t(`sport.preset.${p.key}`)}</Text>
+                <Muted>{t('sport.plans.meta', { n: p.days, place: placeLabel(p.place) })}</Muted>
+              </PressScale>
+            ))}
+          </HScroll>
+        </Reveal>
+
+        {/* 4. Vücut odakları: yatay sıra, silüetli kartlar */}
+        <Reveal delay={180}>
+          <Text style={s.section}>{t('sport.sec.focus')}</Text>
+          <Muted style={s.hint}>{t('sport.sec.focusHint')}</Muted>
+          <HScroll itemWidth={cardW}>
+            {FOCUS_KEYS.map((k) => (
+              <PressScale
+                key={k}
+                onPress={() => setFocusArea(k)}
+                style={[s.card2, { width: cardW }]}
+                accessibilityLabel={focusLabel(k)}
+              >
+                <View style={s.focusStage}>
+                  <BodyFigure area={k} width={88} />
+                </View>
+                <Text style={s.tileTitle}>{focusLabel(k)}</Text>
+                <Text style={s.focusMuscles} numberOfLines={2}>
+                  {focusMuscleLine(k)}
+                </Text>
+                <Text style={s.focusCount}>{t('sport.a2.dayMoves', { n: focusMoveCount(k) })}</Text>
+              </PressScale>
+            ))}
+          </HScroll>
+        </Reveal>
+
+        {/* 5. Serbest spor: yatay sıra, her türün anahtar görseli */}
+        <Reveal delay={240}>
+          <Text style={s.section}>{t('sport.sec.free')}</Text>
+          <Muted style={s.hint}>{t('sport.sec.freeHint')}</Muted>
+          <HScroll itemWidth={cardW}>
+            {freeTypes.map((wt) => {
+              const isDisc = !!DISCIPLINES[wt.key];
+              return (
+                <PressScale
+                  key={wt.key}
+                  onPress={() => pickFree(wt)}
+                  style={[s.card2, { width: cardW }]}
+                  accessibilityLabel={isDisc ? wt.label : t('sport.a1.quickA11y', { name: wt.label })}
+                >
+                  <View style={[s.keyStage, { backgroundColor: `${wt.color}22` }]}>
+                    <SportArt kind={wt.key} color={wt.color} size={76} />
+                  </View>
+                  <Text style={s.tileTitle}>{wt.label}</Text>
+                  <Muted>{isDisc ? t('sport.free.suggest') : t('sport.free.tile')}</Muted>
+                </PressScale>
+              );
+            })}
+          </HScroll>
+        </Reveal>
+
+        {/* 6. Son yapılanlar */}
+        {recent.length ? (
+          <Reveal delay={300}>
+            <Text style={s.section}>{t('sport.a1.recent')}</Text>
+            <View style={s.list}>
+              {recent.map((w) => (
+                <View key={w.id} style={s.row}>
+                  <Pressable
+                    onPress={() => toggleWorkoutDone(w.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: w.done }}
+                    accessibilityLabel={recordName(w)}
+                    style={[s.check, w.done && s.checkOn]}
+                  >
+                    {w.done ? <Text style={s.checkMark}>✓</Text> : null}
+                  </Pressable>
+                  <Pressable style={s.rowBody} onPress={() => setSheet({ open: true, editing: w })}>
+                    <Text style={s.name}>{recordName(w)}</Text>
+                    <Muted>{detailText(w)}</Muted>
+                  </Pressable>
+                  <Pressable onPress={() => confirmDelete(w)} hitSlop={8}>
+                    <Text style={s.delete}>{t('common.delete')}</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </Reveal>
+        ) : null}
+
+        <Muted style={[s.hint, s.mtBig]}>{t('sport.a1.miniHint')}</Muted>
+      </Screen>
+
+      {/* Antrenman günü ayrıntısı */}
+      <Modal visible={activeDay !== undefined} animationType="slide">
+        {activeDay ? (
+          <SportDayDetail
+            day={activeDay}
+            onClose={() => setDayKey(null)}
+            onStart={() => {
+              setGymStart(activeDay.day);
+              setDayKey(null);
+              setGymOpen(true);
+            }}
+          />
+        ) : null}
+      </Modal>
+
+      {/* Öneri programlar: seçili öneriyle açılır */}
+      <Modal visible={pick !== null} animationType="slide">
+        {pick ? (
+          <SportPlanSheet
+            key={`${pick.discipline}-${pick.key ?? ''}`}
+            title={typeOf(pick.discipline).label}
+            presets={presetsFor(pick.discipline)}
+            initialKey={pick.key}
+            goal={planGoal}
+            cautions={cautions}
+            onClose={() => setPick(null)}
+            onApply={(p, level) => applyPreset(p, level)}
+            onLogOnly={() => {
+              const wt = typeOf(pick.discipline);
+              setPick(null);
+              openQuick(wt);
+            }}
+          />
+        ) : null}
+      </Modal>
+
+      {/* Vücut odağı: hareketler seçilir, programa eklenir */}
+      <Modal visible={focusArea !== null} animationType="slide">
+        {focusArea ? (
+          <SportFocusSheet key={focusArea} area={focusArea} cautions={cautions} onClose={() => setFocusArea(null)} />
+        ) : null}
+      </Modal>
+
+      {/* Serbest spor: süre, varsa mesafe ve tür sorar */}
+      <Modal visible={quick !== null} animationType="fade" transparent onRequestClose={() => setQuick(null)}>
+        <View style={s.backdropFill}>
+          <View style={s.modal}>
+            <Text style={s.big}>{t('sport.a1.quickTitle', { name: quick?.label ?? '' })}</Text>
+            <Row>
+              <Field
+                label={t('sport.duration')}
+                value={quickMin}
+                onChangeText={(v: string) => {
+                  setQuickMin(v);
+                  setQuickErr(false);
+                }}
+                keyboardType="number-pad"
+                suffix={t('sport.unitMin')}
+                error={quickErr ? t('sport.a1.minErr') : undefined}
+              />
+              {hasDistance ? (
+                <Field
+                  label={t('sport.extra.distance')}
+                  value={quickDist}
+                  onChangeText={(v: string) => {
+                    setQuickDist(v);
+                    setQuickDistErr(false);
+                  }}
+                  keyboardType="decimal-pad"
+                  suffix={t('sport.extra.unitKm')}
+                  error={quickDistErr ? t('sport.extra.distErr') : undefined}
+                />
+              ) : null}
+            </Row>
+            {variants ? (
+              <View style={{ gap: 8 }}>
+                <Text style={s.kicker}>{t('sport.extra.variant')}</Text>
+                <View style={s.chips}>
+                  {variants.map((v) => (
+                    <Chip
+                      key={v}
+                      label={t(`sport.var.${v}`)}
+                      active={quickVariant === v}
+                      onPress={() => setQuickVariant(quickVariant === v ? undefined : v)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            <Row>
+              <Button title={t('common.cancel')} variant="soft" onPress={() => setQuick(null)} style={{ flex: 1 }} />
+              <Button title={t('common.save')} onPress={saveQuick} style={{ flex: 1 }} />
+            </Row>
+            <KeyboardDoneBar />
+          </View>
+        </View>
+      </Modal>
+
+      <WorkoutSheet
+        visible={sheet.open}
+        date={sheet.editing?.date ?? today}
+        editing={sheet.editing}
+        onClose={() => setSheet({ open: false })}
+      />
+
+      <Modal visible={editorOpen} animationType="slide">
+        <ProgramEditorScreen
+          initial={plan?.program ?? []}
+          onSave={(next) => {
+            if (plan) setPlan({ ...plan, program: next });
+            setEditorOpen(false);
+          }}
+          onClose={() => setEditorOpen(false)}
+        />
+      </Modal>
+
+      <Modal visible={gymOpen} animationType="slide">
+        <GymModeScreen
+          startDay={gymStart}
+          onClose={() => setGymOpen(false)}
+          onSaved={(id) => setUndo({ id, gym: true, text: t('sport.a2.savedGym') })}
+        />
+      </Modal>
+    </>
+  );
+}
+
+const s = themedStyles((colors) => ({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  kicker: {
+    color: colors.textDim,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+  },
+  big: { color: colors.text, fontSize: 19, fontWeight: '800', lineHeight: 25 },
+  heroTitle: { color: colors.text, fontSize: 22, fontWeight: '800', lineHeight: 28 },
+  mt: { marginTop: 12 },
+  mtBig: { marginTop: 18 },
+  section: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 24, marginBottom: 4 },
+  hint: { marginTop: 2, marginBottom: 10, lineHeight: 18 },
+  link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  popCard: {
+    gap: 10,
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+  },
+  popArt: {
+    height: 128,
+    borderRadius: 16,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popName: { color: colors.text, fontSize: 17, fontWeight: '800', lineHeight: 22 },
+  card2: {
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
+  },
+  tileTitle: { color: colors.text, fontSize: 15, fontWeight: '800', lineHeight: 20 },
+  focusStage: {
+    height: 200,
+    borderRadius: 14,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  focusMuscles: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
+  focusCount: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  keyStage: { height: 112, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  dayCell: { alignItems: 'center', gap: 6, flex: 1 },
+  dayDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.border },
+  dayDotToday: { borderColor: colors.accent },
+  dayLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  dayLabelToday: { color: colors.accent, fontWeight: '800' },
+  list: { gap: 8 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
+  },
+  rowBody: { flex: 1, minWidth: 0 },
+  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  check: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkMark: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  delete: { color: colors.textFaint, fontSize: 13, fontWeight: '600' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  toastText: { color: colors.text, fontSize: 14, fontWeight: '600', flex: 1, minWidth: 0 },
+  toastAction: { color: colors.accent, fontSize: 14, fontWeight: '800' },
+  backdropFill: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 20 },
+  modal: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 18,
+    gap: 14,
+  },
+}));

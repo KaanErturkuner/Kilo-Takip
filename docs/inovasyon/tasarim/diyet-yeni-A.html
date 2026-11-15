@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet Yeni Seçenek A — Sade</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:22px;line-height:1.2;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .datebar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.frame .datebar button{min-width:40px;min-height:40px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:18px;cursor:pointer}
+.frame .big{font-size:40px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:4px}
+.frame .bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:8px}
+.frame .bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.frame .mac{display:flex;justify-content:space-between;font-size:13px;margin-top:9px}
+.frame .mac span:last-child{color:var(--dim);font-variant-numeric:tabular-nums}
+.frame .meal .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.frame .meal .mh b{font-size:15px}
+.frame .meal .items{font-size:12px;color:var(--dim);margin:4px 0 8px}
+.frame .tgs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.frame .tg{min-height:40px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:14px;cursor:pointer}
+.frame .tg.on{background:var(--soft);border-color:var(--accent);font-weight:700}
+.frame .st{font-size:12px;color:var(--dim);margin-top:8px}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Diyet — Yeni Seçenek A (Sade)</h1>
+  <p>Ekranın tek sorusu: bugün kaç kalori kaldı. Kalan değer her zaman nötr renkte; hedef aşıldığında renk ya da ünlem işareti yoktur. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir. Kalori ve gram değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı öğün aralarında kısa bakıyorsa ve "ne kadar kaldı, ne yemeliyim" dışında bilgi istemiyorsa.</p>
+    <p><b>Kime hitap eder:</b> Kalori takibini hızlı yapmak isteyen, az veriyle yetinen kullanıcılar.</p>
+    <p><b>Riski:</b> Gün içindeki ayrıntı (hangi öğün ne kadar) yalnızca öğün kartlarında kalır; makro dağılımı ayrıntılı görmek isteyen kullanıcı için yetersiz kalabilir.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Hedef, alınan ve makrolar tek kartta toplanır; öğün kartlarında yalnızca "Yedim" ve "Atladım" düğmeleri vardır. Yardımcı metinler ve sayaçlar azaltılmıştır.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Diyet</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Bugün</h1>
+
+  <div class="datebar">
+    <button type="button" aria-label="Önceki gün">‹</button>
+    <span class="small" style="text-align:center">Çarşamba, 5 Kasım</span>
+    <button type="button" aria-label="Sonraki gün">›</button>
+  </div>
+
+  <div class="card">
+    <div class="kick">Kalan kalori</div>
+    <div class="big">1.240 kcal</div>
+    <div class="bar" aria-label="Alınan 860 / 2.100"><i style="width:41%"></i></div>
+    <p class="small" style="margin:6px 0 0">860 alındı · hedef 2.100 kcal</p>
+  </div>
+
+  <div class="card">
+    <div class="mac"><span>Protein</span><span>62 / 140 g</span></div>
+    <div class="bar"><i style="width:44%"></i></div>
+    <div class="mac"><span>Karbonhidrat</span><span>102 / 230 g</span></div>
+    <div class="bar"><i style="width:44%"></i></div>
+    <div class="mac"><span>Yağ</span><span>23 / 70 g</span></div>
+    <div class="bar"><i style="width:33%"></i></div>
+  </div>
+
+  <div class="card meal">
+    <div class="mh"><b>Kahvaltı</b><span class="small">390 kcal</span></div>
+    <div class="items">Yulaf 50 g, az yağlı yoğurt, muz</div>
+    <div class="tgs">
+      <button class="tg on" type="button" aria-pressed="true">Yedim</button>
+      <button class="tg" type="button" aria-pressed="false">Atladım</button>
+    </div>
+  </div>
+
+  <div class="card meal">
+    <div class="mh"><b>Öğle</b><span class="small">470 kcal</span></div>
+    <div class="items">Izgara tavuk, bulgur pilavı, mevsim salatası</div>
+    <div class="tgs">
+      <button class="tg on" type="button" aria-pressed="true">Yedim</button>
+      <button class="tg" type="button" aria-pressed="false">Atladım</button>
+    </div>
+  </div>
+
+  <div class="card meal">
+    <div class="mh"><b>Ara öğün</b><span class="small">230 kcal</span></div>
+    <div class="items">Badem, 1 avuç</div>
+    <div class="tgs">
+      <button class="tg" type="button" aria-pressed="false">Yedim</button>
+      <button class="tg on" type="button" aria-pressed="true">Atladım</button>
+    </div>
+    <p class="st">Atladım olarak işaretli. Bu öğün toplama dahil edilmez.</p>
+  </div>
+
+  <div class="card meal">
+    <div class="mh"><b>Akşam</b><span class="small">380 kcal</span></div>
+    <div class="items">Mercimek çorbası, tam buğday ekmek</div>
+    <div class="tgs">
+      <button class="tg" type="button" aria-pressed="false">Yedim</button>
+      <button class="tg" type="button" aria-pressed="false">Atladım</button>
+    </div>
+  </div>
+
+  <p class="foot">Örnek veri: kalori, gram ve öğün değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

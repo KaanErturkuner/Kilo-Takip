@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor Seçenek C — Yenilikçi</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:22px;line-height:1.2;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .btn{display:block;width:100%;min-height:46px;border:1px solid var(--accentDeep);border-radius:12px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:11px;margin-top:10px;cursor:pointer}
+
+/* Blok yolu: dikey zaman çizgisi */
+.frame .yol{position:relative;margin:10px 0 0 0;padding-left:24px}
+.frame .yol::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:2px;background:var(--border)}
+.frame .step{position:relative;padding:6px 0 10px}
+.frame .node{position:absolute;left:-24px;top:9px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--dim);background:var(--bg)}
+.frame .node.done{background:var(--accent);border-color:var(--accent)}
+.frame .node.now{border:3px solid var(--accent);background:var(--bg);width:20px;height:20px;left:-25px;top:8px}
+.frame .step .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.frame .step .lbl b{font-weight:600}
+.frame .step.future .lbl{color:var(--dim)}
+.frame .sessions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.frame .ses{font-size:12px;border:1px solid var(--dim);border-radius:10px;padding:7px 8px;color:var(--text);min-width:0}
+.frame .ses.done{background:var(--soft);border-color:var(--accent)}
+.frame .ses.now{border:2px solid var(--accent);font-weight:700}
+.frame .ses.todo{color:var(--dim)}
+
+/* Odak kartı */
+.frame .focus{border:1px solid var(--accent);background:var(--card);border-radius:18px;padding:14px;margin-top:12px}
+.frame .set-title{font-size:18px;font-weight:700;margin:2px 0 0}
+.frame .setdots{display:flex;gap:6px;margin-top:8px}
+.frame .setdots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dim)}
+.frame .setdots i.on{background:var(--accent);border-color:var(--accent)}
+.frame .setdots i.cur{border:2px solid var(--accent)}
+.frame .stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;margin-top:12px}
+.frame .stepper button{min-height:48px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:20px;cursor:pointer}
+.frame .stepper .val{text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.frame .stepper .val small{display:block;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.frame .next{font-size:12px;color:var(--dim);margin:10px 0 0}
+.frame .plan{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--dim);border-radius:12px;padding:9px 10px;margin-top:10px;font-size:12px;color:var(--dim)}
+.frame .plan em{font-style:normal;font-size:11px;border:1px solid var(--dim);border-radius:6px;padding:1px 6px;white-space:nowrap}
+
+/* Akış */
+.frame .flow{list-style:none;margin:6px 0 0;padding:0}
+.frame .flow li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border);font-size:13px}
+.frame .flow li:first-child{border-top:0}
+.frame .flow .nm{min-width:0}
+.frame .pill{font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;border:1px solid var(--dim);color:var(--dim)}
+.frame .pill.done{background:var(--soft);border-color:var(--accent);color:var(--text)}
+.frame .pill.now{border-color:var(--accent);color:var(--text)}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spor — Seçenek C (Yenilikçi)</h1>
+  <p>Ekran bir "yol" olarak düşünülür: blok nerede, bugünkü antrenmanın hangi seti yapılıyor, sıradaki ne. Ana eylem her zaman tek bir "set tamamla" düğmesidir. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir. Tüm set ve kilo değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı salonda telefonuna bakıyorsa ve "şu anki set ne, sonra ne" sorusunun bir bakışta cevaplanması gerekiyorsa.</p>
+    <p><b>Kime hitap eder:</b> Programı uzun vadeli bir yol olarak görmek isteyen, adım adım ilerlemekten motive olan kullanıcılar.</p>
+    <p><b>Riski:</b> En alışılmadık düzen bu. Yol bölümü dikey olarak uzar; odak kartı ilk ekranda kalmalı. Ayrıca dinlenme sayacı ve set bitince otomatik sonraki sete geçiş bu tasarımda gösterilse de <b>kodda bulunamadı, planlanan</b> olarak işaretlidir.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Haftalık halka ve hareket tablosu yerine blok yolu ve tek bir set odağı. Hareket listesi yalnızca akış sırasını gösterir.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Spor</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Blok yolu</h1>
+  <p class="small" style="margin:0">Blok 2 · 3. hafta, Üst B antrenmanı</p>
+
+  <div class="yol">
+    <div class="step">
+      <span class="node done"></span>
+      <div class="lbl"><b>Hafta 1</b><span class="small">4 / 4 antrenman</span></div>
+    </div>
+    <div class="step">
+      <span class="node done"></span>
+      <div class="lbl"><b>Hafta 2</b><span class="small">4 / 4 antrenman</span></div>
+    </div>
+    <div class="step">
+      <span class="node now"></span>
+      <div class="lbl"><b>Hafta 3 · şimdi</b><span class="small">2 / 4</span></div>
+      <div class="sessions">
+        <span class="ses done">✓ Üst A</span>
+        <span class="ses done">✓ Alt A</span>
+        <span class="ses now">▶ Üst B</span>
+        <span class="ses todo">Alt B</span>
+      </div>
+    </div>
+    <div class="step future">
+      <span class="node"></span>
+      <div class="lbl"><span>Hafta 4 — 6</span><span class="small">yükleme</span></div>
+    </div>
+    <div class="step future">
+      <span class="node"></span>
+      <div class="lbl"><span>Hafta 7</span><span class="small">deload (örnek)</span></div>
+    </div>
+    <div class="step future">
+      <span class="node"></span>
+      <div class="lbl"><span>Hafta 8</span><span class="small">test haftası</span></div>
+    </div>
+  </div>
+
+  <div class="focus">
+    <div class="kick">Şimdi · Üst B · set 2 / 3</div>
+    <div class="set-title">Dumbbell Göğüs Press</div>
+    <div class="setdots" aria-label="Set 2, 3 setten"><i class="on"></i><i class="cur"></i><i></i></div>
+
+    <div class="stepper">
+      <button type="button" aria-label="Kiloyu azalt">−</button>
+      <div class="val"><small>Ağırlık</small>22,5 kg</div>
+      <button type="button" aria-label="Kiloyu artır">+</button>
+    </div>
+    <div class="stepper" style="margin-top:8px">
+      <button type="button" aria-label="Tekrarı azalt">−</button>
+      <div class="val"><small>Tekrar</small>8</div>
+      <button type="button" aria-label="Tekrarı artır">+</button>
+    </div>
+
+    <button class="btn" type="button" style="margin-top:12px">Seti tamamla</button>
+    <p class="next">Sonraki: set 3 · 22,5 kg × 8 (geçen antrenmandan)</p>
+
+    <div class="plan"><span>Dinlenme sayacı</span><em>planlanan</em></div>
+  </div>
+
+  <div class="card">
+    <div class="kick" style="margin-bottom:2px">Akış</div>
+    <ul class="flow">
+      <li><span class="nm">Isınma · 8 dk</span><span class="pill done">Tamam</span></li>
+      <li><span class="nm">Dumbbell Göğüs Press</span><span class="pill now">Şimdi · set 2</span></li>
+      <li><span class="nm">Geniş Tutuş Lat Pulldown</span><span class="pill">Sırada</span></li>
+      <li><span class="nm">Bantla Lateral Raise</span><span class="pill">Sırada</span></li>
+    </ul>
+  </div>
+
+  <p class="foot">Örnek veri: set, kilo, tekrar ve hafta değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

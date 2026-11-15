@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor C v2 — Yenilikçi</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page h2{font-size:17px;margin:22px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+.frame a{color:var(--accent)}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:22px;line-height:1.2;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px;min-width:0}
+.frame .btn{display:block;width:100%;min-height:46px;border:1px solid var(--accentDeep);border-radius:12px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:11px;margin-top:10px;cursor:pointer}
+.frame .btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+
+/* Blok yolu */
+.frame .yol{position:relative;margin:6px 0 0 0;padding-left:24px}
+.frame .yol::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:2px;background:var(--border)}
+.frame .step{position:relative;padding:4px 0 8px}
+.frame .node{position:absolute;left:-24px;top:7px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--dim);background:var(--bg)}
+.frame .node.done{background:var(--accent);border-color:var(--accent)}
+.frame .node.now{border:3px solid var(--accent);background:var(--bg);width:20px;height:20px;left:-25px;top:6px}
+.frame .step .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.frame .step.future .lbl{color:var(--dim)}
+.frame .sessions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.frame .ses{font-size:12px;border:1px solid var(--dim);border-radius:10px;padding:6px 8px;min-width:0}
+.frame .ses.done{background:var(--soft);border-color:var(--accent)}
+.frame .ses.now{border:2px solid var(--accent);font-weight:700}
+.frame .ses.todo{color:var(--dim)}
+
+/* Odak */
+.frame .focus{border:1px solid var(--accent);background:var(--card);border-radius:18px;padding:14px;margin-top:10px}
+.frame .set-title{font-size:18px;font-weight:700;margin:2px 0 0}
+.frame .setdots{display:flex;gap:6px;margin-top:8px}
+.frame .setdots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dim)}
+.frame .setdots i.on{background:var(--accent);border-color:var(--accent)}
+.frame .setdots i.cur{border:2px solid var(--accent)}
+.frame .stepper{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center;margin-top:10px}
+.frame .stepper button{min-height:46px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:20px;cursor:pointer}
+.frame .stepper .val{text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.frame .stepper .val small{display:block;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.frame .next{font-size:12px;color:var(--dim);margin:8px 0 0}
+
+/* Dinlenme sayaci */
+.frame .rest{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.frame .clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.frame .track{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:8px}
+.frame .track i{display:block;height:100%;width:60%;background:var(--accent);border-radius:3px}
+.frame .adj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.frame .adj button{min-height:44px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.frame .adj button.step10{border-color:var(--accent)}
+.frame .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.frame .seg span{font-size:12px;text-align:center;border:1px solid var(--dim);border-radius:10px;padding:6px 4px;color:var(--dim)}
+.frame .seg span.on{background:var(--soft);border-color:var(--accent);color:var(--text);font-weight:700}
+.frame .plan{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--dim);border-radius:12px;padding:8px 10px;margin-top:10px;font-size:12px;color:var(--dim)}
+.frame .plan em{font-style:normal;font-size:11px;border:1px solid var(--dim);border-radius:6px;padding:1px 6px;white-space:nowrap}
+
+/* Toplu giris */
+.frame .grp{font-size:13px;font-weight:700;margin:12px 0 4px}
+.frame .srow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-top:1px solid var(--border);padding:8px 0;font-size:13px}
+.frame .grp + .srow{border-top:0;padding-top:0}
+.frame .srow .nm{min-width:0;font-variant-numeric:tabular-nums}
+.frame .pill{font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;border:1px solid var(--dim);color:var(--dim)}
+.frame .pill.done{background:var(--soft);border-color:var(--accent);color:var(--text)}
+.frame .fix{font-size:12px;min-height:34px;padding:4px 10px;border-radius:10px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;cursor:pointer}
+.frame .editor{border:1px solid var(--accent);border-radius:12px;padding:10px;margin:4px 0 8px}
+.frame .editor .stepper{margin-top:6px;grid-template-columns:44px minmax(0,1fr) 44px}
+.frame .editor .stepper button{min-height:40px;font-size:18px}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spor — C v2</h1>
+  <p>İki ekran: antrenman sırasında odak ve dinlenme sayacı; antrenman sonrası toplu giriş. Telefon kilitliyken dinlenme bitişi ve set kaydı için <code>spor-C-bildirim.html</code>. Dinlenme sayacı varsayılan 90 sn, 30–300 sn aralığında, +5/+10 ve −5/−10 adımlı. Palet A (Sakin Teal). Taslak önizlemedir. Set, kilo ve süre değerleri örnektir.</p>
+
+  <h2>1. Antrenman sırasında: odak ve dinlenme sayacı</h2>
+  <div class="frames" data-frames="s1"></div>
+
+  <h2>2. Antrenman sonrası: bugünkü setler (toplu giriş)</h2>
+  <div class="frames" data-frames="s2"></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı salonda telefonuna bakıyorsa ("şimdi ne, sonra ne") ya da antrenmanı bittikten sonra uygulamayı açıp setleri toplu düzeltecekse.</p>
+    <p><b>Kime hitap eder:</b> Programı adım adım ilerlemek isteyen, sette kısa dokunuşla kayıt yapmak isteyen kullanıcılar.</p>
+    <p><b>Riski:</b> Dinlenme sayacı ve bildirim eylemleri <b>kodda yok, planlanan</b>. Bitiş yalnızca uygulama açıkken hissedilir; arka plan bildirimi yeni native izin gerektirir. Varsayılan 90 sn spor alanı uzmanı onayı bekliyor (<code>knowledge/antrenman.md</code> dinlenme süresi içermez).</p>
+    <h2 style="margin-top:12px">Revizyon v2 ile değişenler</h2>
+    <ul>
+      <li>"Dinlenme sayacı planlandı" etiketi yerine sayaç kartı: 1:12 kalan, 90 sn başlangıç, −10 / −5 / +5 / +10.</li>
+      <li>Bitişte dil: "Sıradaki set için hazır"; kırmızı ya da "geç kaldın" yok; titreşim ya da sessiz görsel.</li>
+      <li>Akış listesi kaldırıldı; yerine bildirim ekranına bağlantı.</li>
+      <li>Yeni ekran: bugünkü setler tek listede, "Düzelt" ile kg ve tekrar değiştirilir; uygulamayı açanlar için.</li>
+      <li>Live Activity (kilit ekranı canlı kartı) bu sürümde yok, sonraki sürüm.</li>
+    </ul>
+  </section>
+</div>
+
+<template id="s1">
+  <div class="top"><span class="kick">Spor</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Blok yolu</h1>
+  <p class="small" style="margin:0">Blok 2 · 3. hafta, Üst B antrenmanı</p>
+
+  <div class="yol">
+    <div class="step">
+      <span class="node done"></span>
+      <div class="lbl"><b>Hafta 2</b><span class="small">4 / 4 antrenman</span></div>
+    </div>
+    <div class="step">
+      <span class="node now"></span>
+      <div class="lbl"><b>Hafta 3 · şimdi</b><span class="small">2 / 4</span></div>
+      <div class="sessions">
+        <span class="ses done">✓ Üst A</span>
+        <span class="ses done">✓ Alt A</span>
+        <span class="ses now">▶ Üst B</span>
+        <span class="ses todo">Alt B</span>
+      </div>
+    </div>
+    <div class="step future">
+      <span class="node"></span>
+      <div class="lbl"><span>Hafta 4 — 6</span><span class="small">yükleme</span></div>
+    </div>
+  </div>
+
+  <div class="focus">
+    <div class="kick">Şimdi · Üst B · set 2 / 3</div>
+    <div class="set-title">Dumbbell Göğüs Press</div>
+    <div class="setdots" aria-label="Set 2, 3 setten"><i class="on"></i><i class="cur"></i><i></i></div>
+
+    <div class="stepper">
+      <button type="button" aria-label="Kiloyu azalt">−</button>
+      <div class="val"><small>Ağırlık</small>22,5 kg</div>
+      <button type="button" aria-label="Kiloyu artır">+</button>
+    </div>
+    <div class="stepper">
+      <button type="button" aria-label="Tekrarı azalt">−</button>
+      <div class="val"><small>Tekrar</small>8</div>
+      <button type="button" aria-label="Tekrarı artır">+</button>
+    </div>
+
+    <button class="btn" type="button">Seti tamamla</button>
+    <p class="next">Sonraki: set 3 · 22,5 kg × 8 (geçen antrenmandan)</p>
+  </div>
+
+  <div class="card">
+    <div class="rest">
+      <div>
+        <div class="kick">Dinlenme · kalan</div>
+        <div class="clock">1:12</div>
+      </div>
+      <span class="small" style="text-align:right">başlangıç 1:30<br>aralık 0:30–5:00</span>
+    </div>
+    <div class="track"><i></i></div>
+    <div class="adj" role="group" aria-label="Dinlenme süresini ayarla">
+      <button class="step10" type="button">−10</button>
+      <button type="button">−5</button>
+      <button type="button">+5</button>
+      <button class="step10" type="button">+10</button>
+    </div>
+    <div class="kick" style="margin-top:10px">Bitişte</div>
+    <div class="seg"><span class="on">Titreşim</span><span>Sessiz (görsel)</span></div>
+    <p class="small" style="margin:6px 0 0">Bitince: "Sıradaki set için hazır". Süre dolunca sayaç durur; kırmızı ya da uyarı yok.</p>
+    <div class="plan"><span>Dinlenme sayacı</span><em>planlanan · kodda yok</em></div>
+  </div>
+
+  <p class="foot">Örnek veri: set, kilo, tekrar ve süre değerleri örnektir. Telefon kilitliyken bildirim: spor-C-bildirim.html</p>
+</template>
+
+<template id="s2">
+  <div class="top"><span class="kick">Spor · bugün</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Bugünkü setler</h1>
+  <p class="small" style="margin:0">Üst B · Perşembe, 5 Kasım · 6 set</p>
+
+  <div class="card" style="margin-top:8px">
+    <div class="grp">Dumbbell Göğüs Press</div>
+    <div class="srow"><span class="nm">Set 1 · 22,5 kg × 8</span><span class="pill done">Yapıldı</span><button class="fix" type="button">Düzelt</button></div>
+    <div class="srow"><span class="nm">Set 2 · 22,5 kg × 8</span><span class="pill done">Yapıldı</span><button class="fix" type="button">Düzelt</button></div>
+
+    <div class="editor">
+      <div class="small">Set 3 düzeltiliyor</div>
+      <div class="stepper">
+        <button type="button" aria-label="Kiloyu azalt">−</button>
+        <div class="val"><small>Ağırlık</small>22,5 kg</div>
+        <button type="button" aria-label="Kiloyu artır">+</button>
+      </div>
+      <div class="stepper">
+        <button type="button" aria-label="Tekrarı azalt">−</button>
+        <div class="val"><small>Tekrar</small>7</div>
+        <button type="button" aria-label="Tekrarı artır">+</button>
+      </div>
+    </div>
+    <div class="srow" style="border-top:0;padding-top:0"><span class="nm">Set 3 · 22,5 kg × 7</span><span class="pill done">Yapıldı</span><span></span></div>
+
+    <div class="grp">Geniş Tutuş Lat Pulldown</div>
+    <div class="srow"><span class="nm">Set 1 · 45 kg × 10</span><span class="pill done">Yapıldı</span><button class="fix" type="button">Düzelt</button></div>
+    <div class="srow"><span class="nm">Set 2 · 45 kg × 10</span><span class="pill">Atlandı</span><button class="fix" type="button">Düzelt</button></div>
+
+    <div class="grp">Bantla Lateral Raise</div>
+    <div class="srow"><span class="nm">Set 1 · bant · 12 tekrar</span><span class="pill done">Yapıldı</span><button class="fix" type="button">Düzelt</button></div>
+  </div>
+
+  <button class="btn" type="button">Tümünü kaydet</button>
+  <p class="small" style="margin:8px 0 0">"Atlandı" satırı kayda "atlandı" olarak girer. Düzeltilmemiş satırlar olduğu gibi kalır.</p>
+
+  <p class="foot">Örnek veri: set, kilo ve tekrar değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    var tpl = document.getElementById(host.getAttribute('data-frames'));
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

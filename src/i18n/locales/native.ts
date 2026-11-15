@@ -1,0 +1,77 @@
+import type { Bundle } from '..';
+
+/** Barkod, adım takibi (Apple Sağlık / Health Connect). Anahtarlar `native.` ile başlar. */
+const native: Bundle = {
+  tr: {
+    'native.steps.title': 'ADIM',
+    'native.steps.connect': 'Adım takibini bağla',
+    'native.steps.connected': 'Bugün',
+    'native.steps.none': 'Henüz veri yok',
+    'native.steps.denied': 'İzin verilmedi. {store} ayarlarından adım iznini açabilirsin.',
+    'native.steps.unsupported': 'Bu cihazda sağlık verisi desteklenmiyor.',
+    'native.steps.desc': 'Adımlarını {store} üzerinden okur. Veriler yalnızca bu telefonda gösterilir.',
+    'native.steps.unit': 'adım',
+  },
+  en: {
+    'native.steps.title': 'STEPS',
+    'native.steps.connect': 'Connect step tracking',
+    'native.steps.connected': 'Today',
+    'native.steps.none': 'No data yet',
+    'native.steps.denied': 'Permission not granted. You can turn on step access in {store} settings.',
+    'native.steps.unsupported': 'Health data is not supported on this device.',
+    'native.steps.desc': 'Reads your steps from {store}. The data is only shown on this phone.',
+    'native.steps.unit': 'steps',
+  },
+  de: {
+    'native.steps.title': 'SCHRITTE',
+    'native.steps.connect': 'Schrittzählung verbinden',
+    'native.steps.connected': 'Heute',
+    'native.steps.none': 'Noch keine Daten',
+    'native.steps.denied': 'Keine Erlaubnis erteilt. Du kannst den Schrittzugriff in den {store}-Einstellungen aktivieren.',
+    'native.steps.unsupported': 'Gesundheitsdaten werden auf diesem Gerät nicht unterstützt.',
+    'native.steps.desc': 'Liest deine Schritte aus {store}. Die Daten werden nur auf diesem Handy angezeigt.',
+    'native.steps.unit': 'Schritte',
+  },
+  es: {
+    'native.steps.title': 'PASOS',
+    'native.steps.connect': 'Conectar el contador de pasos',
+    'native.steps.connected': 'Hoy',
+    'native.steps.none': 'Aún no hay datos',
+    'native.steps.denied': 'No se concedió permiso. Puedes activar el acceso a pasos en los ajustes de {store}.',
+    'native.steps.unsupported': 'Los datos de salud no son compatibles con este dispositivo.',
+    'native.steps.desc': 'Lee tus pasos de {store}. Los datos solo se muestran en este teléfono.',
+    'native.steps.unit': 'pasos',
+  },
+  ar: {
+    'native.steps.title': 'الخطوات',
+    'native.steps.connect': 'ربط تتبّع الخطوات',
+    'native.steps.connected': 'اليوم',
+    'native.steps.none': 'لا توجد بيانات بعد',
+    'native.steps.denied': 'لم يُمنح الإذن. يمكنك تفعيل الوصول إلى الخطوات من إعدادات {store}.',
+    'native.steps.unsupported': 'بيانات الصحة غير مدعومة على هذا الجهاز.',
+    'native.steps.desc': 'يقرأ خطواتك من {store}. تُعرض البيانات على هذا الهاتف فقط.',
+    'native.steps.unit': 'خطوة',
+  },
+  zh: {
+    'native.steps.title': '步数',
+    'native.steps.connect': '连接步数记录',
+    'native.steps.connected': '今天',
+    'native.steps.none': '暂无数据',
+    'native.steps.denied': '未授予权限。你可以在 {store} 设置中开启步数访问。',
+    'native.steps.unsupported': '此设备不支持健康数据。',
+    'native.steps.desc': '从 {store} 读取你的步数。数据仅在这部手机上显示。',
+    'native.steps.unit': '步',
+  },
+  ja: {
+    'native.steps.title': '歩数',
+    'native.steps.connect': '歩数の記録を連携',
+    'native.steps.connected': '今日',
+    'native.steps.none': 'まだデータがありません',
+    'native.steps.denied': '許可されていません。{store} の設定で歩数へのアクセスを許可できます。',
+    'native.steps.unsupported': 'この端末では健康データに対応していません。',
+    'native.steps.desc': '{store} から歩数を読み取ります。データはこの端末にのみ表示されます。',
+    'native.steps.unit': '歩',
+  },
+};
+
+export default native;

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor Kurulum v3 — Kaydırmalı adımlar</title>
+<style>
+*{box-sizing:border-box}
+:root{--page-bg:#EEF2F8;--page-ink:#1E293B;--page-card:#FFFFFF;--page-line:#CBD5E1;--page-dim:#475569}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--page-bg);color:var(--page-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:var(--page-dim);margin:0 0 6px}
+.note{background:var(--page-card);border:1px solid var(--page-line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+/* Telefon çerçevesi: koyu ve açık palet (Sakin Teal) */
+.frame{position:relative;overflow:hidden;min-width:0;max-width:380px;height:680px;margin:0 auto;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16)}
+
+/* Kaydırmalı iz: her panel bir ekran */
+.track{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;width:100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:18px 24px 20px;display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}
+
+/* Yan ilerleme noktaları (karar yok, yalnızca gösterim) */
+.dots{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;pointer-events:none;transition:opacity 160ms ease-out}
+.dots.l{left:8px}
+.dots.r{right:8px}
+.dots i{display:block;width:6px;height:6px;border-radius:3px;border:1px solid var(--dim);background:transparent;transition:height 160ms ease-out,background-color 160ms ease-out}
+.dots i.done{background:var(--accent);border-color:var(--accent);opacity:.5}
+.dots i.cur{height:18px;background:var(--accent);border-color:var(--accent)}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame h1{font-size:22px;line-height:1.2;margin:6px 0 0}
+.frame h2{font-size:20px;line-height:1.25;margin:6px 0 0}
+.frame .lead{margin:0;color:var(--dim);font-size:14px}
+.frame .hint{margin:2px 0 0;color:var(--dim);font-size:13px;line-height:1.45}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.frame .rows{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.frame .rows div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:11px 14px;border-top:1px solid var(--border);font-size:14px}
+.frame .rows div:first-child{border-top:0}
+.frame .rows span{color:var(--dim);font-size:13px}
+.frame .rows b{font-weight:600}
+
+/* Seçenek kartı (radyo) ve çip */
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:58px;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-family:inherit;font-size:15px;cursor:pointer}
+.opt b{font-weight:600;display:block}
+.opt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.opt .mark{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;color:var(--onAccent);background:var(--accentDeep)}
+.opt[aria-checked="false"] .mark{display:none}
+.opt[aria-checked="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;padding:6px 2px;border-radius:14px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;cursor:pointer;min-width:0}
+.chip b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip small{font-size:11px;color:var(--dim)}
+.chip[aria-checked="true"]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip[aria-checked="true"] small{color:var(--text)}
+
+/* Butonlar: gezinti ve birincil eylem */
+.nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:auto;padding-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid var(--accentDeep);border-radius:14px;background:var(--accentDeep);color:var(--onAccent);font-family:inherit;font-weight:600;font-size:15px;padding:10px 12px;text-align:center;text-decoration:none;cursor:pointer;line-height:1.2}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--dim)}
+.btn.block{width:100%}
+.frame a.btn{color:var(--onAccent)}
+.frame a.btn.ghost{color:var(--text)}
+
+/* Ayrıntılar: varsayılan kapalı */
+.frame details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px}
+.frame summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+.frame summary::-webkit-details-marker{display:none}
+.frame summary::after{content:"+";font-size:18px;color:var(--dim);line-height:1}
+.frame details[open] summary::after{content:"−"}
+.frame details .inner{padding:4px 0 6px;font-size:13px;color:var(--dim)}
+.frame .sub{font-size:12px;color:var(--dim)}
+
+.foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Spor kurulumu — Kurulum v3</h1>
+  <p>Dört adım, her adımda tek karar. Giriş ekranında önerilen programla tek dokunuş ya da kendi ayarın. Adımlar yatay kaydırılır; ekranın iki yanındaki noktalar hangi adımda olduğunu gösterir. Geri düğmesi her zaman çalışır. Palet A (Sakin Teal), koyu ve açık. Taslak önizlemedir; değerler örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Notlar</h2>
+    <ul>
+      <li><b>Öğe sayımı:</b> her ekranda en fazla 5 karar öğesi (seçenek, çip, satır). Geri, Devam ve yan noktalar gezinti sayılır, karar değildir.</li>
+      <li><b>Kaydırma:</b> dokunmatik ve trackpad'de çalışır. Masaüstünde Geri ve Devam düğmeleri birincil yoldur. Android ve iOS kenar geri hareketiyle çakışmaması için kaydırma ekranın kenarından başlamaz (cihazda doğrulanmalı).</li>
+      <li><b>Ayrıntılı kısıtlar</b> (bölünme, sakatlık) özette, varsayılan kapalı bir "Ayrıntılar" altında.</li>
+      <li><b>Hareket:</b> animasyon yazılmadı. Geçiş animatöre bırakıldı; hareketi azalt açıkken anlık geçiş yapılır (CSS kuralı var, tarayıcıda test edildi değil).</li>
+    </ul>
+  </section>
+</div>
+
+<template id="flow">
+  <div class="dots l" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="dots r" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <div class="track">
+
+    <!-- 0: Giriş -->
+    <section class="panel" data-step="-1">
+      <div class="top"><span class="kick">Spor · Kurulum</span><span class="tag">Önizleme · taslak</span></div>
+      <h1>Programını kuralım</h1>
+      <p class="lead">Önerilen programla hemen başlayabilir ya da dört adımda kendin seçebilirsin.</p>
+
+      <div class="card" style="margin-top:6px">
+        <div class="kick">Önerilen program · örnek</div>
+        <div style="font-size:17px;font-weight:700;margin-top:4px">Yeni başlıyorum · önerilen gün sayısı</div>
+        <div class="sub" style="margin-top:4px">Spor salonu · Tüm vücut · Hedef: kilo vermek (profilinden)</div>
+      </div>
+
+      <div class="nav" style="grid-template-columns:minmax(0,1fr)">
+        <button class="btn" type="button" data-go="5">Önerilenle başla</button>
+        <button class="btn ghost" type="button" data-go="next">Kendim ayarlayayım</button>
+      </div>
+      <p class="hint" style="margin-top:6px">Önerilen değerleri özette tek tek değiştirebilirsin.</p>
+    </section>
+
+    <!-- 1: Seviye -->
+    <section class="panel" data-step="0">
+      <div class="top"><span class="kick">Adım 1 / 4 · Seviye</span><span class="tag">Taslak</span></div>
+      <h2>Ne kadar düzenli antrenman yaptın?</h2>
+      <div class="opts" role="radiogroup" aria-label="Seviye" data-key="level" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        <button class="opt" type="button" role="radio" aria-checked="true" data-v="beginner" data-label="Yeni başlıyorum"><span><b>Yeni başlıyorum</b><small>1 yıldan az düzenli antrenman</small></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="intermediate" data-label="Orta seviye"><span><b>Orta seviye</b><small>1–3 yıl düzenli antrenman</small></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="advanced" data-label="İleri seviye"><span><b>İleri seviye</b><small>3 yıldan fazla, teknik oturmuş</small></span><span class="mark">Seçili</span></button>
+      </div>
+      <p class="hint">Emin değilsen ilkini seç. Ağır hareketler seviyene göre açılır; sonra değiştirebilirsin.</p>
+      <div class="nav"><button class="btn ghost" type="button" data-go="prev">Geri</button><button class="btn" type="button" data-go="next">Devam</button></div>
+    </section>
+
+    <!-- 2: Hedef -->
+    <section class="panel" data-step="1">
+      <div class="top"><span class="kick">Adım 2 / 4 · Hedef</span><span class="tag">Taslak</span></div>
+      <h2>Hedefin ne?</h2>
+      <div class="opts" role="radiogroup" aria-label="Hedef" data-key="goal" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        <button class="opt" type="button" role="radio" aria-checked="true" data-v="lose" data-label="Kilo vermek"><span><b>Kilo vermek</b><small>Profilinden geldi</small></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="muscle" data-label="Kas kazanmak"><span><b>Kas kazanmak</b></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="gain" data-label="Kilo almak"><span><b>Kilo almak</b></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="maintain" data-label="Kiloyu korumak"><span><b>Kiloyu korumak</b></span><span class="mark">Seçili</span></button>
+      </div>
+      <p class="hint">Hedef, set ve tekrar düzenini değiştirir. Beslenme hedefin ayrıdır ve diyet kurulumunda belirlenir.</p>
+      <div class="nav"><button class="btn ghost" type="button" data-go="prev">Geri</button><button class="btn" type="button" data-go="next">Devam</button></div>
+    </section>
+
+    <!-- 3: Gün -->
+    <section class="panel" data-step="2">
+      <div class="top"><span class="kick">Adım 3 / 4 · Gün</span><span class="tag">Taslak</span></div>
+      <h2>Haftada kaç gün?</h2>
+      <div class="chips" role="radiogroup" aria-label="Haftalık gün sayısı" data-key="days" style="margin-top:8px">
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="2" data-label="2 gün"><b>2</b><small>gün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="3" data-label="3 gün"><b>3</b><small>gün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="true" data-v="4" data-label="4 gün"><b>4</b><small>önerilen</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="5" data-label="5 gün"><b>5</b><small>gün</small></button>
+        <button class="chip" type="button" role="radio" aria-checked="false" data-v="6" data-label="6 gün"><b>6</b><small>gün</small></button>
+      </div>
+      <p class="hint">Gün sayısı bölünme stilini belirler. Stil, özette görünür ve değiştirilebilir.</p>
+      <div class="nav"><button class="btn ghost" type="button" data-go="prev">Geri</button><button class="btn" type="button" data-go="next">Devam</button></div>
+    </section>
+
+    <!-- 4: Ekipman -->
+    <section class="panel" data-step="3">
+      <div class="top"><span class="kick">Adım 4 / 4 · Yer</span><span class="tag">Taslak</span></div>
+      <h2>Nerede çalışacaksın?</h2>
+      <div class="opts" role="radiogroup" aria-label="Yer ve ekipman" data-key="place" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        <button class="opt" type="button" role="radio" aria-checked="true" data-v="gym" data-label="Spor salonu"><span><b>Spor salonu</b><small>Halter, makine, kablo</small></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="home" data-label="Evde ağırlıkla"><span><b>Evde ağırlıkla</b><small>Dambıl, kettlebell, direnç bandı</small></span><span class="mark">Seçili</span></button>
+        <button class="opt" type="button" role="radio" aria-checked="false" data-v="bodyweight" data-label="Sadece vücut ağırlığı"><span><b>Sadece vücut ağırlığı</b><small>Hiç ekipman yok</small></span><span class="mark">Seçili</span></button>
+      </div>
+      <p class="hint">Hareket listesi seçtiğine göre süzülür. Sonra ekipman eklersen liste genişler.</p>
+      <div class="nav"><button class="btn ghost" type="button" data-go="prev">Geri</button><button class="btn" type="button" data-go="next">Özeti gör</button></div>
+    </section>
+
+    <!-- 5: Özet ve kaydetme öncesi -->
+    <section class="panel" data-step="4">
+      <div class="top"><span class="kick">Özet · örnek</span><span class="tag">Taslak</span></div>
+      <h2>Programın hazır</h2>
+      <div class="rows" style="margin-top:6px">
+        <div><span>Seviye</span><b data-val="level">Yeni başlıyorum</b></div>
+        <div><span>Hedef</span><b data-val="goal">Kilo vermek</b></div>
+        <div><span>Gün</span><b data-val="days">önerilen gün sayısı</b></div>
+        <div><span>Yer</span><b data-val="place">Spor salonu</b></div>
+      </div>
+
+      <details style="margin-top:6px">
+        <summary>Ayrıntılar (isteğe bağlı)</summary>
+        <div class="inner">
+          <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span>Bölünme</span><b style="color:var(--text);font-weight:600">Tüm vücut · önerilen</b></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0"><span>Sakatlık bilgin</span><b style="color:var(--text);font-weight:600">Kayıtlı değil</b></div>
+          <p class="sub" style="margin:6px 0 0">Sakatlık bilgin profilinden okunur. Değiştirmek için profile dön.</p>
+        </div>
+      </details>
+
+      <div class="nav" style="margin-top:auto">
+        <button class="btn ghost" type="button" data-go="1">Düzenle</button>
+        <a class="btn" href="kurulum-kaydet-onay.html">Kaydet</a>
+      </div>
+      <p class="foot">Örnek veri. Kaydetmeden önce onay ekranı açılır.</p>
+    </section>
+
+  </div>
+</template>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var tpl = document.getElementById('flow');
+
+  function init(frame) {
+    var track = frame.querySelector('.track');
+    var panels = Array.prototype.slice.call(track.children);
+    var dotSets = Array.prototype.slice.call(frame.querySelectorAll('.dots'));
+
+    function current() { return Math.round(track.scrollLeft / track.clientWidth); }
+    function go(i) {
+      i = Math.max(0, Math.min(panels.length - 1, i));
+      track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function paint() {
+      var st = parseInt(panels[current()].getAttribute('data-step'), 10);
+      dotSets.forEach(function (set) {
+        var dots = set.children;
+        set.style.opacity = (isNaN(st) || st < 0) ? 0 : 1;
+        for (var k = 0; k < dots.length; k++) {
+          dots[k].className = k < st ? 'done' : (k === st ? 'cur' : '');
+        }
+      });
+    }
+    function select(opt) {
+      var group = opt.closest('[role=radiogroup]');
+      group.querySelectorAll('[role=radio]').forEach(function (o) {
+        var on = o === opt;
+        o.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      var key = group.getAttribute('data-key');
+      var label = opt.getAttribute('data-label');
+      frame.querySelectorAll('[data-val="' + key + '"]').forEach(function (el) { el.textContent = label; });
+    }
+
+    track.addEventListener('scroll', function () { window.requestAnimationFrame(paint); }, { passive: true });
+    frame.addEventListener('click', function (e) {
+      var go_ = e.target.closest('[data-go]');
+      if (go_) {
+        var v = go_.getAttribute('data-go');
+        if (v === 'next') go(current() + 1);
+        else if (v === 'prev') go(current() - 1);
+        else go(parseInt(v, 10));
+        return;
+      }
+      var r = e.target.closest('[role=radio]');
+      if (r) select(r);
+    });
+    paint();
+  }
+
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+      init(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

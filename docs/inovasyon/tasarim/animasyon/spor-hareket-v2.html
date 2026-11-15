@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor hareket v2</title>
+<style>
+:root{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}}
+:root[data-theme="dark"]{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--onAccent:#0A1626;--soft:rgba(91,192,190,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{width:100%;max-width:375px;margin:0 auto;min-width:0}
+h1{font-size:19px;margin:4px 0 4px}
+h2{font-size:15px;margin:0 0 2px}
+.lead{font-size:12.5px;color:var(--dim);margin:0 0 10px}
+.meta{font-size:12px;color:var(--dim);margin:0 0 10px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);min-height:44px;margin-bottom:8px}
+.demo{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;min-width:0;transition:border-color 250ms ease-out}
+.demo.done{border-color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kick{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.num{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.small{font-size:12px;color:var(--dim)}
+.btn{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--dim);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;transition:transform 120ms ease-out,opacity 160ms ease-out;min-width:44px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.btn.wide{width:100%;margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns .btn{flex:1 1 auto}
+.stepper{display:flex;align-items:center;gap:6px;margin-top:6px}
+.stepper .btn{min-width:44px;padding:0}
+.val{flex:1;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.dots{display:flex;gap:8px;margin-top:10px}
+.sd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dim);transition:background-color 180ms ease-out,transform 180ms ease-out}
+.sd:not(.on){transform:scale(.8)}
+.sd.on{background:var(--accent);border-color:var(--accent);transform:scale(1)}
+.track{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:10px}
+.track>i{display:block;height:100%;background:var(--accent);border-radius:3px;transform-origin:left center;transform:scaleX(1);transition:transform 160ms ease-out}
+.clock{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.msg{font-size:14px;font-weight:600;margin-top:10px;opacity:0;transition:opacity 200ms ease-out;min-height:20px}
+.msg.on{opacity:1}
+.seg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-top:10px}
+.lock{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;overflow:hidden;max-height:260px;transition:opacity 200ms ease-out,max-height 200ms ease-out,padding 200ms ease-out,border-width 200ms ease-out}
+.lock.gone{opacity:0;max-height:0;padding-top:0;padding-bottom:0;border-width:0}
+.sk{background:var(--border);border-radius:8px;height:14px;margin-top:8px}
+.sk.w70{width:70%}.sk.w40{width:40%}
+.cont{transition:opacity 250ms ease-out}
+.cont.hide{opacity:0}
+.roll{animation:roll 160ms cubic-bezier(.33,1,.68,1) both}
+@keyframes roll{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.demo.play .ent{animation:ent 280ms cubic-bezier(.33,1,.68,1) both}
+.demo.play .e2{animation-delay:40ms}
+@keyframes ent{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0}
+body.rm *,body.rm *::before,body.rm *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spor: hareket önizlemesi (v2)</h1>
+  <p class="lead">Taslak. Set, kilo ve süre değerleri örnektir. Dinlenme varsayılanı 90 sn, spor alanı uzmanı onayı bekliyor. Döngü yok. Ayrıntı: <code>spor-hareket-v2.md</code>.</p>
+  <label class="toggle"><input type="checkbox" id="rmToggle"> Hareketi azalt (önizleme)</label>
+
+  <!-- G1–G5: odak kartı ve set noktaları -->
+  <section class="demo play" id="focus">
+    <div class="row ent">
+      <div class="kick">Odak · Bench press</div>
+      <div class="small">Set <span id="setNo">1</span> / 3</div>
+    </div>
+    <div class="dots ent e2" id="dots">
+      <span class="sd"></span><span class="sd"></span><span class="sd"></span>
+    </div>
+    <div class="grid2 ent e2">
+      <div>
+        <div class="kick">Kilo (kg)</div>
+        <div class="stepper">
+          <button class="btn" type="button" id="kgM" aria-label="Kiloyu azalt">−</button>
+          <span class="val" id="kgV">22,5</span>
+          <button class="btn" type="button" id="kgP" aria-label="Kiloyu artır">+</button>
+        </div>
+      </div>
+      <div>
+        <div class="kick">Tekrar</div>
+        <div class="stepper">
+          <button class="btn" type="button" id="rpM" aria-label="Tekrarı azalt">−</button>
+          <span class="val" id="rpV">8</span>
+          <button class="btn" type="button" id="rpP" aria-label="Tekrarı artır">+</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn pri wide" type="button" id="doSet">Seti tamamla</button>
+    <div class="btns"><button class="btn" type="button" id="undoSet">Geri al</button></div>
+    <p class="note" id="setNote">Set kaydı: nokta 180 ms ile dolar. Geri alma aynı süre, ters yön.</p>
+  </section>
+
+  <!-- Dinlenme sayacı: adım, sayım, bitiş -->
+  <section class="demo play" id="restCard">
+    <div class="row ent">
+      <div>
+        <div class="kick">Dinlenme · kalan</div>
+        <div class="clock" id="clock">1:30</div>
+      </div>
+      <span class="small" style="text-align:right">başlangıç 1:30<br>aralık 0:30–5:00</span>
+    </div>
+    <div class="track"><i id="restBar"></i></div>
+    <div class="btns" role="group" aria-label="Dinlenme süresini ayarla">
+      <button class="btn" type="button" data-d="-10">−10</button>
+      <button class="btn" type="button" data-d="-5">−5</button>
+      <button class="btn" type="button" data-d="5">+5</button>
+      <button class="btn" type="button" data-d="10">+10</button>
+    </div>
+    <div class="btns">
+      <button class="btn pri" type="button" id="start">Başlat</button>
+      <button class="btn" type="button" id="skip">Bitişi göster</button>
+      <button class="btn" type="button" id="reset">Sıfırla</button>
+    </div>
+    <label class="seg"><input type="checkbox" id="vib" checked> Bitişte titreşim (kapalıysa sessiz görsel)</label>
+    <div class="msg" id="done">Sıradaki set için hazır</div>
+    <p class="note" id="status">Başlatınca sayaç 1 sn'de bir değişir. Süre dolunca durur; kırmızı ve uyarı yok.</p>
+  </section>
+
+  <!-- Kilit ekranı kartı (yalnızca önizleme; OS sunar) -->
+  <section class="demo">
+    <h2>Kilit ekranı: Dinlenme bitti</h2>
+    <p class="meta">Bildirim sistem tarafından çizilir. Aşağıdaki kart yalnızca kapanış davranışını gösterir.</p>
+    <div class="lock" id="lock">
+      <div class="kick">Dinlenme bitti</div>
+      <div style="font-weight:700;margin-top:2px">Sıradaki set: 22,5 kg × 8</div>
+      <div class="btns">
+        <button class="btn pri" type="button" id="lockYap">Yaptım</button>
+        <button class="btn" type="button" id="lockAtla">Atla</button>
+      </div>
+    </div>
+    <div class="btns"><button class="btn" type="button" id="lockReset">Kartı geri getir</button></div>
+  </section>
+
+  <!-- Yükleme ve boş durum -->
+  <section class="demo">
+    <h2>Yükleme ve boş durum</h2>
+    <p class="meta">İskelet sabit, döngüsüz. Veri gelince içerik 250 ms ile belirir.</p>
+    <div id="sk">
+      <div class="sk w70"></div>
+      <div class="sk"></div>
+      <div class="sk w40"></div>
+    </div>
+    <div class="cont hide" id="cont">
+      <div class="small">Bugün için set yok.</div>
+      <div class="btns"><button class="btn pri" type="button">Antrenman ekle</button></div>
+    </div>
+    <div class="btns"><button class="btn" type="button" id="loadBtn">Veriyi yükle (önizleme)</button></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var RM = function(){ return document.body.classList.contains('rm') || window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  function roll(el){ el.classList.remove('roll'); void el.offsetWidth; if(!RM()) el.classList.add('roll'); }
+
+  $('#rmToggle').addEventListener('change', function(e){ document.body.classList.toggle('rm', e.target.checked); });
+
+  /* Set ve tekrar (G1–G4) */
+  var kg = 22.5, rp = 8, done = 0;
+  function fmtKg(v){ return v.toFixed(1).replace('.', ','); }
+  function renderDots(){
+    document.querySelectorAll('.sd').forEach(function(d, i){ d.classList.toggle('on', i < done); });
+    $('#setNo').textContent = Math.min(done + 1, 3);
+  }
+  $('#doSet').addEventListener('click', function(){
+    if(done >= 3) { $('#setNote').textContent = 'Üç set tamam. Kayıt yazıldı.'; return; }
+    done++; renderDots();
+    $('#setNote').textContent = 'Set kaydı: nokta 180 ms ile dolar.';
+  });
+  $('#undoSet').addEventListener('click', function(){
+    if(done <= 0) return; done--; renderDots();
+    $('#setNote').textContent = 'Geri alındı: nokta 200 ms ile boşalır.';
+  });
+  $('#kgM').addEventListener('click', function(){ kg = Math.max(0, kg - 2.5); $('#kgV').textContent = fmtKg(kg); roll($('#kgV')); });
+  $('#kgP').addEventListener('click', function(){ kg += 2.5; $('#kgV').textContent = fmtKg(kg); roll($('#kgV')); });
+  $('#rpM').addEventListener('click', function(){ rp = Math.max(1, rp - 1); $('#rpV').textContent = rp; roll($('#rpV')); });
+  $('#rpP').addEventListener('click', function(){ rp += 1; $('#rpV').textContent = rp; roll($('#rpV')); });
+
+  /* Dinlenme sayacı (S16 v2) */
+  var total = 90, rem = 90, timer = null, running = false;
+  var clock = $('#clock'), bar = $('#restBar'), card = $('#restCard'), status = $('#status');
+  function mmss(s){ return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function show(anim){
+    clock.textContent = mmss(rem);
+    bar.style.transition = anim ? '' : 'none';
+    bar.style.transform = 'scaleX(' + (total ? rem / total : 0) + ')';
+  }
+  function updateAdj(){
+    document.querySelectorAll('[data-d]').forEach(function(b){
+      var nt = total + Number(b.dataset.d);
+      b.disabled = nt < 30 || nt > 300;
+    });
+  }
+  document.querySelectorAll('[data-d]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var d = Number(b.dataset.d);
+      var nt = total + d;
+      if(nt < 30 || nt > 300) return;
+      total = nt;
+      rem = Math.max(0, Math.min(total, rem + d));
+      show(true); roll(clock); updateAdj();
+      if(rem > 0){ card.classList.remove('done'); $('#done').classList.remove('on'); }
+    });
+  });
+  function tick(){
+    rem--; show(false);
+    if(rem <= 0) finish();
+  }
+  function finish(){
+    clearInterval(timer); running = false; rem = 0; show(false);
+    card.classList.add('done'); $('#done').classList.add('on');
+    if($('#vib').checked && navigator.vibrate) navigator.vibrate(200);
+    status.textContent = 'Süre doldu. Sayaç durdu; kırmızı ya da uyarı yok.';
+  }
+  $('#start').addEventListener('click', function(){
+    if(running || rem <= 0) return;
+    running = true; timer = setInterval(tick, 1000);
+    status.textContent = 'Sayaç çalışıyor. Sayı her saniye değişir, animasyonsuz.';
+  });
+  $('#skip').addEventListener('click', function(){ if(rem > 0) finish(); });
+  $('#reset').addEventListener('click', function(){
+    clearInterval(timer); running = false; rem = total; show(true);
+    card.classList.remove('done'); $('#done').classList.remove('on');
+    status.textContent = 'Sıfırlandı.';
+    updateAdj();
+  });
+  show(false); updateAdj();
+
+  /* Kilit ekranı kartı: yalnızca kapanış önizlemesi */
+  var lock = $('#lock');
+  $('#lockYap').addEventListener('click', function(){ lock.classList.add('gone'); });
+  $('#lockAtla').addEventListener('click', function(){ lock.classList.add('gone'); });
+  $('#lockReset').addEventListener('click', function(){ lock.classList.remove('gone'); });
+
+  /* Yükleme */
+  $('#loadBtn').addEventListener('click', function(){
+    $('#sk').style.display = 'none';
+    $('#cont').classList.remove('hide');
+  });
+})();
+</script>
+</body>
+</html>

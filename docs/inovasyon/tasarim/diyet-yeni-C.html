@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diyet Yeni Seçenek C — Tabak</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#EEF2F8;color:#1E293B;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:16px}
+.page h1{font-size:22px;margin:8px 0 4px}
+.page p{margin:4px 0;font-size:14px}
+.frames{display:grid;gap:18px;grid-template-columns:1fr;margin-top:14px}
+@media(min-width:840px){.frames{grid-template-columns:1fr 1fr}}
+.frame-wrap{min-width:0}
+.frame-cap{font-size:12px;color:#334155;margin:0 0 6px}
+.note{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:16px 0}
+.note h2{font-size:15px;margin:0 0 6px}
+
+.frame{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:28px;padding:14px;min-width:0;max-width:380px;margin:0 auto;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.frame.dark{--bg:#0B1220;--card:#131D2E;--text:#F1F5F9;--dim:#A8B5C7;--border:#26364D;--accent:#5BC0BE;--accentDeep:#50A9A7;--onAccent:#0A1626;--soft:rgba(91,192,190,.16);--good:#34D399;--warn:#F59E0B}
+.frame.light{--bg:#F4F7FC;--card:#FFFFFF;--text:#0D1726;--dim:#4E5F7A;--border:#D7E0EE;--accent:#0E7490;--accentDeep:#0C667F;--onAccent:#F4FAFF;--soft:rgba(14,116,144,.16);--good:#0F7A52;--warn:#8A5A00}
+.frame .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.frame h1{font-size:22px;line-height:1.2;margin:8px 0 2px}
+.frame .kick{font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.frame .small{font-size:12px;color:var(--dim)}
+.frame .tag{font-size:11px;color:var(--dim);border:1px dashed var(--dim);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.frame .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-top:10px}
+.frame .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.frame .chip{min-height:34px;padding:6px 11px;border-radius:999px;border:1px solid var(--dim);background:transparent;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer}
+.frame .chip.on{background:var(--soft);border-color:var(--accent);font-weight:700}
+.frame .plate{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.frame svg text{font-family:inherit}
+.frame svg .num{fill:var(--text);font-size:24px;font-weight:700}
+.frame svg .unit{fill:var(--dim);font-size:11px}
+.frame .leg{list-style:none;margin:0;padding:0;font-size:13px}
+.frame .leg li{display:flex;align-items:center;gap:8px;padding:5px 0}
+.frame .sw{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block}
+.frame .leg .v{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.frame .band{position:relative;height:12px;border-radius:6px;background:var(--border);margin-top:14px}
+.frame .band .zone{position:absolute;top:0;bottom:0;left:73%;width:15%;background:var(--soft);border:1px solid var(--accent);border-radius:6px;box-sizing:border-box}
+.frame .band .now{position:absolute;top:-5px;bottom:-5px;left:33%;width:3px;background:var(--text);border-radius:2px;transform:translateX(-1px)}
+.frame .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:6px}
+.frame .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.frame .tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:9px 10px;min-width:0}
+.frame .tile b{display:block;font-size:14px}
+.frame .tile .st{font-size:12px;color:var(--dim)}
+.frame .tile.cur{border:2px solid var(--accent)}
+.frame .foot{font-size:11px;color:var(--dim);margin:12px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Diyet — Yeni Seçenek C (Tabak)</h1>
+  <p>Öğün, bir tabak olarak gösterilir: kalorinin protein, karbonhidrat ve yağ arasındaki payı bir bakışta görünür. Gün toplamı tek bir sayı yerine bir hedef bandı olarak gösterilir. Yüzdeler "iyi" ya da "kötü" değil, yalnızca paydır. Palet A (Sakin Teal) koyu sürümde; açık sürüm <code>src/theme.ts</code> gündüz değerleriyle. Taslak önizlemedir. Kalori, gram ve hedef değerleri örnektir.</p>
+
+  <div class="frames" data-frames></div>
+
+  <section class="note">
+    <h2>Seçenek notu</h2>
+    <p><b>Ne zaman iyi çalışır:</b> Kullanıcı rakam okumak yerine öğünün dengesini görmek istediğinde; ya da kalori rakamını ceza gibi algılayan kullanıcılar için sayının önüne geçmek istendiğinde.</p>
+    <p><b>Kime hitap eder:</b> Makro dengesini görsel düşünen, sayıdan çok oran gören kullanıcılar.</p>
+    <p><b>Riski:</b> En yenilikçi seçenek; tabak oranları gram ve kalori değerinden türetilir, bu yüzde değerlerin doğruluğu yemek verisine bağlıdır. Öğün kalorisi göstermeyen bir ekran yanlış ölçü algısı yaratabilir; bu yüzden rakam yanında kalmalı. Ayrıca hedef bandı kullanıcı için yeni bir kavram olduğundan açıklama metni gerekir.</p>
+    <p><b>Mevcut ekrana göre fark:</b> Öğün listesi yerine öğün tabağı ve günün hedef bandı. Kalan kalori sayacı yerine "şu an" işaretli bant.</p>
+  </section>
+</div>
+
+<template id="screen">
+  <div class="top"><span class="kick">Diyet</span><span class="tag">Önizleme · taslak</span></div>
+  <h1>Öğün tabağı</h1>
+  <p class="small" style="margin:0">Çarşamba, 5 Kasım · öğün seçili</p>
+
+  <div class="chips" role="tablist">
+    <button class="chip" type="button">Kahvaltı</button>
+    <button class="chip on" type="button" aria-pressed="true">Öğle</button>
+    <button class="chip" type="button">Ara öğün</button>
+    <button class="chip" type="button">Akşam</button>
+  </div>
+
+  <div class="card">
+    <div class="plate">
+      <svg width="170" height="170" viewBox="0 0 200 200" role="img" aria-label="Öğle tabağı: protein yüzde 34, karbonhidrat yüzde 46, yağ yüzde 20, toplam 470 kcal">
+        <circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+        <path d="M100 100 L100 20 A80 80 0 0 1 167.4 143.2 Z" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>
+        <path d="M100 100 L167.4 143.2 A80 80 0 0 1 23.9 75.3 Z" fill="var(--accent)" fill-opacity=".55" stroke="var(--card)" stroke-width="2"/>
+        <path d="M100 100 L23.9 75.3 A80 80 0 0 1 100 20 Z" fill="var(--dim)" fill-opacity=".45" stroke="var(--card)" stroke-width="2"/>
+        <circle cx="100" cy="100" r="40" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>
+        <text class="num" x="100" y="100" text-anchor="middle">470</text>
+        <text class="unit" x="100" y="117" text-anchor="middle">kcal</text>
+      </svg>
+      <ul class="leg">
+        <li><span class="sw" style="background:var(--accent)"></span>Protein <span class="v">%34 · 40 g</span></li>
+        <li><span class="sw" style="background:var(--accent);opacity:.55"></span>Karbonhidrat <span class="v">%46 · 54 g</span></li>
+        <li><span class="sw" style="background:var(--dim);opacity:.45"></span>Yağ <span class="v">%20 · 10 g</span></li>
+      </ul>
+    </div>
+    <p class="small" style="margin:8px 0 0">Öğle, 470 kcal. Yedim olarak işaretli.</p>
+  </div>
+
+  <div class="card">
+    <div class="kick">Gün hedef bandı</div>
+    <div class="band" role="img" aria-label="Şu an 860 kcal; gün sonu bandı 1.900 ile 2.300 kcal arası (örnek)">
+      <div class="zone"></div>
+      <div class="now"></div>
+    </div>
+    <div class="scale"><span>0</span><span>1.900</span><span>2.300</span><span>2.600</span></div>
+    <p class="small" style="margin:8px 0 0">Şu an 860 kcal. Bant, gün sonu için bir aralıktır; bandın altında kalan gün de, içindeki gün de aynı nötr renkle gösterilir.</p>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><span class="small">Kahvaltı · 390</span><b>Yedim</b><span class="st">Tabak tamam</span></div>
+    <div class="tile cur"><span class="small">Öğle · 470</span><b>Yedim</b><span class="st">Şu an seçili</span></div>
+    <div class="tile"><span class="small">Ara öğün · 230</span><b>Atladım</b><span class="st">Toplama dahil değil</span></div>
+    <div class="tile"><span class="small">Akşam · 380</span><b>İşaretsiz</b><span class="st">Henüz işaretlenmedi</span></div>
+  </div>
+
+  <p class="foot">Örnek veri: kalori, gram ve hedef bandı değerleri örnektir.</p>
+</template>
+
+<script>
+(function () {
+  var tpl = document.getElementById('screen');
+  document.querySelectorAll('[data-frames]').forEach(function (host) {
+    [['dark', 'Koyu · Palet A (Sakin Teal)'], ['light', 'Açık · src/theme.ts gündüz']].forEach(function (pair) {
+      var wrap = document.createElement('div');
+      wrap.className = 'frame-wrap';
+      var cap = document.createElement('p');
+      cap.className = 'frame-cap';
+      cap.textContent = pair[1];
+      var frame = document.createElement('div');
+      frame.className = 'frame ' + pair[0];
+      frame.appendChild(tpl.content.cloneNode(true));
+      wrap.appendChild(cap);
+      wrap.appendChild(frame);
+      host.appendChild(wrap);
+    });
+  });
+})();
+</script>
+</body>
+</html>

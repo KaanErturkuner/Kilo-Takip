@@ -1,0 +1,93 @@
+{
+  "expo": {
+    "name": "Kilo Takip",
+    "slug": "kilo-takip",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "kilotakip",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D2B57"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kaanerturkuner.kilotakip",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.kaanerturkuner.kilotakip"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.kaanerturkuner.kilotakip",
+      "adaptiveIcon": {
+        "backgroundColor": "#0D2B57",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#38BDF8"
+        }
+      ],
+      "expo-status-bar",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Yemeğinin fotoğrafını çekebilmek için kameraya erişim gerekiyor.",
+          "photosPermission": "Yemeğinin fotoğrafını seçebilmek için galerine erişim gerekiyor."
+        }
+      ],
+      "expo-sqlite",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Günlük adım sayını göstermek için Apple Sağlık verilerini okuyoruz.",
+          "NSHealthUpdateUsageDescription": "Uygulama Apple Sağlık'a veri yazmaz."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "@bacons/apple-targets"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fd1170a2-3539-486d-b9e0-7ecdd9db6747"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fd1170a2-3539-486d-b9e0-7ecdd9db6747"
+    }
+  }
+}
