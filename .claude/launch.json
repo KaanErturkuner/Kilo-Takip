@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kilo-takip-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "kilo-takip", "run", "web"],
+      "port": 8081
+    }
+  ]
+}
