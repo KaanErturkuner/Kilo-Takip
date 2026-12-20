@@ -406,11 +406,9 @@ export default function OnboardingScreen() {
         salt: finalTargets.salt,
         water: finalTargets.water,
       },
-      weekMenu: [],
       program: [],
       cardio: [],
       cardioNotes: [],
-      shopping: [],
       notes: [],
       createdAt: todayKey(),
     });

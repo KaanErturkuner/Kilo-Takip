@@ -190,7 +190,6 @@ export type CardioType = {
 };
 
 export type Food = { name: string; kcal: number; p: number; c: number; f: number };
-export type MenuDay = { day: string; kind: string; meals: { name: string; items: Food[] }[] };
 
 export type Targets = {
   kcal: number;
@@ -203,10 +202,6 @@ export type Targets = {
   water?: string;
 };
 
-export type ShoppingCategory = {
-  category: string;
-  items: { name: string; amount: string; note: string }[];
-};
 
 /**
  * Kullanıcının kendi programı. Buluttaki kişisel verinin parçası —
@@ -214,11 +209,9 @@ export type ShoppingCategory = {
  */
 export type UserPlan = {
   targets: Targets;
-  weekMenu: MenuDay[];
   program: TrainingDay[];
   cardio: CardioType[];
   cardioNotes: string[];
-  shopping: ShoppingCategory[];
   /** Kişinin hedefine göre yazılmış antrenman notları. */
   notes: string[];
   createdAt: string;

@@ -111,8 +111,8 @@ function usable(r: Guess): boolean {
 }
 
 export default function FoodPhotoScreen({ back }: { back: () => void }) {
-  const { plan, dietLogs, setMealItems, settings, updateSettings } = useStore();
-  const meals = dayMeals(plan, dietLogs, todayKey());
+  const { dietLogs, setMealItems, settings, updateSettings } = useStore();
+  const meals = dayMeals(dietLogs, todayKey());
 
   const [phase, setPhase] = useState<'idle' | 'busy' | 'review'>('idle');
   const [rows, setRows] = useState<Guess[]>([]);

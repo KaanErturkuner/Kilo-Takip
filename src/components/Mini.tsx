@@ -304,7 +304,7 @@ function buildDayReport(store: ReturnType<typeof useStore>, hour = new Date().ge
   );
   const ml = totalFor(store.water, today);
   const goal = store.settings.waterGoalMl ?? 0;
-  const meals = dayMeals(store.plan, store.dietLogs, today);
+  const meals = dayMeals(store.dietLogs, today);
   const totals = dayTotalsOf(meals);
   const workouts = store.workouts.filter((w) => w.date === today);
   const done = workouts.filter((w) => w.done).length;
@@ -1152,7 +1152,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
       const mealOf = (d: string, raw: unknown) => {
         const want = typeof raw === 'string' ? raw.trim() : '';
         if (!want) return null;
-        const meals = dayMeals(store.plan, store.dietLogs, d);
+        const meals = dayMeals(store.dietLogs, d);
         const wantLower = want.toLocaleLowerCase('tr-TR');
         // Son çare: model öğünü çevirip gönderdiyse ("Lunch") türünden bul.
         const wantKind = namedMeals(lower(want))[0];
@@ -1328,7 +1328,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
    */
   const buildContext = useCallback((): string => {
     const today = todayKey();
-    const meals = dayMeals(store.plan, store.dietLogs, today);
+    const meals = dayMeals(store.dietLogs, today);
     const totals = dayTotalsOf(meals);
     const pending = meals.filter((m) => m.state === 'pending').map((m) => m.name);
     const ml = totalFor(store.water, today);

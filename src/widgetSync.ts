@@ -54,7 +54,7 @@ export function buildSnapshot(input: {
 }): WidgetSnapshot {
   const { settings, plan, dietLogs, water, weights, workouts, lang } = input;
   const today = todayKey();
-  const meals = dayMeals(plan, dietLogs, today, settings.reminders);
+  const meals = dayMeals(dietLogs, today, settings.reminders);
   const totals = dayTotalsOf(meals);
 
   // Yenmiş öğünlerin makroları (sumItems ile).

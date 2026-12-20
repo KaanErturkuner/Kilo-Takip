@@ -321,11 +321,11 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
 
   /** Kutucuklar bugünü işler: beslenme, su ve antrenman "şimdi" yapılan işler. */
   const meals = useMemo(
-    () => dayMeals(plan, dietLogs, today, settings.reminders),
-    [plan, dietLogs, today, settings.reminders]
+    () => dayMeals(dietLogs, today, settings.reminders),
+    [dietLogs, today, settings.reminders]
   );
   const dietTotals = useMemo(() => dayTotalsOf(meals), [meals]);
-  const firstPending = meals.find((m) => m.state === 'pending');
+  const remainingKcal = Math.max(0, (plan?.targets?.kcal ?? 0) - dietTotals.eaten);
 
   const waterMl = totalFor(water, today);
   const waterGoalMl = settings.waterGoalMl || 0;
@@ -348,8 +348,8 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
   /** Şeritte seçili günün özeti — bugün seçiliyken bugünün programı. */
   const dayWorkouts = byDate[selected] ?? [];
   const dayMealList = useMemo(
-    () => (isToday ? meals : dayMeals(plan, dietLogs, selected, settings.reminders)),
-    [isToday, meals, plan, dietLogs, selected, settings.reminders]
+    () => (isToday ? meals : dayMeals(dietLogs, selected, settings.reminders)),
+    [isToday, meals, dietLogs, selected, settings.reminders]
   );
   const dayTotals = useMemo(() => (isToday ? dietTotals : dayTotalsOf(dayMealList)), [
     isToday,
@@ -608,40 +608,16 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
 
         {/* Sıradaki öğün ve hızlı öğün: yan yana iki kutu */}
         <Mosaic style={s.row}>
+          {/* Kalan kalori: günün hedefinden yenen çıkar; öğün listesi aşağıda */}
           <MosaicTile
             span="half"
             onPress={() => goTo('diet')}
-            accessibilityLabel={
-              firstPending
-                ? t('homev2.next.a11y', {
-                    name: mealLabel(firstPending.name),
-                    time: hhmm(firstPending.time),
-                    kcal: firstPending.kcal,
-                  })
-                : t('homev2.next.none')
-            }
+            accessibilityLabel={`${t('diet.remaining')}: ${remainingKcal} kcal`}
             accessibilityHint={t('home.diet.hint')}
-            action={
-              firstPending ? (
-                <TileAction
-                  title={t('home.meal.eat')}
-                  onPress={() => setMealState(today, firstPending.name, 'eaten')}
-                  accessibilityLabel={t('home.meal.eatA11y', { name: mealLabel(firstPending.name) })}
-                />
-              ) : null
-            }
           >
-            <TileLabel>{t('homev2.next.label')}</TileLabel>
-            {firstPending ? (
-              <>
-                <TileValue>{mealLabel(firstPending.name)}</TileValue>
-                <TileHint>
-                  {hhmm(firstPending.time)} · {formatNumber(firstPending.kcal, 0)} kcal
-                </TileHint>
-              </>
-            ) : (
-              <TileHint>{meals.length === 0 ? t('homev2.next.noMenu') : t('homev2.next.none')}</TileHint>
-            )}
+            <TileLabel>{t('diet.remaining')}</TileLabel>
+            <TileValue unit="kcal">{remainingKcal}</TileValue>
+            {kcalGoal > 0 ? <TileHint>{t('diet.v2.target', { kcal: kcalGoal })}</TileHint> : null}
           </MosaicTile>
 
           <MosaicTile

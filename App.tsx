@@ -9,7 +9,6 @@ import {
   IconToday,
 } from './src/components/Icons';
 import BadgeToast from './src/components/BadgeToast';
-import MealPrompt from './src/components/MealPrompt';
 import Mini, { MiniAvatar } from './src/components/Mini';
 import { AuthProvider, useAuth } from './src/auth';
 import { isLang, t } from './src/i18n';
@@ -37,7 +36,6 @@ import OnboardingScreen from './src/screens/OnboardingScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 import RulesScreen from './src/screens/RulesScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
-import ShoppingScreen from './src/screens/ShoppingScreen';
 import RecipesScreen from './src/screens/RecipesScreen';
 import FoodPhotoScreen from './src/screens/FoodPhotoScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
@@ -55,7 +53,7 @@ type TabKey =
   | 'home' | 'chart' | 'water' | 'sport' | 'diet' | 'menu'
   // Menü (☰) altındaki az kullanılan ekranlar:
   | 'dataHub' | 'data' | 'measureData' | 'notifications' | 'body' | 'measures'
-  | 'shopping' | 'labs' | 'rules' | 'settings' | 'recipes' | 'foodPhoto' | 'achievements' | 'weight';
+  | 'labs' | 'rules' | 'settings' | 'recipes' | 'foodPhoto' | 'achievements' | 'weight';
 
 /** Bugün ekranından kartla açılan ekranlar — alt çubukta "Bugün" yanar. */
 const HOME_SCREENS: TabKey[] = ['chart', 'water', 'body'];
@@ -66,7 +64,6 @@ const MENU_SCREENS: TabKey[] = [
   'measureData',
   'notifications',
   'measures',
-  'shopping',
   'recipes',
   'foodPhoto',
   'achievements',
@@ -226,7 +223,6 @@ function Shell() {
         {tab === 'notifications' && <NotificationsScreen back={backToMenu} />}
         {tab === 'body' && <BodyScreen />}
         {tab === 'measures' && <MeasureScreen back={backToRecords} />}
-        {tab === 'shopping' && <ShoppingScreen back={backToMenu} />}
         {tab === 'recipes' && <RecipesScreen back={backToMenu} />}
         {tab === 'foodPhoto' && <FoodPhotoScreen back={backToMenu} />}
         {tab === 'achievements' && <AchievementsScreen back={backToMenu} />}
@@ -235,8 +231,6 @@ function Shell() {
         {tab === 'settings' && <SettingsScreen />}
       </View>
 
-      {/* Saati geçmiş ama işaretlenmemiş öğünleri açılışta sorar */}
-      <MealPrompt />
 
       {/* Yeni kazanılan rozetin kutlaması */}
       <BadgeToast onOpen={() => setTab('achievements')} />

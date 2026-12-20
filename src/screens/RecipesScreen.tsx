@@ -48,7 +48,7 @@ function portionFood(recipe: Recipe): Food {
 }
 
 export default function RecipesScreen({ back }: { back: () => void }) {
-  const { recipes, addRecipe, removeRecipe, plan, dietLogs, setMealItems } = useStore();
+  const { recipes, addRecipe, removeRecipe, dietLogs, setMealItems } = useStore();
 
   const [building, setBuilding] = useState(false);
   const [name, setName] = useState('');
@@ -71,7 +71,7 @@ export default function RecipesScreen({ back }: { back: () => void }) {
     setBuilding(false);
   };
 
-  const meals = dayMeals(plan, dietLogs, todayKey());
+  const meals = dayMeals(dietLogs, todayKey());
 
   const addToMeal = (recipe: Recipe, mealName: string) => {
     const target = meals.find((m) => m.name === mealName);

@@ -1,7 +1,6 @@
-import { getLang, getLocale, t } from './i18n';
+import { getLang, t } from './i18n';
 import { DEFAULT_REMINDERS } from './notifications';
-import { DietDay, Food, MealLogState, MenuDay, Reminders, TimeOfDay, UserPlan } from './types';
-import { fromKey } from './utils';
+import { DietDay, Food, MealLogState, Reminders, TimeOfDay } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Saklanan Türkçe değerlerin görünen hâli                             */
@@ -45,29 +44,6 @@ export function mealLabel(name: string): string {
   return name;
 }
 
-/** Menüde saklanan Türkçe gün adları (pazartesiden başlar). */
-const TR_WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-
-/**
- * `MenuDay.day` → görünen gün adı. Kayıtta Türkçe gün adı ("Pazartesi") ya
- * da "Gün 3" durur; gösterirken dile göre yazılır. Bilinmeyen ad aynen kalır.
- */
-export function menuDayLabel(day: string): string {
-  if (getLang() === 'tr') return day;
-  const i = TR_WEEKDAYS.indexOf(day.trim());
-  if (i >= 0) {
-    try {
-      // 1 Ocak 2024 pazartesi
-      return new Intl.DateTimeFormat(getLocale(), { weekday: 'long' }).format(new Date(2024, 0, 1 + i));
-    } catch {
-      return day;
-    }
-  }
-  const m = day.trim().match(/^Gün\s+(\d+)$/);
-  if (m) return t('diet.dayN', { n: m[1] });
-  return day;
-}
-
 /**
  * Birim gösterimi. 'adet' veri olarak Türkçe saklanır (besin satırının adı
  * "Yumurta 2 adet" biçimindedir ve `portion.ts` bunu ayrıştırır); yalnızca
@@ -98,14 +74,6 @@ export function mealTimeOf(mealName: string, reminders?: Reminders): TimeOfDay {
 export const hhmm = (time: TimeOfDay) =>
   `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`;
 
-/** Tarihin haftalık menüdeki karşılığı (menü pazartesi ile başlar). */
-export function menuDayFor(plan: UserPlan | null, date: string): MenuDay | undefined {
-  const week = plan?.weekMenu;
-  if (!week?.length) return undefined;
-  const i = (fromKey(date).getDay() + 6) % 7;
-  return week[Math.min(i, week.length - 1)];
-}
-
 export const sumItems = (items: Food[]) =>
   items.reduce(
     (acc, it) => ({
@@ -119,11 +87,8 @@ export const sumItems = (items: Food[]) =>
 
 export type MealView = {
   name: string;
-  /** O gün geçerli olan besinler: değiştirildiyse değişmiş hâli. */
+  /** Kayıtlı besinler. Boşsa öğün henüz doldurulmamış. */
   items: Food[];
-  /** Programdaki asıl besinler — değişiklik var mı diye kıyaslanır. */
-  base: Food[];
-  changed: boolean;
   state: MealLogState;
   time: TimeOfDay;
   kcal: number;
@@ -131,34 +96,46 @@ export type MealView = {
 };
 
 /**
- * Bir günün öğünleri: programdaki menü + o güne yazılmış kayıtlar.
- * Program hiç değişmez; günlük düzenlemeler yalnızca o günün kaydında durur.
+ * Kalori sayma için dört sabit öğün. Diyet ekranında kayıt olmasa bile
+ * görünür; dokununca içine besin eklenir.
  */
-export function dayMeals(
-  plan: UserPlan | null,
-  logs: DietDay[],
-  date: string,
-  reminders?: Reminders
-): MealView[] {
-  const menu = menuDayFor(plan, date);
-  if (!menu) return [];
-  const log = logs.find((l) => l.date === date);
+export const DEFAULT_MEAL_SLOTS = ['Kahvaltı', 'Öğle', 'Akşam', 'Ara öğün'];
 
-  return menu.meals.map((m) => {
-    const entry = log?.meals.find((x) => x.meal === m.name);
-    const items = entry?.items ?? m.items;
+/**
+ * Bir günün öğünleri — yalnızca o güne yazılan kayıtlar. Besin eklenmiş
+ * öğün "yenmiş" sayılır; boş kayıt "bekliyor" durumundadır.
+ */
+export function dayMeals(logs: DietDay[], date: string, reminders?: Reminders): MealView[] {
+  const day = logs.find((l) => l.date === date);
+  return (day?.meals ?? []).map((m) => {
+    const items = m.items ?? [];
     const totals = sumItems(items);
+    const state: MealLogState =
+      items.length > 0 || m.state === 'eaten' ? 'eaten' : m.state === 'skipped' ? 'skipped' : 'pending';
     return {
-      name: m.name,
+      name: m.meal,
       items,
-      base: m.items,
-      changed: entry?.items != null,
-      state: entry?.state ?? 'pending',
-      time: mealTimeOf(m.name, reminders),
+      state,
+      time: mealTimeOf(m.meal, reminders),
       kcal: Math.round(totals.kcal),
       protein: Math.round(totals.p),
     };
   });
+}
+
+/** Kayıtlı öğünlere eksik sabit öğünleri boş olarak ekler; saate göre sıralar. */
+export function dayMealsWithSlots(logs: DietDay[], date: string, reminders?: Reminders): MealView[] {
+  const meals = dayMeals(logs, date, reminders);
+  const names = new Set(meals.map((m) => m.name));
+  const empty: MealView[] = DEFAULT_MEAL_SLOTS.filter((n) => !names.has(n)).map((name) => ({
+    name,
+    items: [],
+    state: 'pending',
+    time: mealTimeOf(name, reminders),
+    kcal: 0,
+    protein: 0,
+  }));
+  return [...meals, ...empty].sort((a, b) => a.time.hour * 60 + a.time.minute - (b.time.hour * 60 + b.time.minute));
 }
 
 export type DayTotals = {
@@ -216,24 +193,4 @@ export function dayTotalsOf(meals: MealView[]): DayTotals {
     pendingCount,
     total: meals.length,
   };
-}
-
-/** Gün tamamen işaretlendi mi — takvimde dolu nokta için. */
-export function dayLogged(meals: MealView[]): boolean {
-  return meals.length > 0 && meals.every((m) => m.state !== 'pending');
-}
-
-/**
- * Saati geçtiği hâlde işaretlenmemiş öğünler. Uygulama açılışında
- * "yedin mi?" sorusu bunlar için çıkar.
- */
-export function overdueMeals(
-  meals: MealView[],
-  now: Date = new Date(),
-  graceMinutes = 60
-): MealView[] {
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  return meals.filter(
-    (m) => m.state === 'pending' && minutes >= m.time.hour * 60 + m.time.minute + graceMinutes
-  );
 }

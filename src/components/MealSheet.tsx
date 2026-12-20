@@ -1,22 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mealLabel, MealView, sumItems } from '../dietLog';
 import { foodLine, Slot } from '../foods';
 import { t } from '../i18n';
 import { useStore } from '../store';
 import { radius } from '../theme';
-import { colors, themedStyles } from '../themeContext';
+import { themedStyles } from '../themeContext';
 import { Food } from '../types';
 import { formatLong } from '../utils';
 import FoodPicker from './FoodPicker';
 import PortionSheet from './PortionSheet';
-import { Badge, Button, Muted, Row } from './ui';
+import { Button, Muted, Row } from './ui';
 
 /**
- * Bir öğüne dokunulduğunda açılan pencere: o gün için "yedim / atladım"
- * işareti ve yalnızca o güne özel besin değişikliği. Haftalık program
- * hiçbir zaman bozulmaz — değişiklik sadece seçili günün kaydına yazılır.
+ * Bir öğünü açan pencere: besin ekle, miktarı düzelt, kaydet. Öğün
+ * listesinin tamamı kişinin kendi kaydıdır; hazır bir öneriye bağlı değil.
  */
 export default function MealSheet({
   date,
@@ -27,51 +26,27 @@ export default function MealSheet({
   meal: MealView | null;
   onClose: () => void;
 }) {
-  const { setMealState, setMealItems } = useStore();
+  const { setMealItems } = useStore();
   const insets = useSafeAreaInsets();
 
-  const [editing, setEditing] = useState(false);
-  const [items, setItems] = useState<Food[]>([]);
+  // Sayfa öğün değişince `key` ile yeniden kurulur; durum buradan okunur.
+  const [items, setItems] = useState<Food[]>(meal?.items ?? []);
   const [picker, setPicker] = useState(false);
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!meal) return;
-    setEditing(false);
-    setItems(meal.items);
-    setPicker(false);
-  }, [meal?.name, date, meal?.items]);
-
   if (!meal) return null;
 
-  const totals = sumItems(editing ? items : meal.items);
-
-  const mark = (state: 'eaten' | 'skipped' | 'pending') => {
-    setMealState(date, meal.name, state);
-    onClose();
-  };
+  const totals = sumItems(items);
 
   const addItem = (food: Food) => {
     setItems((prev) => [...prev, food]);
     setPicker(false);
   };
 
-  const saveItems = () => {
-    if (items.length === 0) {
-      Alert.alert(
-        t('diet.sheet.emptyMeal'),
-        t('diet.sheet.emptyMealMsg', { skipped: t('diet.skipped') })
-      );
-      return;
-    }
-    setMealItems(date, meal.name, items);
-    setEditing(false);
-  };
-
-  const backToPlan = () => {
-    setMealItems(date, meal.name, null);
-    setItems(meal.base);
-    setEditing(false);
+  /** Boş liste öğünü kayıttan siler. */
+  const save = () => {
+    setMealItems(date, meal.name, items.length > 0 ? items : null);
+    onClose();
   };
 
   return (
@@ -83,10 +58,6 @@ export default function MealSheet({
               <Text style={s.title}>{mealLabel(meal.name)}</Text>
               <Muted>{formatLong(date)}</Muted>
             </View>
-            {meal.state === 'eaten' ? <Badge text={t('diet.sheet.eatenBadge')} tone="good" /> : null}
-            {meal.state === 'skipped' ? (
-              <Badge text={t('diet.sheet.skippedBadge')} tone="warn" />
-            ) : null}
           </View>
 
           <View style={s.totals}>
@@ -101,11 +72,11 @@ export default function MealSheet({
           </View>
 
           <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled">
-            {(editing ? items : meal.items).map((it, i) => (
+            {items.map((it, i) => (
               <Pressable
                 key={`${it.name}-${i}`}
-                disabled={!editing}
                 onPress={() => setEditIndex(i)}
+                accessibilityRole="button"
                 style={({ pressed }) => [s.item, i > 0 && s.sep, pressed && { opacity: 0.6 }]}
               >
                 <View style={{ flex: 1 }}>
@@ -114,88 +85,23 @@ export default function MealSheet({
                     {t('diet.itemMeta', { kcal: Math.round(it.kcal), p: Math.round(it.p) })}
                   </Text>
                 </View>
-                {editing ? <Text style={s.edit}>{t('diet.amountEdit')}</Text> : null}
+                <Text style={s.edit}>{t('diet.amountEdit')}</Text>
               </Pressable>
             ))}
 
-            {editing && (
-              <View style={s.adder}>
-                <Button
-                  title={t('diet.addFood')}
-                  variant="soft"
-                  onPress={() => setPicker(true)}
-                />
-                <Muted style={{ marginTop: 8, fontSize: 11.5, lineHeight: 17 }}>
-                  {t('diet.sheet.addHint')}
-                </Muted>
-              </View>
-            )}
+            <View style={s.adder}>
+              <Button title={t('diet.addFood')} variant="soft" onPress={() => setPicker(true)} />
+              <Muted style={{ marginTop: 8, fontSize: 11.5, lineHeight: 17 }}>{t('diet.sheet.addHint')}</Muted>
+            </View>
           </ScrollView>
 
-          {meal.changed && !editing ? (
-            <Muted style={{ marginTop: 10, color: colors.warn }}>
-              {t('diet.sheet.changedNote')}
-            </Muted>
-          ) : null}
-
-          {!editing ? (
-            <>
-              <Row style={{ marginTop: 16 }}>
-                <Button title={t('diet.ate')} onPress={() => mark('eaten')} style={{ flex: 1 }} />
-                <Button
-                  title={t('diet.skipped')}
-                  variant="soft"
-                  onPress={() => mark('skipped')}
-                  style={{ flex: 1 }}
-                />
-              </Row>
-              <Button
-                title={t('diet.sheet.changeToday')}
-                variant="ghost"
-                onPress={() => setEditing(true)}
-                style={{ marginTop: 10 }}
-              />
-              {meal.state !== 'pending' ? (
-                <Button
-                  title={t('diet.sheet.unmark')}
-                  variant="ghost"
-                  onPress={() => mark('pending')}
-                  style={{ marginTop: 8 }}
-                />
-              ) : null}
-              <Button
-                title={t('common.close')}
-                variant="ghost"
-                onPress={onClose}
-                style={{ marginTop: 8 }}
-              />
-            </>
-          ) : (
-            <>
-              <Row style={{ marginTop: 16 }}>
-                <Button
-                  title={t('common.cancel')}
-                  variant="ghost"
-                  onPress={() => {
-                    setItems(meal.items);
-                    setEditing(false);
-                  }}
-                  style={{ flex: 1 }}
-                />
-                <Button title={t('common.save')} onPress={saveItems} style={{ flex: 1.2 }} />
-              </Row>
-              {meal.changed ? (
-                <Button
-                  title={t('diet.sheet.backToPlan')}
-                  variant="danger"
-                  onPress={backToPlan}
-                  style={{ marginTop: 10 }}
-                />
-              ) : null}
-            </>
-          )}
+          <Row style={{ marginTop: 16 }}>
+            <Button title={t('common.cancel')} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+            <Button title={t('common.save')} onPress={save} style={{ flex: 1.2 }} />
+          </Row>
         </View>
       </View>
+
       <PortionSheet
         food={editIndex != null ? items[editIndex] ?? null : null}
         onSave={(next) => {
@@ -209,12 +115,7 @@ export default function MealSheet({
         onClose={() => setEditIndex(null)}
       />
 
-      <FoodPicker
-        visible={picker}
-        slot={slotOf(meal.name)}
-        onPick={addItem}
-        onClose={() => setPicker(false)}
-      />
+      <FoodPicker visible={picker} slot={slotOf(meal.name)} onPick={addItem} onClose={() => setPicker(false)} />
     </Modal>
   );
 }
