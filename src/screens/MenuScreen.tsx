@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { IconBell, IconFolder, IconScale, IconSettings, IconSparkle, IconStar } from '../components/Icons';
+import { IconBell, IconCart, IconFolder, IconScale, IconSettings, IconSparkle, IconStar } from '../components/Icons';
 import Screen from '../components/Screen';
 import { Mosaic, MosaicTile, TileHint, TileLabel, TileSpan } from '../components/ui';
 import { t } from '../i18n';
@@ -19,6 +19,7 @@ const ITEMS: { key: string; Icon: typeof IconFolder; labelKey: string; hintKey: 
     hintKey: 'app.menu.dataHubHint',
     span: 'wide',
   },
+  { key: 'shopping', Icon: IconCart, labelKey: 'app.menu.shopping', hintKey: 'app.menu.shoppingHint', span: 'narrow' },
   { key: 'recipes', Icon: IconStar, labelKey: 'app.menu.recipes', hintKey: 'app.menu.recipesHint', span: 'narrow' },
   { key: 'foodPhoto', Icon: IconScale, labelKey: 'app.menu.foodPhoto', hintKey: 'app.menu.foodPhotoHint', span: 'narrow' },
   { key: 'achievements', Icon: IconSparkle, labelKey: 'app.menu.achievements', hintKey: 'app.menu.achievementsHint', span: 'narrow' },

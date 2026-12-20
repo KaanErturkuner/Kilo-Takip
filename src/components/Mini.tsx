@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useKeyboardPad } from '../keyboard';
-import { dayMeals, dayTotalsOf, mealKeyOf } from '../dietLog';
+import { dayMeals, dayMealsWithSlots, dayTotalsOf, mealKeyOf } from '../dietLog';
+import { localFoodLog } from '../foodText';
 import { Food } from '../types';
 import { ensureAiConsent } from '../aiConsent';
 import { formatNumber, getLang, getLocale, t } from '../i18n';
@@ -1152,7 +1153,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
       const mealOf = (d: string, raw: unknown) => {
         const want = typeof raw === 'string' ? raw.trim() : '';
         if (!want) return null;
-        const meals = dayMeals(store.dietLogs, d);
+        const meals = dayMealsWithSlots(store.dietLogs, d);
         const wantLower = want.toLocaleLowerCase('tr-TR');
         // Son çare: model öğünü çevirip gönderdiyse ("Lunch") türünden bul.
         const wantKind = namedMeals(lower(want))[0];
@@ -1328,7 +1329,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
    */
   const buildContext = useCallback((): string => {
     const today = todayKey();
-    const meals = dayMeals(store.dietLogs, today);
+    const meals = dayMealsWithSlots(store.dietLogs, today);
     const totals = dayTotalsOf(meals);
     const pending = meals.filter((m) => m.state === 'pending').map((m) => m.name);
     const ml = totalFor(store.water, today);
@@ -1337,9 +1338,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
     return [
       `Tarih: ${today}`,
       `Su: ${ml} ml / hedef ${store.settings.waterGoalMl ?? 0} ml`,
-      meals.length
-        ? `Öğünler: ${meals.map((m) => `${m.name} [${m.items.map((it) => it.name).join(', ') || 'boş'}]`).join('; ')}. İşaretlenmemiş: ${pending.length ? pending.join(', ') : 'yok'}. Alınan ${totals.eaten} kcal.`
-        : 'Menü kurulmamış.',
+      `Öğünler: ${meals.map((m) => `${m.name} [${m.items.map((it) => it.name).join(', ') || 'boş'}]`).join('; ')}. İşaretlenmemiş: ${pending.length ? pending.join(', ') : 'yok'}. Alınan ${totals.eaten} kcal.`,
       w ? `Son kilo: ${fmt(w.kg)} kg (${w.date})` : 'Kilo kaydı yok.',
       todayWorkouts.length
         ? `Bugünün antrenmanları (kimlik:tür): ${todayWorkouts.map((x) => `${x.id}:${x.type}${x.done ? ' (yapıldı)' : ''}`).join(', ')}`
@@ -1360,6 +1359,18 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
     if (wantsReport) {
       setMessages([...next, { role: 'assistant', text: buildDayReport(store), local: true }]);
       return;
+    }
+    // "150 g tavuk, 1 yumurta" gibi düz besin kaydı modele gitmez: havuzdan
+    // hesaplanır, rıza gerekmez. Eşleşmezse akış aşağıda modele devam eder.
+    const local = localFoodLog(text, new Date());
+    if (local) {
+      const logged = runActions(
+        local.foods.map((food) => ({ kind: 'food.add', args: { meal: local.meal, ...food } }))
+      );
+      if (logged.length) {
+        setMessages([...next, { role: 'assistant', text: `✓ ${logged.join(' · ')}`, local: true }]);
+        return;
+      }
     }
     // Mini yanıtı için veri Anthropic'e gider: önce açık rıza. Rıza yoksa hiçbir şey gönderilmez.
     const consented = await ensureAiConsent(store.settings.aiConsent, () =>
