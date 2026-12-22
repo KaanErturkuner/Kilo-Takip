@@ -2,14 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { unitLabel } from '../dietLog';
-import { foodName, poolFoodByName } from '../foods';
 import { getLocale, t } from '../i18n';
 import { useKeyboardPad } from '../keyboard';
 import {
   FoodDef,
+  foodName,
   FoodKind,
   KIND_LABELS,
   KIND_ORDER,
+  poolFoodByName,
   PREP_LABELS,
   searchFoods,
   Slot,

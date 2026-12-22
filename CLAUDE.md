@@ -28,6 +28,11 @@ eklediklerinin temiz olmasına bak.
 | `src/programGen.ts`, `exercises.ts`, `workouts.ts` | Antrenman programı üretimi |
 | `src/onboarding.ts` | Hedef hesabı: BMR, TDEE, kalori, makrolar |
 | `src/analysis.ts`, `report.ts`, `reportBuild.ts` | Trend ve rapor hesapları |
+| `src/trend.ts`, `weekSummary.ts` | Kilo trendi (EWMA), haftalık hız, hedef tahmini, haftalık özet. Bütün ekranlar trendi buradan okur |
+| `src/search.ts`, `foodAliases.ts` | Türkçe karaktere ve yazım hatasına toleranslı besin araması, günlük adlar |
+| `src/quickLog.ts` | Son kullanılanlar, favoriler, önceki öğün, hızlı kalori |
+| `src/openFoodFacts.ts` | Paketli ürün araması (Open Food Facts, ODbL; yalnız `fetch`) |
+| `scripts/fdc-karsilastir.mjs` | Besin havuzunu USDA FDC ile karşılaştıran rapor betiği (foods.ts'ye yazmaz) |
 | `src/supabase.ts`, `auth.tsx`, `sync.ts`, `storage.ts` | Veri katmanı |
 | `src/keyboard.ts`, `components/KeyboardScroll.tsx` | Klavye altyapısı |
 | `src/theme.ts`, `themeContext.tsx` | Renk belirteçleri ve `themedStyles` |
