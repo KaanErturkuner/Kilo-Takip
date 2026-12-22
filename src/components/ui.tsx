@@ -146,7 +146,9 @@ export function Field({
   const multi = !!rest.multiline;
 
   return (
-    <View style={{ flex: 1 }}>
+    // flex: 1 yerine içerik yüksekliği: dikey kaplarda (sheet, form) flex: 1
+    // native'de yüksekliği 0'a indiriyor, etiket ve kutu üst/alt satırlara biniyordu.
+    <View style={{ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minWidth: 0 }}>
       {label ? <Label>{label}</Label> : null}
       <View style={[s.fieldWrap, error ? s.fieldWrapError : null]}>
         <TextInput
