@@ -419,7 +419,7 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
       >
         <GradientBar height={3} radius={2} style={{ marginBottom: 8, width: 64 }} />
 
-        {/* Kilo kartı: en üstte, alan son değerle dolu; ±0,1 ve tek dokunuşla kayıt. */
+        {/* Kilo kartı: en üstte, alan son değerle dolu; ±0,1 ve tek dokunuşla kayıt. */}
         <View {...weightTarget} style={s.weightWrap}>
           <QuickWeightCard onOpenRecords={() => goTo('weight')} />
         </View>
@@ -488,7 +488,7 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
           </MosaicTile>
         </Mosaic>
 
-        {/* Geçen haftanın özeti: trend, ortalama kalori ve protein, antrenman */
+        {/* Geçen haftanın özeti: trend, ortalama kalori ve protein, antrenman */}
         <View style={s.row}>
           <WeeklySummaryCard />
         </View>
