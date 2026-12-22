@@ -61,7 +61,11 @@ const tr: Dict = {
   'rev.week.loggedDays': '{n} günün kaydı var',
   'rev.week.noData': 'Geçen hafta için kayıt yok.',
   // Trend açıklaması
-  'rev.trend.explain': 'Trend, günlük iniş çıkışları süzen ağırlıklı ortalamadır; tek bir tartı onu az etkiler.',
+  'rev.trend.explain': 'Trend, günlük iniş çıkışları süzen ağırlıklı ortalamadır; tek bir tartı onu az etkiler.',  // Dışa aktarma ve atıf
+  'rev.export.csv': 'Günlük verileri CSV olarak dışa aktar',
+  'rev.export.csvTitle': 'Günlük veriler (CSV)',
+  'rev.export.failed': 'Dışa aktarılamadı',
+  'rev.attr.offl': 'Paketli ürün verisi: Open Food Facts katkıcıları, ODbL lisansı.',
 };
 
 const en: Dict = {
@@ -111,7 +115,10 @@ const en: Dict = {
   'rev.week.workouts': 'Workouts',
   'rev.week.loggedDays': '{n} days logged',
   'rev.week.noData': 'No records for last week.',
-  'rev.trend.explain': 'The trend is a weighted average that smooths out daily ups and downs; a single weigh-in barely moves it.',
+  'rev.trend.explain': 'The trend is a weighted average that smooths out daily ups and downs; a single weigh-in barely moves it.',  'rev.export.csv': 'Export daily data as CSV',
+  'rev.export.csvTitle': 'Daily data (CSV)',
+  'rev.export.failed': 'Export failed',
+  'rev.attr.offl': 'Packaged food data: Open Food Facts contributors, ODbL licence.',
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };

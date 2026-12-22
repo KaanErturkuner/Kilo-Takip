@@ -32,6 +32,7 @@ import {
 import { useAuth } from '../auth';
 import { useStore } from '../store';
 import { useTour } from '../tour';
+import { shareDailyCsv } from '../csvExport';
 import { alpha } from '../theme';
 import { colors, themedStyles } from '../themeContext';
 import { parseNum } from '../utils';
@@ -178,6 +179,7 @@ export default function SettingsScreen() {
     settings,
     updateSettings,
     weights,
+    dietLogs,
     analyses,
     measures,
     workouts,
@@ -189,6 +191,15 @@ export default function SettingsScreen() {
     syncNow,
   } = useStore();
   const { user, signOut } = useAuth();
+
+  /** Kilo ve besin günlüğünü CSV olarak paylaşır; hata kullanıcıya gösterilir. */
+  const exportCsv = async () => {
+    try {
+      await shareDailyCsv(weights, dietLogs, t('rev.export.csvTitle'));
+    } catch (e: any) {
+      Alert.alert(t('rev.export.failed'), e?.message ?? '');
+    }
+  };
   const { start: startTour } = useTour();
 
   const syncLabel = SYNC_LABEL_KEY[syncStatus] ? t(SYNC_LABEL_KEY[syncStatus]) : syncStatus;
@@ -381,6 +392,8 @@ export default function SettingsScreen() {
             <IconFolder color={colors.textDim} size={26} />
             <Muted style={{ flex: 1 }}>{t('app.settings.dataNote')}</Muted>
           </View>
+          <Button title={t('rev.export.csv')} variant="soft" onPress={exportCsv} style={{ marginTop: 12 }} />
+          <Muted style={{ marginTop: 10, fontSize: 11.5 }}>{t('rev.attr.offl')}</Muted>
         </MosaicTile>
       </Mosaic>
 
