@@ -2,23 +2,23 @@ import React, { useMemo, useState } from 'react';
 import StepsCard from '../components/StepsCard';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
-import { ArtScale, ArtTrend } from '../components/Art';
+import { ArtTrend } from '../components/Art';
 import { GradientBar } from '../components/Gradient';
 import {
   IconCalendar,
   IconChart,
   IconCheck,
-  IconDelta,
   IconPending,
   IconSkip,
   IconToday,
   WorkoutDayIcon,
 } from '../components/Icons';
 import Screen from '../components/Screen';
+import QuickWeightCard from '../components/QuickWeightCard';
+import WeeklySummaryCard from '../components/WeeklySummaryCard';
 import WeightChart from '../components/WeightChart';
 import WorkoutSheet from '../components/WorkoutSheet';
 import {
-  AnimatedBar,
   Mosaic,
   MosaicTile,
   Muted,
@@ -32,6 +32,7 @@ import { dayMeals, dayTotalsOf, hhmm, mealLabel, MealView } from '../dietLog';
 import { dayLabel } from '../gym';
 import { requestPhotoSource } from '../foodPhoto';
 import { useStore } from '../store';
+import { trendAt, trendSeries } from '../trend';
 import { colors, themedStyles } from '../themeContext';
 import { useTourTarget } from '../tour';
 import { Workout } from '../types';
@@ -40,10 +41,8 @@ import { weekdayLabels } from '../components/Calendar';
 import { formatNumber, getLang, getLocale, t } from '../i18n';
 import {
   addDays,
-  bmiLabel,
   bmiOf,
   dayName,
-  daysBetween,
   fmt as fmtTr,
   formatLong,
   fromKey,
@@ -124,30 +123,6 @@ function Section({
         {title}
       </Text>
       {right}
-    </View>
-  );
-}
-
-/**
- * Düne göre fark: sayının yanında yön oku. Renk tek başına bilgi taşımasın
- * diye hem okun biçimi değişiyor hem de erişilebilirlik etiketi farkı sözle söylüyor.
- */
-function DeltaChip({ delta }: { delta: number }) {
-  const flat = Math.abs(delta) < 0.05;
-  const up = delta > 0;
-  const tone = flat ? colors.textDim : up ? colors.bad : colors.good;
-  return (
-    <View
-      style={s.delta}
-      accessible
-      accessibilityLabel={
-        flat
-          ? t('home.delta.none')
-          : t(up ? 'home.delta.up' : 'home.delta.down', { kg: fmt(Math.abs(delta)) })
-      }
-    >
-      <IconDelta color={tone} size={15} dir={flat ? 'flat' : up ? 'up' : 'down'} />
-      <Text style={[s.deltaText, { color: tone }]}>{signed(delta)} kg</Text>
     </View>
   );
 }
@@ -278,16 +253,11 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
     const cur = todayEntry?.kg ?? last?.kg;
     const dayDelta = todayEntry && yesterday ? todayEntry.kg - yesterday.kg : undefined;
 
-    // Son 7 gün vs önceki 7 gün ortalaması
-    const win = (from: number, to: number) => {
-      const a = addDays(today, from);
-      const b = addDays(today, to);
-      const xs = weights.filter((w) => w.date > a && w.date <= b);
-      return xs.length ? xs.reduce((t, w) => t + w.kg, 0) / xs.length : undefined;
-    };
-    const thisWeek = win(-7, 0);
-    const lastWeek = win(-14, -7);
-    const weekDelta = thisWeek != null && lastWeek != null ? thisWeek - lastWeek : undefined;
+    // Haftalık değişim trendden (trend.ts): bugünkü trend − 7 gün önceki trend
+    const series = trendSeries(weights);
+    const tNow = trendAt(series, today);
+    const tWeekAgo = trendAt(series, addDays(today, -7));
+    const weekDelta = tNow != null && tWeekAgo != null ? tNow - tWeekAgo : undefined;
 
     const totalDelta = cur != null && first ? cur - first.kg : undefined;
     const toTarget = cur != null ? cur - settings.targetWeight : undefined;
@@ -295,20 +265,6 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
 
     return { cur, dayDelta, weekDelta, totalDelta, toTarget, bmi };
   }, [weights, todayEntry, yesterday, first, settings, today, last]);
-
-  /**
-   * Hedef yolunun ne kadarı bitti: ilk kayıttan hedefe kadarki mesafenin
-   * yüzdesi. İlk kayıt yoksa ya da başlangıç zaten hedefteyse çubuk hiç çizilmez.
-   */
-  const targetPct = useMemo(() => {
-    const start = first?.kg;
-    const cur = stats.cur;
-    const goal = settings.targetWeight;
-    if (start == null || cur == null || !goal) return null;
-    const span = start - goal;
-    if (Math.abs(span) < 0.1) return null;
-    return Math.min(100, Math.max(0, ((start - cur) / span) * 100));
-  }, [first, stats.cur, settings.targetWeight]);
 
   /**
    * Kilo daveti. Ayar 'off' ise hiç gösterilmez; 'weekly' ya da 'daily' kipinde
@@ -389,15 +345,6 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
   const mark = (meal: MealView, state: 'eaten' | 'skipped') =>
     setMealState(selected, meal.name, state);
 
-  const bl = bmiLabel(stats.bmi);
-
-  /** Kilo kartında hedef satırı (yalnızca ayar açıkken). */
-  const targetHint =
-    stats.toTarget == null
-      ? t('home.target.only', { goal: fmt(settings.targetWeight) })
-      : stats.toTarget > 0.05
-      ? t('home.target.left', { left: fmt(stats.toTarget), goal: fmt(settings.targetWeight) })
-      : t('home.target.reached', { goal: fmt(settings.targetWeight) });
 
   /** Grafiğin tek açıklama satırı: haftalık ve toplam değişim. */
   const trendHint =
@@ -472,7 +419,81 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
       >
         <GradientBar height={3} radius={2} style={{ marginBottom: 8, width: 64 }} />
 
-        <Section first icon={<IconCalendar color={colors.textDim} size={17} />} title={t('homev2.section.week')} />
+        {/* Kilo kartı: en üstte, alan son değerle dolu; ±0,1 ve tek dokunuşla kayıt. */
+        <View {...weightTarget} style={s.weightWrap}>
+          <QuickWeightCard onOpenRecords={() => goTo('weight')} />
+        </View>
+
+        <Section icon={<IconToday color={colors.textDim} size={17} />} title={t('homev2.section.today')} />
+
+        {/* Üç halka: her birinin yanında değer ve birim. Satıra dokununca ilgili ekran */}
+        <View {...tilesTarget}>
+          <MosaicTile span="full" style={s.ringTile}>
+            <View style={s.ringRow}>
+              <DayRings
+                diet={{ frac: dietFrac }}
+                water={{ frac: waterFrac }}
+                sport={{ frac: sportFrac }}
+                center=""
+                centerLabel=""
+                a11y={t('homev2.ring.a11y', { diet: dietValue, water: waterValue, sport: sportValue })}
+              />
+              <View style={s.legend}>
+                {ringRows.map((r) => (
+                  <Pressable
+                    key={r.key}
+                    onPress={() => goTo(r.go)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${r.label}: ${r.value}`}
+                    style={s.legendRow}
+                  >
+                    <View style={[s.swatch, { opacity: r.op }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.legendLabel}>{r.label}</Text>
+                      <Text style={s.legendValue}>{r.value}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          </MosaicTile>
+        </View>
+
+        {/* Sıradaki öğün ve hızlı öğün: yan yana iki kutu */}
+        <Mosaic style={s.row}>
+          {/* Kalan kalori: günün hedefinden yenen çıkar; öğün listesi aşağıda */}
+          <MosaicTile
+            span="half"
+            onPress={() => goTo('diet')}
+            accessibilityLabel={`${t('diet.remaining')}: ${remainingKcal} kcal`}
+            accessibilityHint={t('home.diet.hint')}
+          >
+            <TileLabel>{t('diet.remaining')}</TileLabel>
+            <TileValue unit="kcal">{remainingKcal}</TileValue>
+            {kcalGoal > 0 ? <TileHint>{t('diet.v2.target', { kcal: kcalGoal })}</TileHint> : null}
+          </MosaicTile>
+
+          <MosaicTile
+            span="half"
+            tone="accent"
+            onPress={() => {
+              requestPhotoSource('camera');
+              goTo('foodPhoto');
+            }}
+            accessibilityLabel={t('homev2.add.a11y')}
+            style={s.addTile}
+          >
+            <CameraIcon color={colors.accent} size={24} />
+            <Text style={s.addLabel}>{t('homev2.add.label')}</Text>
+          </MosaicTile>
+        </Mosaic>
+
+        {/* Geçen haftanın özeti: trend, ortalama kalori ve protein, antrenman */
+        <View style={s.row}>
+          <WeeklySummaryCard />
+        </View>
+
+        <Section icon={<IconCalendar color={colors.textDim} size={17} />} title={t('homev2.section.week')} />
 
         {/* Haftalık şerit — hangi günün programına baktığın buradan seçilir */}
         <View style={s.week}>
@@ -535,105 +556,6 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
         )}
 
         <StepsCard style={s.stepsCard} />
-
-        <Section icon={<IconToday color={colors.textDim} size={17} />} title={t('homev2.section.today')} />
-
-        {/* Üç halka: her birinin yanında değer ve birim. Satıra dokununca ilgili ekran */}
-        <View {...tilesTarget}>
-          <MosaicTile span="full" style={s.ringTile}>
-            <View style={s.ringRow}>
-              <DayRings
-                diet={{ frac: dietFrac }}
-                water={{ frac: waterFrac }}
-                sport={{ frac: sportFrac }}
-                center=""
-                centerLabel=""
-                a11y={t('homev2.ring.a11y', { diet: dietValue, water: waterValue, sport: sportValue })}
-              />
-              <View style={s.legend}>
-                {ringRows.map((r) => (
-                  <Pressable
-                    key={r.key}
-                    onPress={() => goTo(r.go)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${r.label}: ${r.value}`}
-                    style={s.legendRow}
-                  >
-                    <View style={[s.swatch, { opacity: r.op }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.legendLabel}>{r.label}</Text>
-                      <Text style={s.legendValue}>{r.value}</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </MosaicTile>
-        </View>
-
-        {/* Kilo kartı: tek dokunuş kilo ekranına götürür. Giriş orada yapılır. */}
-        <View {...weightTarget} style={s.weightWrap}>
-          <MosaicTile
-            span="full"
-            onPress={() => goTo('weight')}
-            accessibilityLabel={t('homev2.weight.a11y')}
-            accessibilityHint={t('homev2.weight.hint')}
-          >
-            <View style={s.artHead}>
-              <View style={{ flex: 1 }}>
-                <TileLabel>{t('homev2.weight.label')}</TileLabel>
-                <View style={s.heroValue}>
-                  <TileValue unit="kg">{stats.cur != null ? fmt(stats.cur) : '—'}</TileValue>
-                  {stats.dayDelta != null ? <DeltaChip delta={stats.dayDelta} /> : null}
-                </View>
-              </View>
-              <ArtScale size={46} />
-            </View>
-            <TileHint>
-              {last
-                ? tCount('home.weight.last', daysBetween(last.date, today), { kg: fmt(last.kg) })
-                : t('home.weight.first')}
-            </TileHint>
-            {stats.weekDelta != null ? (
-              <TileHint>{t('homev2.weight.trend', { d: signed(stats.weekDelta) })}</TileHint>
-            ) : null}
-            {/* Hedef bilgisi yalnızca kullanıcı açtıysa */}
-            {showGoal && targetPct != null ? (
-              <AnimatedBar pct={targetPct} color={colors.accent} height={7} track={colors.bgElevated} />
-            ) : null}
-            {showGoal ? <TileHint>{targetHint}</TileHint> : null}
-            {showGoal ? <TileHint>BMI {fmt(stats.bmi)} · {bl.label}</TileHint> : null}
-          </MosaicTile>
-        </View>
-
-        {/* Sıradaki öğün ve hızlı öğün: yan yana iki kutu */}
-        <Mosaic style={s.row}>
-          {/* Kalan kalori: günün hedefinden yenen çıkar; öğün listesi aşağıda */}
-          <MosaicTile
-            span="half"
-            onPress={() => goTo('diet')}
-            accessibilityLabel={`${t('diet.remaining')}: ${remainingKcal} kcal`}
-            accessibilityHint={t('home.diet.hint')}
-          >
-            <TileLabel>{t('diet.remaining')}</TileLabel>
-            <TileValue unit="kcal">{remainingKcal}</TileValue>
-            {kcalGoal > 0 ? <TileHint>{t('diet.v2.target', { kcal: kcalGoal })}</TileHint> : null}
-          </MosaicTile>
-
-          <MosaicTile
-            span="half"
-            tone="accent"
-            onPress={() => {
-              requestPhotoSource('camera');
-              goTo('foodPhoto');
-            }}
-            accessibilityLabel={t('homev2.add.a11y')}
-            style={s.addTile}
-          >
-            <CameraIcon color={colors.accent} size={24} />
-            <Text style={s.addLabel}>{t('homev2.add.label')}</Text>
-          </MosaicTile>
-        </Mosaic>
 
         {/* Seçili günün programı. Plan ekleme bu bölümün işi, başlıkta duruyor. */}
         <Section

@@ -8,6 +8,7 @@ import Screen from '../components/Screen';
 import { Card, Field } from '../components/ui';
 import { formatNumber, getLang, getLocale, t } from '../i18n';
 import { useStore } from '../store';
+import { trendAt, trendSeries } from '../trend';
 import { alpha } from '../theme';
 import { colors, themedStyles } from '../themeContext';
 import { addDays, daysBetween, formatDate, formatShort, fmt, fromKey, parseNum, todayKey } from '../utils';
@@ -74,17 +75,15 @@ export default function WeightScreen({ onBack }: { onBack: () => void }) {
 
   /**
    * Grafik verisi: günlük kayıtlar (pencere içinde) ve her kayıt gününde
-   * 7 günlük hareketli ortalama (trend). Ortalama pencere dışındaki kayıtları
-   * da kullanır; yalnızca çizim pencereye göre yapılır.
+   * trend (trend.ts — üstel ağırlıklı ortalama, bütün ekranlarla aynı hesap).
+   * Trend pencere dışındaki kayıtları da kullanır; yalnızca çizim pencereye
+   * göre yapılır.
    */
   const series = useMemo(() => {
     const start = addDays(today, -(WINDOW_DAYS - 1));
     const inWin = weights.filter((w) => w.date >= start && w.date <= today);
-    const trend = inWin.map((w) => {
-      const a = addDays(w.date, -TREND_DAYS);
-      const xs = weights.filter((x) => x.date > a && x.date <= w.date);
-      return { date: w.date, kg: xs.reduce((sum, x) => sum + x.kg, 0) / xs.length };
-    });
+    const all = trendSeries(weights);
+    const trend = inWin.map((w) => ({ date: w.date, kg: trendAt(all, w.date) ?? w.kg }));
     return { start, inWin, trend };
   }, [weights, today]);
 

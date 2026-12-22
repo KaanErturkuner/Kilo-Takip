@@ -18,6 +18,7 @@ import {
   TileValue,
 } from '../components/ui';
 import { useStore } from '../store';
+import { trendAt, trendSeries } from '../trend';
 import { radius } from '../theme';
 import { colors, themedStyles } from '../themeContext';
 import { tCount } from '../achievements';
@@ -235,8 +236,13 @@ export default function ChartScreen({ back }: { back: () => void }) {
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
     const change = vals[vals.length - 1] - vals[0];
     const spanDays = Math.max(daysBetween(data[0].date, data[data.length - 1].date), 1);
-    const perWeek = (change / spanDays) * 7;
-    const remaining = vals[vals.length - 1] - settings.targetWeight;
+    // Hız trendden (trend.ts) hesaplanır: tek bir yüksek ya da düşük tartı
+    // haftalık hızı ve hedef tahminini oynatmasın.
+    const series = trendSeries(weights);
+    const tStart = trendAt(series, data[0].date) ?? vals[0];
+    const tEnd = trendAt(series, data[data.length - 1].date) ?? vals[vals.length - 1];
+    const perWeek = data.length > 1 ? ((tEnd - tStart) / spanDays) * 7 : 0;
+    const remaining = tEnd - settings.targetWeight;
     const weeksToTarget =
       perWeek < -0.05 && remaining > 0 ? Math.ceil(remaining / Math.abs(perWeek)) : undefined;
     /**
@@ -246,7 +252,7 @@ export default function ChartScreen({ back }: { back: () => void }) {
     const toGo = Math.abs(vals[0] - settings.targetWeight);
     const progress = toGo > 0 ? Math.min(1, Math.max(0, (toGo - Math.abs(remaining)) / toGo)) : 1;
     return { min, max, avg, change, perWeek, weeksToTarget, remaining, progress, count: data.length };
-  }, [data, settings.targetWeight]);
+  }, [data, weights, settings.targetWeight]);
 
   const listed = useMemo(() => [...weights].reverse().slice(0, 60), [weights]);
 
