@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { LayoutChangeEvent, Pressable, Switch, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { ArtScale } from '../components/Art';
+import CalorieSuggestCard from '../components/CalorieSuggestCard';
 import BackLink from '../components/BackLink';
 import { IconScale } from '../components/Icons';
 import Screen from '../components/Screen';
@@ -212,6 +213,8 @@ export default function WeightScreen({ onBack }: { onBack: () => void }) {
         </View>
         {settings.showGoalRemaining && goalText ? <Text style={s.goalText}>{goalText}</Text> : null}
       </Card>
+
+      <CalorieSuggestCard />
     </Screen>
   );
 }

@@ -71,6 +71,13 @@ const tr: Dict = {
   'rev.extra.per100': '100 g başına: lif {fiber} g · şeker {sugar} g · sodyum {sodium} mg',
   'rev.household.title': 'Ev ölçüsüyle gir (USDA ortalaması):',
   'rev.household.chip': '{amount} {unit} ≈ {grams} g',
+  // Kalori önerisi (onay bekliyor; uygulama kullanıcı onayıyla)
+  'rev.calorie.title': 'Kalori önerisi',
+  'rev.calorie.summary': 'Son {days} günde ortalama {intake} kcal aldın, tahmini harcaman {spend} kcal. Hedefin {current} kcal; önerilen {suggested} kcal.',
+  'rev.calorie.needData': 'Öneri için en az {n} gün besin kaydı ve tartı gerekir.',
+  'rev.calorie.apply': 'Önerilen hedefi uygula',
+  'rev.calorie.applyTitle': 'Hedef kalori değişsin mi?',
+  'rev.calorie.applyBody': 'Günlük hedef {kcal} kcal olarak güncellenecek.',
 };
 
 const en: Dict = {
@@ -128,6 +135,12 @@ const en: Dict = {
   'rev.extra.per100': 'Per 100 g: fiber {fiber} g · sugar {sugar} g · sodium {sodium} mg',
   'rev.household.title': 'Enter by household measure (USDA average):',
   'rev.household.chip': '{amount} {unit} ≈ {grams} g',
+  'rev.calorie.title': 'Calorie suggestion',
+  'rev.calorie.summary': 'Over the last {days} days you averaged {intake} kcal; estimated spend {spend} kcal. Your target is {current} kcal; suggested {suggested} kcal.',
+  'rev.calorie.needData': 'A suggestion needs at least {n} days of food logs and weigh-ins.',
+  'rev.calorie.apply': 'Apply suggested target',
+  'rev.calorie.applyTitle': 'Change calorie target?',
+  'rev.calorie.applyBody': 'Daily target will be updated to {kcal} kcal.',
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };
