@@ -1,66 +1,71 @@
-# Revizyon: onay bekleyen maddeler
+# Revizyon: karar ve durum notu
 
-Bu maddelerde sayı ya da karar gerekiyor. CLAUDE.md gereği bu sayılar
-`knowledge/` dosyalarında onaylı değilse uydurulmadı; önerilen yöntem aşağıda.
+Kullanıcı onayıyla, cevap verilemeyen sorularda en makul varsayılan seçildi.
+Her madde için durum ve varsayılan belirtilmiştir.
 
-## 4. Porsiyon kısayolları (kase, dilim, yemek kaşığı, avuç)
+## Kararlar (varsayılan uygulandı)
 
-Gram karşılıkları besine göre değişiyor ve `knowledge/beslenme.md` içinde yok.
-Uygulama bu birimleri, besin başına gram tablosu gelene kadar göstermiyor.
+| Konu | Varsayılan | Durum |
+|---|---|---|
+| 20 Aralık dalı main'e alınsın mı? | Hayır, main'e dokunulmadı | Kullanıcı kararı bekleniyor |
+| Barkod kamerası | Kapsam dışı (kullanıcı kararı) | Yapılmadı |
+| Uyarlanabilir kalori önerisi | Eklendi, **otomatik değiştirmez** | Kullanıcı "uygula" dedikten sonra hedef değişir |
+| Gizlenecek özellikler | Yok; değişiklik yapılmadı | — |
 
-Önerilen veri biçimi: `FoodDef`'e opsiyonel `household?: Record<string, number>`
-(birim adı → gram). Örnek: `{ 'yemek kaşığı': 15, 'kase': 150 }`.
-**Onay gerekli:** birim listesi ve her besin için gram değerleri.
+## Porsiyon ölçüleri (madde 4) — yapıldı
 
-## 8. Uyarlanabilir kalori önerisi
+- Kaynak: USDA FoodData Central `food_portion` tablosu (kamu malı), 44 besin.
+- Birimler: yemek kaşığı, çay kaşığı, bardak (USDA cup ≈ 240 ml), dilim.
+- Gösterim: `PortionSheet` içinde "1 dilim ≈ 17 g" gibi seçenekler.
+- Eksik: kase, avuç gibi Türk ölçüleri yalnızca USDA'da olmadığı için eklenmedi.
 
-Önerilen formül (uygulanmadı):
+## Uyarlanabilir kalori (madde 8) — yapıldı, onay bekliyor
 
-- Harcama tahmini (kcal/gün) = ortalama alınan kalori − (haftalık trend değişimi kg × kcal/kg) ÷ 7
-- Veri: en az 14 günlük kayıt; trend `src/trend.ts` (EWMA) üzerinden.
-- Öneri, kullanıcı onayı olmadan hedefi değiştirmez.
+- Formül: `docs/revizyon/onay-bekleyenler.md` (aşağıda) ve `src/calorieSuggest.ts`.
+- `kcal/kg = 7700` varsayılanı: yaygın kullanılan yaklaşık değer, **onaylı değil**.
+- Hedef yönü: hedefin 1 kg üstünde haftada −0,5 kg, altında +0,25 kg; alt sınır 1200 kcal.
+- Veri şartı: son 14 günde en az 10 gün besin kaydı ve yeterli tartı.
 
-**Onay gerekli:** `kcal/kg` değeri (yaygın olarak kullanılan yaklaşık değer
-7700 kcal/kg, ancak bu, bu projede onaylı bir sayı değil) ve öneriyi
-açma/kapama kararı.
+Formül:
+- harcama = ortalama alım − (haftalık trend değişimi × 7700 ÷ 7)
+- önerilen hedef = harcama + (hedef yönü × 7700 ÷ 7)
 
-## 10. FDC verisi (kısmen tamamlandı)
+## FDC verisi (madde 10) — kısmen
 
-- Yapılan: Foundation + SR Legacy toplu CSV'den 69 pool satırı için lif, şeker,
-  sodyum eklendi (`src/fdcNutrients.ts`, `scripts/fdc-yerel.mjs`).
-- Eşleşmeyen 3 satır: `kiyma`, `sut`, `suttam` (sorgu terimleri eşleşmedi).
-- Kalori/makro farkları `docs/revizyon/fdc-karsilastirma.md` içinde; değişiklik
-  için knowledge/beslenme.md onayı gerekir.
-- Yapılmadı: "birkaç bin malzeme" ve Türkçe adlar. Türkçe ad çevirisi elle
-  onaylanmalı; bu sayıda çeviri için onay gerekiyor.
+- Yapıldı: 66/69 besin için lif, şeker, sodyum (100 g başına) ve ev ölçüleri.
+- Eşleşmeyen: `kiyma`, `sut`, `suttam` (sorgu terimleri).
+- Kalori/makro farkları: `docs/revizyon/fdc-karsilastirma.md`; `foods.ts` değiştirilmedi.
+- Yapılmadı: "birkaç bin malzeme" ve Türkçe ad çevirileri. Çeviri için insan onayı gerekir.
 
-## 11. Open Food Facts kendi besin formu
+## Açık Food Facts kendi besin formu (madde 11) — yapılmadı
 
-Atıf eklendi (Ayarlar). Kullanıcı tarafından eklenen besinler için Supabase
-tablosu ve şema değişikliği gerekiyor; veri katmanı işi olduğu için yapılmadı.
+Atıf eklendi. Kullanıcı tarafından eklenen besinler için Supabase tablosu ve
+şema değişikliği gerektiriyor; veri katmanı işi olduğu için yapılmadı.
 
-## 13. Türk yemekleri (TürKomp)
+## TürKomp (madde 13) — yapılmadı
 
-TürKomp'tan toplu kopyalama yapılmadı: sitede yeniden kullanım izni yazmıyor.
-Ev yemekleri tarif olarak malzemelerden hesaplanacak; tarif kaydetme
-özelliği ve malzeme gramajları onay bekliyor.
+Varsayılan: toplu kopyalama yapılmadı (yeniden kullanım izni yok). Ev yemekleri
+tarifleri için tarif kaydetme özelliği ayrıca gerekir.
 
-## 14. Egzersiz MET değerleri
+## Egzersiz MET (madde 14) — öneri tablosu hazır, uygulanmadı
 
-Yapılmadı. 2024 Adult Compendium kodlarıyla eşleşme yapılmadı; MET sayıları
-`knowledge/antrenman.md`'ye insan onayıyla girer. Öneri tablosu bir sonraki
-adımda hazırlanabilir.
+- `docs/revizyon/met-oneri.md`: 200 hareket, 186'sı Compendium 2024 koduna
+  bağlandı; 14 kardiyo hareketi için kod doğrulanamadı ("eşleşme yok").
+- Yapıldı: çalışma ağırlıklarında ekipman ve bileşik/izole kuralı.
+- Uygulanmadı: `exercises.ts` ve `knowledge/antrenman.md` değiştirilmedi
+  (knowledge dosyası insan imzası ister).
 
-## 15. Ek besin alanları
+### Kilo kontrolü (madde 14, ikinci kısım) — düzeltildi
 
-`FoodDef` / `Food` tiplerinde lif, şeker, sodyum zaten var; değerler
-`src/fdcNutrients.ts` üzerinden okunup öğün satırındaki ayrıntı penceresinde
-gösteriliyor (`PortionSheet`).
+Kalori tahmini çağrılarının çoğu kullanıcının kilosunu geçirmiyordu (70 kg
+varsayılanı kullanılıyordu). Artık son tartı kilosu geçiriliyor:
+`GymModeScreen`, `ProgramEditorScreen`, `gym.ts` (`lastWeightKg` ile).
 
-## Kaan'ın kararları
+## Veri kaybı (madde 9) — kısmen
 
-- 20 Aralık dalı main'e alınsın mı? (Bu dal henüz main'e alınmadı.)
-- Uyarlanabilir kalori önerisi eklensin mi?
-- Gizlenecek özellikler var mı (tahliller, başarımlar, pilates)?
+- Yapıldı: günlük CSV dışa aktarma (Ayarlar).
+- Yapılmadı: cihaz değişiminde geri yükleme testi (cihaz ve Supabase gerektirir).
 
-Barkod kamerası: kapsam dışı bırakıldı.
+## Spor ve Diyet raporu
+
+Kullanıcı sonraya bıraktı; bu belgede ele alınmadı.

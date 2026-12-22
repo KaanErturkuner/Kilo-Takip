@@ -8,6 +8,7 @@ import { useKeyboardPad } from '../keyboard';
 import { cautionAllowed, exerciseByName, ExerciseDef, exerciseName, Place } from '../exercises';
 import { useStore } from '../store';
 import { estimateKcal, isCardioName, parseMinutes, resolveKcal } from '../calories';
+import { lastWeightKg } from '../trend';
 import { dayTitle } from '../gym';
 import { t } from '../i18n';
 import { colors, themedStyles } from '../themeContext';
@@ -201,7 +202,9 @@ export default function ProgramEditorScreen({
   const insets = useSafeAreaInsets();
   const pad = useKeyboardPad(insets.bottom + 16);
   // Sakatlık bölgeleri: ağrıtan hareketler hem listede hem elle eklemede engellenir.
-  const { settings, plan } = useStore();
+  const { settings, plan, weights } = useStore();
+  /** Kalori tahmini kullanıcının son kilosuyla yapılır (yoksa 70 kg varsayılanı). */
+  const bodyKg = lastWeightKg(weights);
   const cautions = settings.cautions ?? [];
   const [days, setDays] = useState<TrainingDay[]>(() =>
     initial.length ? JSON.parse(JSON.stringify(initial)) : [blankDay(1)]
@@ -322,7 +325,7 @@ export default function ProgramEditorScreen({
     ...d,
     exercises: d.exercises.map((e) => {
       if (e.kcal?.trim()) return e;
-      const auto = estimateKcal(e);
+      const auto = estimateKcal(e, bodyKg);
       return auto == null ? e : { ...e, kcal: String(auto) };
     }),
   });
@@ -390,7 +393,7 @@ export default function ProgramEditorScreen({
       ? fieldWarning('süre')
       : null;
   /** Set/tekrar ya da süreden türeyen kalori; kullanıcı elle girdiyse ezilmez. */
-  const autoKcal = current ? estimateKcal(current) : null;
+  const autoKcal = current ? estimateKcal(current, bodyKg) : null;
   const manualKcal = !!current?.kcal?.trim();
   /** Ekran okuyucu da duysun: değer otomatik mi geldi, elle mi girildi. */
   const kcalHint = manualKcal
@@ -482,7 +485,7 @@ export default function ProgramEditorScreen({
         ) : (
           <View style={{ marginTop: 14 }}>
             {day.exercises.map((e, k) => {
-              const kcal = resolveKcal(e);
+              const kcal = resolveKcal(e, bodyKg);
               const miss = missingFields(e);
               // Kardiyoda set yerine süre yazılır
               const head = isCardioName(e.name)

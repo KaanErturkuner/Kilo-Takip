@@ -29,6 +29,7 @@ import {
   typeFromDayName,
 } from '../gym';
 import { isCardioName, parseMinutes, resolveKcal } from '../calories';
+import { lastWeightKg } from '../trend';
 import { exerciseName } from '../exercises';
 import { getLocale, t } from '../i18n';
 import { useStore } from '../store';
@@ -63,9 +64,9 @@ type ListItem = { name: string; presc?: Exercise; added: boolean };
 const isCardio = (name: string) => isCardioName(name);
 
 /** Girilen süreye göre tahmini kalori — kullanıcı elle yazmadıysa kullanılır. */
-function autoKcal(name: string, minutes: number | undefined): number | null {
+function autoKcal(name: string, minutes: number | undefined, bodyKg: number | null): number | null {
   if (minutes == null) return null;
-  return resolveKcal({ name, minutes: String(minutes) });
+  return resolveKcal({ name, minutes: String(minutes) }, bodyKg);
 }
 
 /** Hareketleri giriş sırasını koruyarak gruplar. */
@@ -187,7 +188,9 @@ export default function GymModeScreen({
   onSaved?: (id: string) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { gymDraft, setGymDraft, finishGymSession, gymSessions, plan, settings } = useStore();
+  const { gymDraft, setGymDraft, finishGymSession, gymSessions, plan, settings, weights } = useStore();
+  /** Kalori tahmini kullanıcının son kilosuyla yapılır (yoksa 70 kg varsayılanı). */
+  const bodyKg = lastWeightKg(weights);
 
   const programDays = useMemo(() => plan?.program ?? [], [plan]);
   const [session, setSession] = useState<GymSession>(() => {
@@ -430,7 +433,7 @@ export default function GymModeScreen({
       // kullanıcı bu hesabı görmüyor, yalnızca sonucunu.
       .map((x) =>
         x.kcal == null && x.minutes != null
-          ? { ...x, kcal: autoKcal(x.exercise, x.minutes) ?? undefined }
+          ? { ...x, kcal: autoKcal(x.exercise, x.minutes, bodyKg) ?? undefined }
           : x
       );
     if (filled.length === 0) {
@@ -713,7 +716,7 @@ export default function GymModeScreen({
                     <ExerciseInfo name={item.name} />
                   </View>
                   {item.presc ? (
-                    <Text style={s.progHint}>{prescriptionLine(item.presc)}</Text>
+                    <Text style={s.progHint}>{prescriptionLine(item.presc, bodyKg)}</Text>
                   ) : null}
                   {quick ? null : item.added ? (
                     <Text style={s.itemStatus}>
@@ -776,7 +779,7 @@ export default function GymModeScreen({
                               raw[`${set.id}:kcal`] ??
                               (set.kcal != null
                                 ? String(set.kcal)
-                                : String(autoKcal(item.name, set.minutes) ?? ''))
+                                : String(autoKcal(item.name, set.minutes, bodyKg) ?? ''))
                             }
                             onChangeText={(t) => updateSet(set.id, 'kcal', t)}
                             keyboardType="number-pad"

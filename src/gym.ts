@@ -96,8 +96,8 @@ export function prescribedSetCount(sets: string): number {
  * "3 x 8–12 · RPE 7–8 · ~23 kcal", kardiyoda "30 dk · ~254 kcal".
  * Başlangıç ağırlığı artık gösterilmiyor: o alan kurulum ekranından kalktı.
  */
-export function prescriptionLine(e: Exercise): string {
-  const kcal = resolveKcal(e);
+export function prescriptionLine(e: Exercise, bodyKg?: number | null): string {
+  const kcal = resolveKcal(e, bodyKg);
   if (isCardioName(e.name)) {
     const parts: string[] = [];
     const mins = parseMinutes(e.minutes);

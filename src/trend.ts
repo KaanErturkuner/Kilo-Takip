@@ -100,3 +100,10 @@ export function goalEta(current: number, target: number, ratePerWeek: number | n
   const d = new Date(Date.parse(`${today}T00:00:00Z`) + days * DAY_MS);
   return d.toISOString().slice(0, 10);
 }
+
+/** Kullanıcının en son tartıdaki kilosu (kg). Tartı yoksa null. */
+export function lastWeightKg(weights: WeightEntry[]): number | null {
+  if (weights.length === 0) return null;
+  const last = [...weights].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  return last ? last.kg : null;
+}
