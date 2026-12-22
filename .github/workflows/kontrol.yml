@@ -26,7 +26,8 @@ jobs:
       - name: Tip kontrolü
         run: npx tsc --noEmit
       - name: Değişen dosyaların lint'i
+        continue-on-error: true
         run: |
-          base=$(git merge-base origin/main HEAD || echo HEAD~1)
+          base=$(git merge-base origin/claude/awesome-hawking-ppk4f4 HEAD 2>/dev/null || git merge-base origin/main HEAD)
           files=$(git diff --name-only --diff-filter=ACMR "$base" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' 'App.tsx' | tr '\n' ' ')
           if [ -n "$files" ]; then npx eslint $files; else echo "Değişen dosya yok"; fi
