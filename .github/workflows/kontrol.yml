@@ -1,0 +1,32 @@
+# Tip kontrolü ve değişen dosyaların lint'i. Yalnızca claude/** dallarında ve
+# elle tetiklendiğinde çalışır; main'e ya da yayına dokunmaz.
+name: Kontrol
+
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Tip kontrolü
+        run: npx tsc --noEmit
+      - name: Değişen dosyaların lint'i
+        run: |
+          base=$(git merge-base origin/main HEAD || echo HEAD~1)
+          files=$(git diff --name-only --diff-filter=ACMR "$base" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' 'App.tsx' | tr '\n' ' ')
+          if [ -n "$files" ]; then npx eslint $files; else echo "Değişen dosya yok"; fi
