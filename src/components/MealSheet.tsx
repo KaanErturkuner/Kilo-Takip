@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mealLabel, MealView, sumItems } from '../dietLog';
 import { foodLine, Slot } from '../foods';
 import { t } from '../i18n';
+import { previousMeal } from '../quickLog';
 import { useStore } from '../store';
 import { radius } from '../theme';
 import { themedStyles } from '../themeContext';
 import { Food } from '../types';
-import { formatLong } from '../utils';
+import { addDays, formatLong } from '../utils';
 import FoodPicker from './FoodPicker';
 import PortionSheet from './PortionSheet';
 import { Button, Muted, Row } from './ui';
@@ -26,7 +27,7 @@ export default function MealSheet({
   meal: MealView | null;
   onClose: () => void;
 }) {
-  const { setMealItems } = useStore();
+  const { setMealItems, dietLogs } = useStore();
   const insets = useSafeAreaInsets();
 
   // Sayfa öğün değişince `key` ile yeniden kurulur; durum buradan okunur.
@@ -37,6 +38,9 @@ export default function MealSheet({
   if (!meal) return null;
 
   const totals = sumItems(items);
+  /** Öğün boşken: aynı öğünün en son dolu kaydı tek dokunuşla kopyalanır. */
+  const prev = items.length === 0 ? previousMeal(dietLogs, date, meal.name) : null;
+  const prevKcal = prev ? Math.round(sumItems(prev.items).kcal) : 0;
 
   const addItem = (food: Food) => {
     setItems((prev) => [...prev, food]);
@@ -90,6 +94,18 @@ export default function MealSheet({
             ))}
 
             <View style={s.adder}>
+              {prev ? (
+                <Button
+                  title={
+                    prev.date === addDays(date, -1)
+                      ? t('rev.meal.copyYesterday', { kcal: prevKcal })
+                      : t('rev.meal.copy', { date: formatLong(prev.date), kcal: prevKcal })
+                  }
+                  variant="ghost"
+                  onPress={() => setItems(prev.items.map((x) => ({ ...x })))}
+                  style={{ marginBottom: 8 }}
+                />
+              ) : null}
               <Button title={t('diet.addFood')} variant="soft" onPress={() => setPicker(true)} />
               <Muted style={{ marginTop: 8, fontSize: 11.5, lineHeight: 17 }}>{t('diet.sheet.addHint')}</Muted>
             </View>

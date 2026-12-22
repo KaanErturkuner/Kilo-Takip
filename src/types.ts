@@ -189,7 +189,18 @@ export type CardioType = {
   steps: { part: string; time: string; setting: string; note: string }[];
 };
 
-export type Food = { name: string; kcal: number; p: number; c: number; f: number };
+export type Food = {
+  name: string;
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
+  /** İsteğe bağlı ek değerler (g). Eski kayıtlarda yok. */
+  fiber?: number;
+  sugar?: number;
+  /** Sodyum (mg). */
+  sodium?: number;
+};
 
 export type Targets = {
   kcal: number;
@@ -238,6 +249,13 @@ export type UserFood = {
   p: number;
   c: number;
   f: number;
+  /** İsteğe bağlı ek değerler, `per` miktarı için (lif ve şeker g, sodyum mg). */
+  fiber?: number;
+  sugar?: number;
+  sodium?: number;
+  /** Paketli üründen eklendiyse barkod ve kaynak. */
+  barcode?: string;
+  source?: 'off';
   createdAt: string;
 };
 
@@ -405,6 +423,11 @@ export type Settings = {
   lang?: string;
   /** Kilo hatırlatma sıklığı (ana ekrandaki kilo daveti). Varsayılan 'weekly'. */
   weightReminder?: 'off' | 'weekly' | 'daily';
+  /**
+   * Favori besinler: miktarsız havuz ya da kullanıcı besini adları
+   * ("Tavuk göğsü (ızgara)"). Besin seçicinin en üstünde gösterilir.
+   */
+  favoriteFoods?: string[];
   /** Hedefe kalan kilo gösterilsin mi. Varsayılan gizli (false). */
   showGoalRemaining?: boolean;
   /** Dinlenme sayacı varsayılan süresi (saniye, 30–300). Varsayılan 60. */

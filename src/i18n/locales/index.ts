@@ -20,6 +20,7 @@ import homev2 from './homev2';
 import restv2 from './restv2';
 import dietsetupv2 from './dietsetupv2';
 import sportv2 from './sportv2';
+import revize from './revize';
 
 /**
  * Bütün alan sözlükleri. Yeni bir alan dosyası eklenince buraya da yazılır.
@@ -48,4 +49,5 @@ export const LOCALE_BUNDLES: Bundle[] = [
   restv2,
   dietsetupv2,
   sportv2,
+  revize,
 ];

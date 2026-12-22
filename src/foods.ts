@@ -545,6 +545,8 @@ export function poolFoodByName(name: string): FoodDef | undefined {
  * Türkçede her zaman havuzdaki adı döndürür.
  */
 export function foodName(food: FoodDef | string): string {
+  // Hızlı kalori satırı (quickLog.ts → QUICK_ADD_NAME) kayıtta Türkçe kalır
+  if (food === 'Hızlı ekleme') return getLang() === 'tr' ? food : t('rev.quickName');
   const def = typeof food === 'string' ? poolFoodByName(food) : food;
   if (!def) return typeof food === 'string' ? food : '';
   if (getLang() === 'tr') return def.name;

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { unitLabel } from '../dietLog';
-import { foodName } from '../foods';
+import { foodName, poolFoodByName } from '../foods';
 import { getLocale, t } from '../i18n';
 import { useKeyboardPad } from '../keyboard';
 import {
@@ -14,11 +14,14 @@ import {
   searchFoods,
   Slot,
 } from '../foods';
+import { isFavorite, quickAddFood, recentFoods, RecentFood, toggleFavorite } from '../quickLog';
+import { matchScore } from '../search';
 import { useStore } from '../store';
 import { radius } from '../theme';
 import { colors, themedStyles } from '../themeContext';
 import { Food, UserFood } from '../types';
-import { parseNum } from '../utils';
+import { parseNum, todayKey } from '../utils';
+import PackagedSearch from './PackagedSearch';
 import KeyboardScroll from './KeyboardScroll';
 import { Button, Card, Chip, DismissBackdrop, Field, Muted, Row } from './ui';
 
@@ -42,7 +45,60 @@ function toFood(src: Source, amount: number): Food {
     p: Math.round(src.p * k * 10) / 10,
     c: Math.round(src.c * k * 10) / 10,
     f: Math.round(src.f * k * 10) / 10,
+    ...('fiber' in src && src.fiber != null ? { fiber: Math.round(src.fiber * k * 10) / 10 } : {}),
+    ...('sugar' in src && src.sugar != null ? { sugar: Math.round(src.sugar * k * 10) / 10 } : {}),
+    ...('sodium' in src && src.sodium != null ? { sodium: Math.round(src.sodium * k) } : {}),
   };
+}
+
+/**
+ * Miktarsız addan miktar adımının kaynağı: önce havuz, sonra kullanıcının
+ * besinleri, en son o besinin son eklenen satırı (tek porsiyon olarak).
+ */
+function sourceFor(base: string, userFoods: UserFood[], recent?: RecentFood): Source | null {
+  const pool = poolFoodByName(base);
+  if (pool) return pool;
+  const k = base.toLocaleLowerCase('tr-TR');
+  const mine = userFoods.find((f) => f.name.toLocaleLowerCase('tr-TR') === k);
+  if (mine) return { ...mine, kind: 'free' };
+  if (recent && recent.amount != null && recent.unit) {
+    const f = recent.last;
+    return {
+      id: `recent-${k}`,
+      name: base,
+      unit: recent.unit,
+      per: recent.amount,
+      kcal: f.kcal,
+      p: f.p,
+      c: f.c,
+      f: f.f,
+      createdAt: '',
+      kind: 'free',
+    };
+  }
+  return null;
+}
+
+/** Miktar adımındaki hazır miktarlar: son miktar, havuzun alt/orta/üst porsiyonu. */
+function portionChips(src: Source, last?: number | null): number[] {
+  const out: number[] = [];
+  const push = (n: number | undefined | null) => {
+    if (n == null || !Number.isFinite(n) || n <= 0) return;
+    const v = src.unit === 'adet' ? Math.round(n * 2) / 2 : Math.round(n);
+    if (!out.includes(v)) out.push(v);
+  };
+  push(last);
+  if ('min' in src && src.min != null && src.max != null) {
+    const step = src.step ?? 1;
+    push(src.min);
+    push(Math.round((src.min + src.max) / 2 / step) * step);
+    push(src.max);
+  } else if (src.unit === 'adet') {
+    [1, 2, 3].forEach(push);
+  } else {
+    [src.per, src.per * 1.5, src.per * 2].forEach(push);
+  }
+  return out.slice(0, 4);
 }
 
 type CustomDraft = {
@@ -76,7 +132,7 @@ export default function FoodPicker({
 }) {
   const insets = useSafeAreaInsets();
   const pad = useKeyboardPad(insets.bottom + 12);
-  const { userFoods, addUserFood, removeUserFood } = useStore();
+  const { userFoods, addUserFood, removeUserFood, dietLogs, settings, updateSettings } = useStore();
 
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<FoodKind | null>(null);
@@ -84,15 +140,22 @@ export default function FoodPicker({
   const [amount, setAmount] = useState('');
   const [creating, setCreating] = useState(false);
   const [custom, setCustom] = useState<CustomDraft>(emptyCustom);
+  const [quick, setQuick] = useState<{ kcal: string; p: string } | null>(null);
+  const [packaged, setPackaged] = useState(false);
+  /** Miktar adımı son kullanılanlardan açıldıysa son miktar. */
+  const [lastAmount, setLastAmount] = useState<number | null>(null);
+
+  const recents = useMemo(() => recentFoods(dietLogs, 8, todayKey()), [dietLogs]);
+  const favorites = settings.favoriteFoods ?? [];
 
   const results = useMemo(() => searchFoods(query, kind ?? undefined, slot), [query, kind, slot]);
 
   // Not: besin adları (f.name) şimdilik havuzdaki Türkçe adla gösteriliyor;
   // dietData alanının besin adı çeviri fonksiyonuna bağlanacak.
   const mine = useMemo<Source[]>(() => {
-    const q = query.trim().toLocaleLowerCase('tr-TR');
+    const q = query.trim();
     return userFoods
-      .filter((f) => !q || f.name.toLocaleLowerCase('tr-TR').includes(q) || foodName(f.name).toLocaleLowerCase(getLocale()).includes(q))
+      .filter((f) => !q || matchScore(q, [f.name, foodName(f.name)]) > 0)
       .map((f) => ({ ...f, kind: 'free' as const }));
   }, [userFoods, query]);
 
@@ -105,11 +168,38 @@ export default function FoodPicker({
     return KIND_ORDER.filter((k) => map.has(k)).map((k) => ({ kind: k, items: map.get(k)! }));
   }, [results]);
 
-  const open = (src: Source) => {
+  const open = (src: Source, last?: number | null) => {
     setSelected(src);
-    // Hazır besinlerde makul bir alt porsiyon var; kendi besinlerinde yok
-    const suggested = 'min' in src && src.min ? src.min : src.per;
+    setLastAmount(last ?? null);
+    // Son miktar varsa o; yoksa hazır besinlerde makul bir alt porsiyon
+    const suggested = last ?? ('min' in src && src.min ? src.min : src.per);
     setAmount(String(suggested));
+  };
+
+  /** Son kullanılan ya da favori besine dokunuş: miktar adımı son miktarla açılır. */
+  const openBase = (base: string) => {
+    const recent = recents.find((r) => r.base.toLocaleLowerCase('tr-TR') === base.toLocaleLowerCase('tr-TR'));
+    const src = sourceFor(base, userFoods, recent);
+    if (src) {
+      open(src, recent?.amount ?? null);
+      return;
+    }
+    // Miktarsız satır (ör. kendi yazdığı yemek): olduğu gibi tekrar eklenir
+    if (recent) onPick(recent.last);
+  };
+
+  const toggleFav = (base: string) =>
+    updateSettings({ favoriteFoods: toggleFavorite(settings.favoriteFoods, base) });
+
+  const confirmQuick = () => {
+    if (!quick) return;
+    const kcal = parseNum(quick.kcal);
+    if (kcal == null || kcal <= 0) {
+      Alert.alert(t('rev.picker.quickRequired'));
+      return;
+    }
+    onPick(quickAddFood(kcal, parseNum(quick.p)));
+    setQuick(null);
   };
 
   const confirm = () => {
@@ -121,6 +211,7 @@ export default function FoodPicker({
     }
     onPick(toFood(selected, n));
     setSelected(null);
+    setLastAmount(null);
     setAmount('');
   };
 
@@ -178,7 +269,19 @@ export default function FoodPicker({
           {selected ? (
             <View style={{ marginTop: 16 }}>
               <Card tone="accent">
-                <Text style={s.pickName}>{foodName(selected.name)}</Text>
+                <Row style={{ alignItems: 'center' }}>
+                  <Text style={[s.pickName, { flex: 1 }]}>{foodName(selected.name)}</Text>
+                  <Pressable
+                    onPress={() => toggleFav(selected.name)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isFavorite(favorites, selected.name) ? t('rev.picker.favRemove') : t('rev.picker.favAdd')
+                    }
+                  >
+                    <Text style={s.star}>{isFavorite(favorites, selected.name) ? '★' : '☆'}</Text>
+                  </Pressable>
+                </Row>
                 <Muted style={{ marginTop: 4 }}>
                   {`${selected.per} ${unitLabel(selected.unit)} = `}
                   {t('diet.kcalMacros', {
@@ -190,13 +293,24 @@ export default function FoodPicker({
                 </Muted>
               </Card>
 
-              <View style={{ marginTop: 14 }}>
+              <Text style={[s.label, { marginTop: 14 }]}>{t('rev.picker.portions')}</Text>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {portionChips(selected, lastAmount).map((n) => (
+                  <Chip
+                    key={n}
+                    label={`${n} ${unitLabel(selected.unit)}`}
+                    active={parseNum(amount) === n}
+                    onPress={() => setAmount(String(n))}
+                  />
+                ))}
+              </Row>
+
+              <View style={{ marginTop: 12 }}>
                 <Field
                   label={t('diet.amountLabel', { unit: unitLabel(selected.unit) })}
                   value={amount}
                   onChangeText={setAmount}
                   keyboardType="decimal-pad"
-                  autoFocus
                 />
               </View>
 
@@ -223,6 +337,47 @@ export default function FoodPicker({
                 <Button title={t('diet.picker.add')} onPress={confirm} style={{ flex: 1.3 }} />
               </Row>
             </View>
+          ) : quick ? (
+            /* Hızlı kalori: arama yok, yalnızca kcal (ve isterse protein) */
+            <KeyboardScroll style={{ marginTop: 14 }} padKeyboard={false}>
+              <Text style={s.pickName}>{t('rev.picker.quickTitle')}</Text>
+              <Muted style={{ marginTop: 6, lineHeight: 19 }}>{t('rev.picker.quickHint')}</Muted>
+              <Row style={{ marginTop: 14 }}>
+                <Field
+                  label={t('rev.picker.quickKcal')}
+                  value={quick.kcal}
+                  onChangeText={(v) => setQuick((q) => (q ? { ...q, kcal: v } : q))}
+                  keyboardType="number-pad"
+                  autoFocus
+                />
+                <Field
+                  label={t('rev.picker.quickProtein')}
+                  value={quick.p}
+                  onChangeText={(v) => setQuick((q) => (q ? { ...q, p: v } : q))}
+                  keyboardType="decimal-pad"
+                  placeholder={t('common.optional')}
+                />
+              </Row>
+              <Row style={{ marginTop: 18 }}>
+                <Button title={t('common.back')} variant="ghost" onPress={() => setQuick(null)} style={{ flex: 1 }} />
+                <Button title={t('rev.picker.quickAdd')} onPress={confirmQuick} style={{ flex: 1.3 }} />
+              </Row>
+            </KeyboardScroll>
+          ) : packaged ? (
+            <PackagedSearch
+              onBack={() => setPackaged(false)}
+              onChoose={(food) => {
+                setPackaged(false);
+                // Aynı barkod daha önce kaydedildiyse ikinci kez eklenmez
+                const known = food.barcode ? userFoods.find((u) => u.barcode === food.barcode) : undefined;
+                if (known) {
+                  open({ ...known, kind: 'free' });
+                  return;
+                }
+                addUserFood(food);
+                open({ ...food, id: 'new', createdAt: new Date().toISOString(), kind: 'free' });
+              }}
+            />
           ) : creating ? (
             /* Yeni besin oluşturma */
             <KeyboardScroll style={{ marginTop: 14 }} padKeyboard={false}>
@@ -343,11 +498,75 @@ export default function FoodPicker({
               </ScrollView>
 
               <KeyboardScroll style={{ flex: 1, marginTop: 12 }} padKeyboard={false}>
+                <Row>
+                  <Button
+                    title={t('rev.picker.quick')}
+                    variant="soft"
+                    onPress={() => setQuick({ kcal: '', p: '' })}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    title={t('rev.picker.packaged')}
+                    variant="soft"
+                    onPress={() => setPackaged(true)}
+                    style={{ flex: 1 }}
+                  />
+                </Row>
                 <Button
                   title={`+ ${t('diet.picker.create')}`}
-                  variant="soft"
+                  variant="ghost"
                   onPress={() => setCreating(true)}
+                  style={{ marginTop: 8 }}
                 />
+
+                {/* Arama boşken: önce favoriler, sonra son kullanılanlar */}
+                {!query.trim() && favorites.length > 0 && (
+                  <View style={{ marginTop: 16 }}>
+                    <Text style={s.group}>{t('rev.picker.favorites').toLocaleUpperCase(getLocale())}</Text>
+                    <Card style={{ padding: 0 }}>
+                      {favorites.map((base, i) => (
+                        <Pressable
+                          key={base}
+                          onPress={() => openBase(base)}
+                          onLongPress={() => toggleFav(base)}
+                          style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { opacity: 0.6 }]}
+                        >
+                          <Text style={s.star}>★</Text>
+                          <Text style={[s.name, { flex: 1 }]}>{foodName(base)}</Text>
+                          <Text style={s.plus}>+</Text>
+                        </Pressable>
+                      ))}
+                    </Card>
+                  </View>
+                )}
+
+                {!query.trim() && recents.length > 0 && (
+                  <View style={{ marginTop: 16 }}>
+                    <Text style={s.group}>{t('rev.picker.recent').toLocaleUpperCase(getLocale())}</Text>
+                    <Card style={{ padding: 0 }}>
+                      {recents
+                        .filter((r) => !isFavorite(favorites, r.base))
+                        .map((r, i) => (
+                          <Pressable
+                            key={r.base}
+                            onPress={() => openBase(r.base)}
+                            style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { opacity: 0.6 }]}
+                          >
+                            <View style={{ flex: 1 }}>
+                              <Text style={s.name}>{foodName(r.base)}</Text>
+                              <Text style={s.meta}>
+                                {r.amount != null && r.unit
+                                  ? t('rev.picker.lastAmount', { amount: r.amount, unit: unitLabel(r.unit) }) + ' · '
+                                  : ''}
+                                {Math.round(r.last.kcal)} kcal
+                              </Text>
+                            </View>
+                            <Text style={s.plus}>+</Text>
+                          </Pressable>
+                        ))}
+                    </Card>
+                  </View>
+                )}
 
                 {mine.length > 0 && (
                   <View style={{ marginTop: 16 }}>
@@ -461,4 +680,5 @@ const s = themedStyles((colors) => ({
   name: { color: colors.text, fontSize: 14.5, fontWeight: '600' },
   meta: { color: colors.textFaint, fontSize: 11.5, marginTop: 2 },
   plus: { color: colors.accent, fontSize: 22, fontWeight: '800' },
+  star: { color: colors.accent, fontSize: 20, fontWeight: '800' },
 }));
