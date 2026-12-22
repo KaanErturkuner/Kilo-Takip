@@ -6,7 +6,7 @@ import { foodLine, foodName } from '../foods';
 import { t } from '../i18n';
 import { useKeyboardPad } from '../keyboard';
 import { parsePortion, scaleFood, setPortion } from '../portion';
-import { extraNutrients } from '../nutrientDetail';
+import { extraNutrients, householdPortions } from '../nutrientDetail';
 import { themedStyles } from '../themeContext';
 import { Food } from '../types';
 import { parseNum } from '../utils';
@@ -101,6 +101,20 @@ export default function PortionSheet({
               placeholder={portion ? String(portion.amount) : '1'}
             />
           </View>
+
+          {portion && householdPortions(food.name).length > 0 && (
+            <View style={{ marginTop: 10, gap: 6 }}>
+              <Muted style={{ fontSize: 11.5 }}>{t('rev.household.title')}</Muted>
+              {householdPortions(food.name).map((h) => (
+                <Button
+                  key={h.unit}
+                  variant="ghost"
+                  title={t('rev.household.chip', { amount: h.amount, unit: h.unit, grams: Math.round(h.grams * h.amount) })}
+                  onPress={() => setText(String(Math.round(h.grams * h.amount)))}
+                />
+              ))}
+            </View>
+          )}
 
           {!portion && (
             <Muted style={{ marginTop: 8, fontSize: 11.5 }}>

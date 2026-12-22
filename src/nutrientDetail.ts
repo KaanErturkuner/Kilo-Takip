@@ -34,3 +34,10 @@ export function extraNutrients(foodName: string): ExtraNutrients | null {
     scaledToGrams: grams,
   };
 }
+
+/** Ev ölçüleri (yemek kaşığı, dilim vb.) — gram karşılığıyla. Yoksa boş liste. */
+export function householdPortions(foodName: string): { unit: string; amount: number; grams: number }[] {
+  const portion = parsePortion(foodName);
+  const pool = poolFoodByName(portion?.base ?? foodName);
+  return (pool && FDC_NUTRIENTS[pool.id]?.portions) || [];
+}

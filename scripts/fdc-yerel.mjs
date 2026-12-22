@@ -158,6 +158,50 @@ for (const setDir of sets) {
   }
 }
 
+// --- Ev ölçüleri (USDA food_portion): yemek kaşığı, çay kaşığı, bardak, dilim ---
+/** Ölçü metninden (birim adı ya da açıklama) Türkçe ev ölçüsünü seçer. */
+function householdLabel(text) {
+  const t = text.toLowerCase();
+  if (/\btablespoons?\b|\btbsp\b/.test(t)) return 'yemek kaşığı';
+  if (/\bteaspoons?\b|\btsp\b/.test(t)) return 'çay kaşığı';
+  if (/\bcups?\b/.test(t)) return 'bardak';
+  if (/\bslices?\b/.test(t)) return 'dilim';
+  return null;
+}
+const portions = new Map(); // fdc → [{unit, amount, grams}]
+for (const setDir of sets) {
+  let names;
+  let rows;
+  try {
+    const mu = parseCsv(readFileSync(join(setDir, 'measure_unit.csv'), 'utf8'));
+    mu.shift();
+    names = new Map(mu.map((r) => [r[0], r[1]]));
+    rows = parseCsv(readFileSync(join(setDir, 'food_portion.csv'), 'utf8'));
+  } catch {
+    continue;
+  }
+  // header: id, fdc_id, seq_num, amount, measure_unit_id, portion_description, modifier, gram_weight, ...
+  const header = rows.shift();
+  const iFdc = header.indexOf('fdc_id');
+  const iAmt = header.indexOf('amount');
+  const iMu = header.indexOf('measure_unit_id');
+  const iGw = header.indexOf('gram_weight');
+  const iDesc = header.indexOf('portion_description');
+  const iMod = header.indexOf('modifier');
+  for (const r of rows) {
+    if (!fdcIds.has(r[iFdc])) continue;
+    const label = householdLabel(`${names.get(r[iMu]) ?? ''} ${r[iDesc] ?? ''} ${r[iMod] ?? ''}`);
+    const grams = Number(r[iGw]);
+    const amount = Number(r[iAmt]);
+    if (!label || !(grams > 0) || !(amount > 0)) continue;
+    if (!portions.has(r[iFdc])) portions.set(r[iFdc], []);
+    const list = portions.get(r[iFdc]);
+    if (!list.some((p) => p.unit === label)) {
+      list.push({ unit: label, amount, grams: Math.round(grams / amount) });
+    }
+  }
+}
+
 // Foundation'da nutrient_id yerine nutrient_nbr kullanılan sürümler için yedek:
 // bulunamayan kimlikler SR Legacy değerleriyle tamamlanır (zaten döngüde).
 const round = (n) => (n == null || !Number.isFinite(n) ? null : Math.round(n * 10) / 10);
@@ -183,6 +227,8 @@ for (const c of chosen) {
     fiber: round(v[NUT.fiber]),
     sugar: round(v[NUT.sugar]),
     sodium: round(v[NUT.sodium]), // mg / 100 g
+    // Bir ölçü birimi kaç gram: "1 yemek kaşığı" = grams / amount (1 birim için)
+    portions: portions.get(c.hit.fdc) ?? [],
   };
   outEntries.push(`  ${c.id}: ${JSON.stringify(entry)},`);
 
@@ -207,6 +253,8 @@ export type FdcNutrients = {
   fiber?: number | null;
   sugar?: number | null;
   sodium?: number | null;
+  /** Ev ölçüleri: birim başına gram (USDA). */
+  portions: { unit: string; amount: number; grams: number }[];
 };
 
 export const FDC_NUTRIENTS: Record<string, FdcNutrients> = {

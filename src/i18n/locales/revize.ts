@@ -69,6 +69,8 @@ const tr: Dict = {
   // Besin ek değerleri (USDA)
   'rev.extra.scaled': 'Lif {fiber} g · Şeker {sugar} g · Sodyum {sodium} mg',
   'rev.extra.per100': '100 g başına: lif {fiber} g · şeker {sugar} g · sodyum {sodium} mg',
+  'rev.household.title': 'Ev ölçüsüyle gir (USDA ortalaması):',
+  'rev.household.chip': '{amount} {unit} ≈ {grams} g',
 };
 
 const en: Dict = {
@@ -124,6 +126,8 @@ const en: Dict = {
   'rev.attr.offl': 'Packaged food data: Open Food Facts contributors, ODbL licence.',
   'rev.extra.scaled': 'Fiber {fiber} g · Sugar {sugar} g · Sodium {sodium} mg',
   'rev.extra.per100': 'Per 100 g: fiber {fiber} g · sugar {sugar} g · sodium {sodium} mg',
+  'rev.household.title': 'Enter by household measure (USDA average):',
+  'rev.household.chip': '{amount} {unit} ≈ {grams} g',
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };
