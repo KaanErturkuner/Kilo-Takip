@@ -6,6 +6,7 @@ import { foodLine, foodName } from '../foods';
 import { t } from '../i18n';
 import { useKeyboardPad } from '../keyboard';
 import { parsePortion, scaleFood, setPortion } from '../portion';
+import { extraNutrients } from '../nutrientDetail';
 import { themedStyles } from '../themeContext';
 import { Food } from '../types';
 import { parseNum } from '../utils';
@@ -40,6 +41,7 @@ export default function PortionSheet({
 
   if (!food) return null;
 
+  const extra = extraNutrients(food.name);
   const value = parseNum(text);
   const preview =
     value && value > 0
@@ -75,6 +77,15 @@ export default function PortionSheet({
               }),
             })}
           </Muted>
+          {extra && (extra.fiber != null || extra.sugar != null || extra.sodiumMg != null) ? (
+            <Muted style={{ marginTop: 6 }}>
+              {t(extra.scaledToGrams != null ? 'rev.extra.scaled' : 'rev.extra.per100', {
+                fiber: extra.fiber ?? '–',
+                sugar: extra.sugar ?? '–',
+                sodium: extra.sodiumMg ?? '–',
+              })}
+            </Muted>
+          ) : null}
 
           <View style={{ marginTop: 16, gap: 12 }}>
             <Field

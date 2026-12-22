@@ -66,6 +66,9 @@ const tr: Dict = {
   'rev.export.csvTitle': 'Günlük veriler (CSV)',
   'rev.export.failed': 'Dışa aktarılamadı',
   'rev.attr.offl': 'Paketli ürün verisi: Open Food Facts katkıcıları, ODbL lisansı.',
+  // Besin ek değerleri (USDA)
+  'rev.extra.scaled': 'Lif {fiber} g · Şeker {sugar} g · Sodyum {sodium} mg',
+  'rev.extra.per100': '100 g başına: lif {fiber} g · şeker {sugar} g · sodyum {sodium} mg',
 };
 
 const en: Dict = {
@@ -119,6 +122,8 @@ const en: Dict = {
   'rev.export.csvTitle': 'Daily data (CSV)',
   'rev.export.failed': 'Export failed',
   'rev.attr.offl': 'Packaged food data: Open Food Facts contributors, ODbL licence.',
+  'rev.extra.scaled': 'Fiber {fiber} g · Sugar {sugar} g · Sodium {sodium} mg',
+  'rev.extra.per100': 'Per 100 g: fiber {fiber} g · sugar {sugar} g · sodium {sodium} mg',
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };
