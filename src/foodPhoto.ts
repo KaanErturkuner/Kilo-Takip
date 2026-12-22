@@ -1,5 +1,7 @@
 import { File } from 'expo-file-system';
+import { aliasesOf } from './foodAliases';
 import { FoodDef, visibleFoods } from './foods';
+import { foldCore } from './search';
 import { getLang, t } from './i18n';
 import { supabase } from './supabase';
 
@@ -124,17 +126,18 @@ export async function analyzeFoodPhoto(base64: string, mime: string): Promise<Ph
 /* ------------------------------------------------------------------ */
 
 /**
- * Karşılaştırma için ad: küçük harf, parantez içi ve fazla boşluk atılır.
- * Havuz Türkçe olduğu için arayüz dilinden bağımsız olarak 'tr-TR' kullanılır.
+ * Karşılaştırma için ad: Türkçe harfler katlanır (ş→s, ı→i …), parantez içi
+ * ve noktalama atılır. Böylece "tavuk gogsu" ile "Tavuk göğsü (ızgara)" eşleşir.
  */
 function normName(s: string): string {
-  return s.toLocaleLowerCase('tr-TR').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+  return foldCore(s);
 }
 
 /**
- * Kullanıcının yazdığı ada en uygun havuz besini. Önce tam eşleşme; yoksa
- * kısa aramalarda yanlış besin çıkmasın diye en az 4 harf şartı ile içeren
- * ya da içerilen ad aranır (en kısa / en uzun ad kazanır). Eşleşme yoksa null.
+ * Kullanıcının yazdığı ada en uygun havuz besini. Önce tam eşleşme, sonra
+ * yalnızca tek bir besine ait günlük ad (`foodAliases.ts`); yoksa kısa
+ * aramalarda yanlış besin çıkmasın diye en az 4 harf şartı ile içeren ya da
+ * içerilen ad aranır (en kısa / en uzun ad kazanır). Eşleşme yoksa null.
  */
 export function findPoolFood(name: string): FoodDef | null {
   const q = normName(name);
@@ -142,6 +145,8 @@ export function findPoolFood(name: string): FoodDef | null {
   const pool = visibleFoods();
   const exact = pool.find((f) => normName(f.name) === q);
   if (exact) return exact;
+  const byAlias = pool.filter((f) => aliasesOf(f.id).some((a) => normName(a) === q));
+  if (byAlias.length === 1) return byAlias[0];
   if (q.length >= 4) {
     const within = pool.filter((f) => normName(f.name).includes(q)).sort(
       (a, b) => normName(a.name).length - normName(b.name).length

@@ -10,7 +10,9 @@
  */
 
 import { formatNumber, getLang, hasKey, Lang, t } from './i18n';
+import { aliasesOf } from './foodAliases';
 import { parsePortion } from './portion';
+import { matchScore } from './search';
 
 export type FoodKind =
   | 'protein'
@@ -570,20 +572,28 @@ export function foodLine(line: string): string {
 }
 
 /**
- * Diyet düzenleyicideki arama kutusu için. Türkçe havuz adında, geçerli
- * dildeki adında ve tür adında arar.
+ * Besin seçicideki arama kutusu için. Türkçe havuz adında, geçerli dildeki
+ * adında, günlük dildeki karşılıklarında (`foodAliases.ts`) ve tür adında
+ * arar. Türkçe karakter yazılmasa da ("tavuk gogsu") ve bir harf kaçsa da
+ * bulur; sonuçlar eşleşme gücüne göre sıralanır.
  */
 export function searchFoods(query: string, kind?: FoodKind, slot?: Slot): FoodDef[] {
-  const q = query.trim().toLocaleLowerCase('tr-TR');
-  const ql = query.trim().toLocaleLowerCase();
-  return visibleFoods().filter((f) => {
+  const pool = visibleFoods().filter((f) => {
     if (kind && f.kind !== kind) return false;
     if (slot && !f.slots.includes(slot)) return false;
-    if (!q) return true;
-    return (
-      f.name.toLocaleLowerCase('tr-TR').includes(q) ||
-      foodName(f).toLocaleLowerCase().includes(ql) ||
-      kindLabel(f.kind).toLocaleLowerCase().includes(ql)
-    );
+    return true;
   });
+  if (!query.trim()) return pool;
+  return pool
+    .map((f) => ({
+      f,
+      score: Math.max(
+        matchScore(query, [f.name, foodName(f), ...aliasesOf(f.id)]),
+        // Tür adı ("meyve", "içecek") yalnızca zayıf bir ipucu
+        Math.min(5, matchScore(query, [kindLabel(f.kind)]))
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.f);
 }
