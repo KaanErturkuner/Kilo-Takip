@@ -16,6 +16,7 @@ import {
   useSmoothNumber,
 } from '../components/ui';
 import { dayMealsWithSlots, dayTotalsOf, hhmm, mealLabel, mealTimeOf, MealView, sumItems } from '../dietLog';
+import { mealForText } from '../foodText';
 import { t } from '../i18n';
 import { targetText } from '../onboarding';
 import { useStore } from '../store';
@@ -160,8 +161,16 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
   /** Tabak: günün tüm öğünlerinin makrosu. */
   const dayMacros = useMemo(() => sumItems(meals.flatMap((m) => m.items)), [meals]);
 
-  /** "Öğün ekle": adı boş numaralı bir öğün açar; kaydedilince yalnızca bugüne yazılır. */
+  /**
+   * "Öğün ekle": şu anki saate denk gelen öğünü açar (Mini'deki saat mantığı);
+   * o öğün yoksa adı boş numaralı bir öğün açar. Kaydedilince yalnızca bugüne yazılır.
+   */
   const addMeal = () => {
+    const current = mealForText('', new Date());
+    if (meals.some((m) => m.name === current)) {
+      setSheet(current);
+      return;
+    }
     let n = meals.length + 1;
     const taken = new Set(meals.map((m) => m.name));
     while (taken.has(t('diet.meal.numbered', { n }))) n += 1;
