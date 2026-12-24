@@ -11,7 +11,18 @@ import { Alert } from 'react-native';
 import { useAuth } from './auth';
 import { t } from './i18n';
 import { KEYS, load, save } from './storage';
-import { hasContent, mergeById, mergeSnapshots, pullCloud, pushCloud, Snapshot } from './sync';
+import {
+  cloudStamp,
+  hasContent,
+  mergeSnapshots,
+  pullCloud,
+  PullResult,
+  pushCloud,
+  sameHashes,
+  Snapshot,
+  snapshotHashes,
+  SyncBase,
+} from './sync';
 import { SEED_ACTIVE_WEIGHT } from './seed';
 import { DEFAULT_REMINDERS } from './notifications';
 import { toKey, uid } from './utils';
@@ -52,6 +63,9 @@ const DEFAULT_SETTINGS: Settings = {
  * eksik alanları varsayılanlarla tamamlar.
  */
 /** Sıfır durum: hem yeni hesapta hem "her şeyi sıfırla"da kullanılır. */
+/** Araya başka cihazın yazması girdi; eşitleme baştan denenir. */
+const CONFLICT = 'conflict';
+
 function makeEmptySnapshot(): Snapshot {
   return {
     version: 1,
@@ -340,13 +354,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  /** Buluta gitmemiş değişiklik işareti (cihazda da saklanır). */
-  const unsyncedRef = useRef<boolean | 'reset'>(false);
-  const setUnsynced = useCallback((v: boolean) => {
-    if (v && unsyncedRef.current) return; // zaten işaretli; 'reset' korunur
-    unsyncedRef.current = v;
-    save(KEYS.unsynced, v);
+  /** Son eşitlenen hâlin özeti (cihazda da saklanır). */
+  const baseRef = useRef<SyncBase | null>(null);
+  const setBase = useCallback((base: SyncBase | null) => {
+    baseRef.current = base;
+    save(KEYS.syncBase, base);
   }, []);
+  /** Bulut işlemleri sırayla yürür; üst üste binen iki gönderim birbirini ezmesin. */
+  const syncQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const run = syncQueue.current.then(job, job);
+    syncQueue.current = run.catch(() => undefined);
+    return run;
+  }, []);
+  /** Verilen hâli olduğu gibi buluta yazar ve özeti yeniler. Hata metni ya da null döner. */
+  const pushAs = useCallback(
+    async (userId: string, s: Snapshot, expected?: string): Promise<string | null> => {
+      const res = await pushCloud(userId, s, expected);
+      if ('conflict' in res) return CONFLICT;
+      if ('error' in res) return res.error;
+      setBase({ stamp: res.stamp, hashes: snapshotHashes(s) });
+      return null;
+    },
+    [setBase]
+  );
 
   const removeWorkout = useCallback((id: string) => {
     // Salon seansı aynı id'yi taşır; kalırsa "geçen sefer" ve rekor silinen kayıttan okunur
@@ -722,12 +753,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     save(KEYS.miniReportDay, null);
     // Rozetler yeniden kazanılınca tekrar kutlansın.
     save(KEYS.badgesSeen, null);
-    // Oturum açıksa buluttaki kopya da hemen boşaltılır. Gönderilemezse işaret
-    // kalır; sonraki açılışta eski bulut verisi geri birleştirilmez.
-    unsyncedRef.current = 'reset';
-    save(KEYS.unsynced, 'reset');
-    if (user) void pushCloud(user.id, makeEmptySnapshot());
-  }, [user]);
+    // Oturum açıksa buluttaki kopya da hemen boşaltılır. Gönderilemezse özet eski
+    // kalır; sonraki eşitleme kayıtların silindiğini oradan anlar.
+    if (baseRef.current) setBase({ ...baseRef.current, reset: true });
+    if (user) void enqueue(() => pushAs(user.id, makeEmptySnapshot()));
+  }, [user, enqueue, pushAs, setBase]);
 
   // ---- Bulut senkronizasyonu -------------------------------------------------
 
@@ -813,6 +843,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     save(KEYS.settings, st);
   }, []);
 
+  /**
+   * Tek eşitleme adımı: bulutta başka cihazın yazdığı bir şey varsa önce onu
+   * birleştirir, sonra farkı gönderir. Hata metni ya da null döner.
+   */
+  const syncOnce = useCallback(
+    async (userId: string, pulled?: PullResult): Promise<string | null> => {
+      let err: string | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const st = await cloudStamp(userId);
+        if ('error' in st) return st.error;
+
+        let remote: PullResult | null = null;
+        if (st.stamp && st.stamp !== baseRef.current?.stamp) {
+          // Önceden indirilen kopya yalnız hâlâ güncelse kullanılır
+          remote =
+            pulled?.kind === 'found' && pulled.updatedAt === st.stamp ? pulled : await pullCloud(userId);
+          if (remote.kind === 'error') return remote.message;
+        }
+
+        let target = snapshotRef.current;
+        if (remote?.kind === 'found') {
+          const merged = mergeSnapshots(target, remote.snapshot, baseRef.current);
+          merged.settings = mergeSettings(merged.settings);
+          const hashes = snapshotHashes(merged);
+          if (!sameHashes(hashes, snapshotHashes(target))) applySnapshot(merged);
+          target = merged;
+          if (sameHashes(snapshotHashes(remote.snapshot), hashes)) {
+            setBase({ stamp: remote.updatedAt, hashes });
+            return null;
+          }
+        } else if (st.stamp && baseRef.current && sameHashes(baseRef.current.hashes, snapshotHashes(target))) {
+          return null; // gönderilecek bir şey yok
+        }
+        const expected = remote?.kind === 'found' ? remote.updatedAt : (st.stamp ?? undefined);
+        err = await pushAs(userId, target, expected);
+        if (err !== CONFLICT) return err;
+      }
+      return err;
+    },
+    [applySnapshot, pushAs, setBase]
+  );
+
   /** Giriş yapıldığında bulutla uzlaş: indir, yoksa yükle, hesap değiştiyse temizle. */
   useEffect(() => {
     if (!ready || !authReady) return;
@@ -827,10 +899,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSyncStatus('syncing');
       const lastUser = await load<string | null>(KEYS.lastUser, null);
       const switched = lastUser != null && lastUser !== user.id;
-      const unsynced = await load<boolean | 'reset'>(KEYS.unsynced, false);
+      const base = await load<SyncBase | null>(KEYS.syncBase, null);
       if (!alive) return;
-      unsyncedRef.current = switched ? false : unsynced;
-      if (switched) save(KEYS.unsynced, false);
+      // Çıkışta silinen depoda hesap işareti de yoktur; geride kalmış bir özete güvenilmez
+      if (lastUser !== user.id) setBase(null);
+      else baseRef.current = base;
       const res = await pullCloud(user.id);
       if (!alive) return;
 
@@ -838,6 +911,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // Çevrimdışıyız. Başka bir hesaba geçildiyse önceki kullanıcının
         // verisini göstermemek için yereli temizliyoruz.
         if (switched) applySnapshot(emptySnapshot());
+        else if (!baseRef.current && hasContent(snapshotRef.current)) {
+          // Eski sürümden ilk açılış çevrimdışı: bundan sonraki düzenlemeler ayırt edilebilsin
+          setBase({ stamp: '', hashes: snapshotHashes(snapshotRef.current), provisional: true });
+        }
         setSyncError(res.message);
         setSyncStatus('offline');
         setCloudReady(!switched);
@@ -845,32 +922,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (res.kind === 'found') {
-        // Spor kayıtları id'ye göre birleşir: bu cihazda bulutta henüz olmayan antrenman kaybolmasın.
-        const local = snapshotRef.current;
-        // Hesap değiştiyse önceki kişinin kaydı yeni hesaba karışmasın: yalnız bulut.
-        const merged: Snapshot = switched
-          ? res.snapshot
-          : unsynced === 'reset'
-            ? local
-            : unsynced
-              ? mergeSnapshots(local, res.snapshot)
-              : {
-                  ...res.snapshot,
-                  workouts: mergeById(local.workouts, res.snapshot.workouts),
-                  gymSessions: mergeById(local.gymSessions, res.snapshot.gymSessions),
-                };
-        applySnapshot(merged);
-        setLastSyncedAt(res.updatedAt);
-        const cloudCount = (res.snapshot.workouts?.length ?? 0) + (res.snapshot.gymSessions?.length ?? 0);
-        const mergedCount = (merged.workouts?.length ?? 0) + (merged.gymSessions?.length ?? 0);
-        if (!switched && (unsynced || mergedCount !== cloudCount)) {
-          const err = await pushCloud(user.id, merged);
-          if (!err) setUnsynced(false);
+        if (switched) {
+          // Hesap değişti: önceki kişinin kaydı yeni hesaba karışmasın, yalnız bulut
+          const cloud = { ...res.snapshot, settings: mergeSettings(res.snapshot.settings) };
+          applySnapshot(cloud);
+          setBase({ stamp: res.updatedAt, hashes: snapshotHashes(cloud) });
+        } else {
+          // Gönderim başarısızsa özet eski kalır, sonraki eşitlemede yeniden denenir
+          await enqueue(() => syncOnce(user.id, res));
         }
       } else if (switched || !hasContent(snapshotRef.current)) {
         // Yeni hesap, taşınacak veri yok
         applySnapshot(emptySnapshot());
-        await pushCloud(user.id, emptySnapshot());
+        await enqueue(() => pushAs(user.id, emptySnapshot()));
       } else {
         // Bulut boş ama cihazda kayıt var — kullanıcıya soralım
         const migrate = await new Promise<boolean>((resolve) => {
@@ -887,7 +951,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!alive) return;
         const toPush = migrate ? snapshotRef.current : emptySnapshot();
         if (!migrate) applySnapshot(toPush);
-        await pushCloud(user.id, toPush);
+        await enqueue(() => pushAs(user.id, toPush));
       }
 
       await save(KEYS.lastUser, user.id);
@@ -905,25 +969,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, authReady, user?.id]);
 
   /** Veri değiştikçe buluta yaz — yazma trafiğini kısmak için gecikmeli. */
-  const firstPushRef = useRef(true);
   useEffect(() => {
-    if (!user || !cloudReady) {
-      firstPushRef.current = true;
-      return;
-    }
-    // Uzlaşmadan hemen sonraki ilk tur kullanıcı değişikliği değildir
-    if (firstPushRef.current) firstPushRef.current = false;
-    else setUnsynced(true);
+    if (!user || !cloudReady) return;
     const t = setTimeout(async () => {
       setSyncStatus('syncing');
-      const sent = snapshotRef.current;
-      const err = await pushCloud(user.id, sent);
+      const err = await enqueue(() => syncOnce(user.id));
       if (err) {
         setSyncError(err);
         setSyncStatus('offline');
       } else {
-        // Gönderim sürerken yeni kayıt girildiyse işaret kalsın
-        if (snapshotRef.current === sent) setUnsynced(false);
         setSyncError(null);
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
@@ -932,7 +986,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
     // user nesnesi jeton yenilenince değişir; yalnız id'ye bakılır
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot, user?.id, cloudReady, setUnsynced]);
+  }, [snapshot, user?.id, cloudReady, enqueue, syncOnce]);
 
   /** Efektlerin güncel updateSettings'e erişmesi için. */
   const updateSettingsRef = useRef(updateSettings);
@@ -954,19 +1008,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const syncNow = useCallback(async (): Promise<boolean> => {
     if (!user) return true;
     setSyncStatus('syncing');
-    const sent = snapshotRef.current;
-    const err = await pushCloud(user.id, sent);
+    const err = await enqueue(() => syncOnce(user.id));
     if (err) {
       setSyncError(err);
       setSyncStatus('offline');
       return false;
     }
-    if (snapshotRef.current === sent) setUnsynced(false);
     setSyncError(null);
     setSyncStatus('synced');
     setLastSyncedAt(new Date().toISOString());
     return true;
-  }, [user, setUnsynced]);
+  }, [user, enqueue, syncOnce]);
 
   const value = useMemo<Store>(
     () => ({

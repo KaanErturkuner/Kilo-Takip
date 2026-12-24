@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from './i18n';
 import { wipe } from './storage';
-import { supabase } from './supabase';
+import { AUTH_STORAGE_KEY, supabase } from './supabase';
 
 type AuthValue = {
   /** Oturum bilgisi okunana kadar false — açılışta giriş ekranı yanıp sönmesin diye. */
@@ -83,7 +84,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
 
       async signOut() {
-        await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          // Ağ yokken istemci oturumu silmiyor. Oturum açık kalıp yerel veri silinirse
+          // boş depo bulutla eşitlenir; bu yüzden oturum burada elle kapatılır.
+          await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+          setSession(null);
+        }
         // Telefonda başkasının verisi kalmasın; her şey bulutta duruyor.
         await wipe();
       },

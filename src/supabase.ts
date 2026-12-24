@@ -11,9 +11,13 @@ const SUPABASE_URL = 'https://dyfozrwsdrlilffewjci.supabase.co';
 const SUPABASE_ANON_KEY =
   'sb_publishable_xkfDhqRZtnrULXYB7JrfDg_JWVXu1uB';
 
+/** Oturumun cihazdaki anahtarı — kütüphanenin varsayılan adıyla aynı, açık oturumlar korunur. */
+export const AUTH_STORAGE_KEY = 'sb-dyfozrwsdrlilffewjci-auth-token';
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     // Mobilde URL üzerinden oturum yakalama yok

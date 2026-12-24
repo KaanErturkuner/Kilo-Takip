@@ -262,6 +262,9 @@ export default function GymModeScreen({
     };
   }, [rest.endsAt]);
 
+  /** Tik atılınca ipucundan doldurulan alanlar — tik kalkarsa geri alınır. */
+  const autoFilled = useRef(new Map<string, { weight?: number; reps?: number }>());
+
   /** Sete dokununca tamamlanır ve dinlenme şeridi süre seçili, durmuş halde açılır. */
   const toggleSetDone = (id: string, hint?: SetEntry) => {
     Keyboard.dismiss();
@@ -272,11 +275,26 @@ export default function GymModeScreen({
       else next.add(id);
       return next;
     });
-    if (!was) {
+    const cur = session.sets.find((x) => x.id === id);
+    if (was) {
+      // Tik kalkınca kendiliğinden doldurulan değerler geri alınır; elle değiştirilen kalır
+      const auto = autoFilled.current.get(id);
+      if (auto && cur) {
+        autoFilled.current.delete(id);
+        const undo = {
+          weight: auto.weight != null && cur.weight === auto.weight ? undefined : cur.weight,
+          reps: auto.reps != null && cur.reps === auto.reps ? undefined : cur.reps,
+        };
+        setSession((prev) => ({ ...prev, sets: prev.sets.map((x) => (x.id === id ? { ...x, ...undo } : x)) }));
+      }
+    } else {
       // Boş bırakılan alan, ipucu olarak görünen geçen seferki değerle kaydedilir
-      const cur = session.sets.find((x) => x.id === id);
       if (hint && cur) {
         const fill = { weight: cur.weight ?? hint.weight, reps: cur.reps ?? hint.reps };
+        autoFilled.current.set(id, {
+          weight: cur.weight == null ? hint.weight : undefined,
+          reps: cur.reps == null ? hint.reps : undefined,
+        });
         setSession((prev) => ({ ...prev, sets: prev.sets.map((x) => (x.id === id ? { ...x, ...fill } : x)) }));
         setRaw((r) => {
           const next = { ...r };
@@ -415,6 +433,8 @@ export default function GymModeScreen({
     text: string
   ) => {
     setRaw((r) => ({ ...r, [`${id}:${field}`]: text }));
+    // Elle yazılan değer artık kullanıcınındır; tik kalkınca silinmez
+    if (field === 'weight' || field === 'reps') delete autoFilled.current.get(id)?.[field];
     const n = parseNum(text);
     setSession((s) => ({
       ...s,

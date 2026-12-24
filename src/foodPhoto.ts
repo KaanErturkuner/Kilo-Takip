@@ -133,6 +133,9 @@ function normName(s: string): string {
   return foldCore(s);
 }
 
+/** Besin değerini değiştirmeyen niteleyiciler (katlanmış yazımla). */
+const NEUTRAL = new Set(['izgara', 'taze', 'buyuk', 'kucuk', 'orta', 'boy']);
+
 /**
  * Kullanıcının yazdığı ada en uygun havuz besini. Önce tam eşleşme, sonra
  * yalnızca tek bir besine ait günlük ad (`foodAliases.ts`); yoksa kısa
@@ -163,7 +166,9 @@ export function findPoolFood(name: string, strict = false): FoodDef | null {
   }
   const inside = pool.filter((f) => {
     const n = normName(f.name);
-    return n.length >= 3 && ` ${q}`.endsWith(` ${n}`);
+    if (n.length < 3 || !` ${q}`.endsWith(` ${n}`)) return false;
+    // Onaysız kayıtta atılan sözcük değeri değiştirmemeli: "kuru dut" dut değildir
+    return !strict || q.slice(0, -n.length).split(' ').every((w) => !w || NEUTRAL.has(w));
   }).sort((a, b) => normName(b.name).length - normName(a.name).length);
   return inside[0] ?? null;
 }

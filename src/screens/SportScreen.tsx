@@ -655,7 +655,7 @@ const s = themedStyles((colors) => ({
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkMark: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
-  detail: { paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
+  detail: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 4 },
   detailEdit: { color: colors.accent, fontSize: 13, fontWeight: '700', marginTop: 4 },
   delete: { color: colors.textFaint, fontSize: 13, fontWeight: '600' },
   toast: {

@@ -26,6 +26,8 @@ import {
  */
 export type Snapshot = {
   version: 1;
+  /** Birleştirerek yazan sürümlerin işareti; eski sürümler yazınca kaybolur. */
+  syncV?: 2;
   weights: WeightEntry[];
   diets: DietProgram[];
   analyses: BodyAnalysis[];
@@ -75,27 +77,41 @@ export async function pullCloud(userId: string): Promise<PullResult> {
   }
 }
 
-export async function pushCloud(userId: string, snapshot: Snapshot): Promise<string | null> {
+/** Bulut kaydının zaman damgası; kayıt yoksa null. Tüm veriyi indirmeden değişiklik var mı diye bakılır. */
+export async function cloudStamp(userId: string): Promise<{ stamp: string | null } | { error: string }> {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from(DATA_TABLE)
-      .upsert({ user_id: userId, data: snapshot }, { onConflict: 'user_id' });
-    return error ? error.message : null;
+      .select('updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    return error ? { error: error.message } : { stamp: (data?.updated_at as string) ?? null };
   } catch (e: any) {
-    return e?.message ?? t('app.sync.connectionFailed');
+    return { error: e?.message ?? t('app.sync.connectionFailed') };
   }
 }
 
 /**
- * İki kayıt listesini id'ye göre birleştirir. Bulutta olmayan yerel kayıtlar
- * (henüz gönderilmemiş) kaybolmaz. Aynı id'de yerel kayıt öncelikli: bu cihazda
- * en son düzenlenen. Silmeler yerelde kalır; iz (tombstone) tutulmaz.
+ * Veriyi buluta yazar; başarılıysa kaydın yeni zaman damgası döner. `expected`
+ * verilirse yalnız kayıt hâlâ o damgadaysa yazılır; araya başka cihaz girdiyse
+ * `conflict` döner ve hiçbir şey ezilmez.
  */
-export function mergeById<T extends { id: string }>(local: T[] = [], remote: T[] = []): T[] {
-  const map = new Map<string, T>();
-  for (const x of remote) map.set(x.id, x);
-  for (const x of local) map.set(x.id, x);
-  return [...map.values()];
+export async function pushCloud(
+  userId: string,
+  snapshot: Snapshot,
+  expected?: string
+): Promise<{ stamp: string } | { error: string } | { conflict: true }> {
+  const data = { ...snapshot, syncV: 2 };
+  try {
+    const query = expected
+      ? supabase.from(DATA_TABLE).update({ data }).eq('user_id', userId).eq('updated_at', expected)
+      : supabase.from(DATA_TABLE).upsert({ user_id: userId, data }, { onConflict: 'user_id' });
+    const res = await query.select('updated_at').maybeSingle();
+    if (res.error) return { error: res.error.message };
+    return res.data ? { stamp: res.data.updated_at as string } : { conflict: true };
+  } catch (e: any) {
+    return { error: e?.message ?? t('app.sync.connectionFailed') };
+  }
 }
 
 /** Kullanıcı hesabını ve bulut verisini tamamen siler. */
@@ -122,45 +138,170 @@ export function hasContent(s: Partial<Snapshot> | null | undefined): boolean {
   );
 }
 
-function mergeBy<T>(key: (x: T) => string, local: T[] = [], remote: T[] = []): T[] {
-  const map = new Map<string, T>();
-  for (const x of remote) map.set(key(x), x);
-  for (const x of local) map.set(key(x), x);
-  return [...map.values()];
+/* ------------------------------------------------------------------ */
+/* Üç yönlü birleştirme                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Son eşitlenen hâl. Kaydın tamamı değil, kayıt başına kısa bir özet saklanır;
+ * "bu cihazda ne değişti" sorusu bununla yanıtlanır.
+ */
+export type SyncBase = {
+  stamp: string;
+  hashes: Record<string, string>;
+  /** Kullanıcı her şeyi sıfırladı ve bu henüz buluta gitmedi: boş yerel kopya bilerek boş. */
+  reset?: boolean;
+  /** Bulutla hiç karşılaştırılmadan alındı (çevrimdışı ilk açılış): bulutta olmayan kayıt silinmiş sayılmaz. */
+  provisional?: boolean;
+};
+
+/** Kayıt kayıt birleşen listeler ve her birinin anahtarı. */
+const LISTS = {
+  weights: 'date',
+  measures: 'date',
+  diets: 'id',
+  analyses: 'id',
+  workouts: 'id',
+  gymSessions: 'id',
+  water: 'id',
+  labNotes: 'id',
+  labFiles: 'id',
+  userFoods: 'id',
+  recipes: 'id',
+  shoppingExtra: 'id',
+} as const;
+/** Alan alan birleşen nesneler. */
+const OBJECTS = ['plan', 'settings'] as const;
+/** Bütün olarak taşınan değerler. */
+const SCALARS = ['shoppingChecked', 'gymDraft'] as const;
+
+const path = (...parts: string[]) => JSON.stringify(parts);
+
+/** Snapshot'ı "yol → değer" tablosuna açar. */
+function flatten(s: Partial<Snapshot>): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  const put = (value: unknown, ...parts: string[]) => {
+    let key = path(...parts);
+    // Eski kayıtlarda aynı anahtar iki kez geçebilir; ikisi de korunur
+    for (let n = 2; out.has(key); n++) key = path(...parts, String(n));
+    out.set(key, value);
+  };
+  for (const [field, id] of Object.entries(LISTS)) {
+    for (const x of (s[field as keyof typeof LISTS] ?? []) as unknown as Record<string, unknown>[]) {
+      put(x, field, String(x[id]));
+    }
+  }
+  for (const d of s.dietLogs ?? []) for (const m of d.meals ?? []) put(m, 'dietLogs', d.date, m.meal);
+  for (const field of OBJECTS) {
+    for (const [k, v] of Object.entries(s[field] ?? {})) if (v !== undefined) put(v, field, k);
+  }
+  for (const field of SCALARS) if (s[field] != null) put(s[field], field);
+  return out;
+}
+
+function unflatten(flat: Map<string, unknown>): Snapshot {
+  const out: Record<string, any> = { version: 1, dietLogs: [], plan: null, settings: {}, shoppingChecked: [], gymDraft: null };
+  for (const field of Object.keys(LISTS)) out[field] = [];
+  const days = new Map<string, DietDay>();
+  for (const [key, value] of flat) {
+    const [field, k] = JSON.parse(key) as string[];
+    if (field in LISTS) out[field].push(value);
+    else if (field === 'dietLogs') {
+      if (!days.has(k)) days.set(k, { date: k, meals: [] });
+      days.get(k)!.meals.push(value as DietDay['meals'][number]);
+    } else if (field === 'plan' || field === 'settings') out[field] = { ...out[field], [k]: value };
+    else out[field] = value;
+  }
+  out.dietLogs = [...days.values()];
+  return out as Snapshot;
+}
+
+/** Anahtar sırasından bağımsız metin: veritabanı (jsonb) nesne anahtarlarını yeniden sıralar. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map((x) => stable(x ?? null)).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .filter((k) => o[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable(o[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(v ?? null);
+}
+
+/** 53 bitlik özet (cyrb53) — güvenlik için değil, değişiklik fark etmek için. */
+function hash(text: string): string {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+export function snapshotHashes(s: Partial<Snapshot>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of flatten(s)) out[k] = hash(stable(v));
+  return out;
+}
+
+export function sameHashes(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
+
+/** Bir listede en az bu kadar kayıt birden yok olduysa silme değil, okuma hatası sayılır. */
+const LOST_MIN = 4;
+
+/**
+ * Cihazdaki kopyası kaybolmuş alanlar (depo okunamadı ya da silindi). Bunlarda
+ * "yerelde yok" bilgisi "kullanıcı sildi" anlamına gelmez; bulut geçerli olur.
+ */
+function lostFields(l: Map<string, unknown>, base: SyncBase): Set<string> {
+  const lost = new Set<string>();
+  if (base.reset) return lost;
+  const field = (key: string) => (JSON.parse(key) as string[])[0];
+  const now = new Set([...l.keys()].map(field));
+  const before: Record<string, number> = {};
+  for (const key of Object.keys(base.hashes)) before[field(key)] = (before[field(key)] ?? 0) + 1;
+  for (const [f, n] of Object.entries(before)) {
+    if (f === 'gymDraft' || f === 'shoppingChecked' || now.has(f)) continue;
+    if (f === 'plan' || n >= LOST_MIN) lost.add(f);
+  }
+  // Ayarlar okunamazsa varsayılanlar gelir; kurulum tarihi yoksa kopya kayıptır
+  const setup = path('settings', 'onboardedAt');
+  if (setup in base.hashes && !l.has(setup)) lost.add('settings');
+  return lost;
 }
 
 /**
- * Bu cihazda buluta gitmemiş değişiklik varken yapılan birleştirme: kayıtlar
- * birleşir, çakışmada bu cihazdaki kazanır. Çevrimdışı girilen kilo, öğün ve
- * su kayıtları açılışta silinmesin. Çevrimdışı silinen bir kayıt geri gelebilir;
- * veri kaybetmektense bu yeğlenir.
+ * Yerel ve bulut kopyasını son eşitlenen hâle göre birleştirir: bu cihazda
+ * değişen (eklenen, düzenlenen, silinen) kayıtta yerel, gerisinde bulut geçerli.
+ * Özet yoksa (ilk eşitleme) yalnız bulutta olmayan yerel kayıtlar eklenir;
+ * çakışmada bulut kazanır.
  */
-export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
-  const byDate = (x: { date: string }) => x.date;
-  const remoteDays = new Map((remote.dietLogs ?? []).map((d) => [d.date, d]));
-  return {
-    ...remote,
-    ...local,
-    weights: mergeBy(byDate, local.weights, remote.weights),
-    measures: mergeBy(byDate, local.measures, remote.measures),
-    diets: mergeById(local.diets, remote.diets),
-    analyses: mergeById(local.analyses, remote.analyses),
-    workouts: mergeById(local.workouts, remote.workouts),
-    gymSessions: mergeById(local.gymSessions, remote.gymSessions),
-    water: mergeById(local.water, remote.water),
-    labNotes: mergeById(local.labNotes, remote.labNotes),
-    labFiles: mergeById(local.labFiles, remote.labFiles),
-    userFoods: mergeById(local.userFoods, remote.userFoods),
-    recipes: mergeById(local.recipes, remote.recipes),
-    dietLogs: mergeBy(
-      byDate,
-      local.dietLogs.map((d) => ({
-        ...d,
-        meals: mergeBy((m) => m.meal, d.meals, remoteDays.get(d.date)?.meals),
-      })),
-      remote.dietLogs
-    ),
-    plan: local.plan ?? remote.plan,
-    settings: { ...remote.settings, ...local.settings },
-  };
+export function mergeSnapshots(local: Snapshot, remote: Snapshot, base: SyncBase | null): Snapshot {
+  const l = flatten(local);
+  const r = flatten(remote);
+  const lost = base ? lostFields(l, base) : new Set<string>();
+  // Eski sürüm bulutu birleştirmeden ezer: orada olmayan kayıt silinmiş sayılamaz
+  const absentIsDeleted = base != null && !base.provisional && remote.syncV === 2;
+  const out = new Map<string, unknown>();
+  // Sıra: önce buluttakiler, sonra bu cihazda eklenenler
+  for (const key of new Set([...r.keys(), ...l.keys()])) {
+    let useLocal: boolean;
+    if (!base || lost.has((JSON.parse(key) as string[])[0])) useLocal = !r.has(key);
+    else if (l.has(key)) {
+      const changed = hash(stable(l.get(key))) !== base.hashes[key];
+      useLocal = changed || (!r.has(key) && !absentIsDeleted);
+    } else useLocal = key in base.hashes; // burada vardı, silindi
+    const from = useLocal ? l : r;
+    if (from.has(key)) out.set(key, from.get(key));
+  }
+  return unflatten(out);
 }
