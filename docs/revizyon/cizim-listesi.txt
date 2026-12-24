@@ -1,0 +1,161 @@
+CİZİM LİSTESİ (uygulama içi SVG çizimler, react-native-svg)
+
+Not: Bu çizimler paket dosyası değil, kodda çizilen vektörler. Güncellemek için
+ya yeni SVG dosyası hazırlanıp kodda değiştirilecek ya da aynı kadrajda yeni
+çizim yapılacak. Aşağıdaki boyutlar kodda kullanılan kadraj ve görünüm ölçüleri.
+
+--- Bugün ekranı kutucukları (src/components/Art.tsx) ---
+
+ArtBottle (su şişesi, doluluk seviyesi gösterir)
+Nerede: Bugün ekranında su kutucuğu. Dolu kısım su miktarına göre değişiyor.
+Nasıl: Çizgisel, dolgusuz kontur; şişe içi su mavisi (sabit, temaya bağlı değil).
+Boyut: kadraj 64 x 64, ekranda 56 x 56.
+
+ArtSalad (salata, öğün kutusu)
+Nerede: Bugün ekranında beslenme kutucuğu.
+Nasıl: Çizgisel tabak ve yeşillik; tema rengiyle.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtDumbbell (dumbbell, antrenman)
+Nerede: Bugün ekranında antrenman kutucuğu.
+Nasıl: Çizgisel dumbbell, köşeler yuvarlak.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtScale (tartı, kilo)
+Nerede: Bugün ekranında kilo kutucuğu.
+Nasıl: Çizgisel tartı ve ibre.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtGym (spor salonu)
+Nerede: Salon/antrenman ile ilgili kutucuk.
+Nasıl: Çizgisel salon makinesi ya da bina.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtHome (ev)
+Nerede: Ana sayfa ile ilgili kutucuk.
+Nasıl: Çizgisel ev silüeti.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtTarget (hedef)
+Nerede: Hedef ile ilgili kutucuk.
+Nasıl: Çizgisel iç içe halkalar, ok.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtFlame (ateş, seri)
+Nerede: Seri (streak) kutucuğu. Yanan / sönük iki durumu var.
+Nasıl: Çizgisel alev; sönük durumda kontur soluk.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtCalendar (takvim)
+Nerede: Takvim ya da tarih kutucuğu.
+Nasıl: Çizgisel takvim sayfası.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtClock (saat)
+Nerede: Zaman / saat ile ilgili kutucuk.
+Nasıl: Çizgisel saat kadranı.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtTrend (trend çizgisi)
+Nerede: Trend grafik kutucuğu. Veriye göre çizgi değişiyor.
+Nasıl: Çizgisel eğri ve eksen.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm (grafik boyutu değişebilir).
+
+ArtGauge (gösterge)
+Nerede: Hedefe ilerleme göstergesi. Yüzdeye göre iğne döner.
+Nasıl: Yarım daire kadran, çizgisel.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtRing (halka)
+Nerede: Yüzde gösteren halka kutucuğu.
+Nasıl: Çizgisel tam halka, ilerleme kısmı dolu.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+ArtBodyweight (vücut ağırlığı)
+Nerede: Vücut ağırlığı kutucuğu.
+Nasıl: Çizgisel insan silüeti ve ağırlık işareti.
+Boyut: 64 x 64 kadraj, 56 x 56 görünüm.
+
+--- Spor kartları (src/components/SportArt.tsx) ---
+
+SportArt, 8 tür için ayrı sahne: walk (yürüyüş), run (koşu), bike (bisiklet), swim (yüzme), tennis (tenis), pilates, calisthenics (kalistenik), cardio.
+Nerede: Serbest spor kartlarının anahtar görseli.
+Nasıl: Tek renkli çizgisel sahne; renk türün kendi rengi, her tür için ayrı çizim.
+Boyut: 64 x 64 kadraj, varsayılan 56 x 56 görünüm (değiştirilebilir).
+
+--- Simgeler (src/components/Icons.tsx) ---
+
+Icons, 8 simge: IconToday, IconChart, IconDiet, IconBody, IconSport, IconWater, IconSettings, IconMenu.
+Nerede: Alt sekme çubuğu ve menü simgeleri.
+Nasıl: Çizgisel, yalnızca kontur, yuvarlak uç ve köşe; renk dışarıdan gelir.
+Boyut: 24 x 24 kadraj, varsayılan 24 x 24 görünüm.
+
+--- Rozetler (src/components/Badge.tsx) ---
+
+Badge, kurdeleli madalya; ortada 8 konu işareti: program, sport, gym, scale, drop, meal, chef, star.
+Nerede: Başarım (achievement) rozetleri. Seviye rengi madalyanın rengi.
+Nasıl: Madalya + kurdele; konu işareti 24 x 24 kutuda, madalyaya ölçekli. Kilitli rozet soluk ve kesik çizgili.
+Boyut: Konu kutusu 24 x 24; madalya kadrajı için ekrandaki boyuta göre ölçeklenir (kodda size parametresi).
+
+--- Vücut kas haritası (src/components/BodyFigure.tsx) ---
+
+BodyFigure, 8 odak alanı: chest (göğüs), back (sırt), shoulder (omuz), arms (kol), quad (ön bacak), posterior (arka bacak), calf (baldır), core (karın).
+Nerede: Vücut ekranında ve antrenman odağında kas haritası.
+Nasıl: Ön ve arka yüz; odak kaslar vurgu rengiyle dolu, diğerleri ince kontur. Sol yarı çizilip sağ yarı yansıtılıyor.
+Boyut: Kadraj 200 x 430 (viewBox), varsayılan genişlik 64 px (yükseklik orantılı, yaklaşık 138 px).
+
+--- Hareket animasyonları (src/components/ExerciseAnim.tsx) ---
+
+Çöp adam animasyonları, 64 animasyon kalıbı (ANIM_KEYS). Örnek: benchPress (bench press), overheadPress, pushup, dip, chestFly, row, pulldown, curl, lateralRaise ve diğerleri.
+Nerede: Egzersiz detayında hareket gösterimi. Kardiyo hareketlerinde gösterilmez.
+Nasıl: İki duruş arasında döngü; yalnızca kontur, yuvarlak uç, dolgu yok.
+Boyut: Kodda çizim alanı önizleme kutusuna göre ölçekleniyor (sabit piksel değil). Kadraj oranı yaklaşık 1:1.
+
+--- Su kapları (src/screens/WaterScreen.tsx) ---
+
+Bardak (200 ml), pet şişe (500 ml), damacana (1 litre ve üstü).
+Nerede: Su ekranında seçilen kap.
+Nasıl: Çizgisel kontur, 40 x 40 kadraj; damacana kulpuyla tanınır.
+Boyut: 40 x 40 kadraj.
+
+--- Su kabı iç hacmi (src/components/BottleGauge.tsx) ---
+
+Pet şişe, cam şişe ve damacana iç hacim şekli; hedefe ulaşınca konfeti animasyonu.
+Nerede: Ana su göstergesi ve hedefte kutlama.
+Nasıl: Kap konturu, içi su ile kırpılıyor; konfeti renkli küçük parçalar.
+Boyut: Kodda ekran genişliğine göre; sabit kadraj yok.
+
+--- Öğün tabağı (src/components/MealPlate.tsx) ---
+
+Makro halka grafiği, ortada toplam kalori.
+Nerede: Öğün özeti.
+Nasıl: Protein, karbonhidrat, yağ dilimli halka.
+Boyut: Kodda size parametresi ile; sabit kadraj yok.
+
+--- Mini (asistan) ve avatar (src/components/Mini.tsx) ---
+
+Mini top, yüz durumları: normal, uyku, baş dönmesi, pizza. MiniAvatar: küçük yüz avatarı. İçinde 18 x 18 ve 17 x 7 küçük simgeler de var.
+Nerede: Ekranda yüzen Mini topu ve avatar.
+Nasıl: Top içinde çizgisel yüz; durum değiştikçe yüz ifadesi değişiyor.
+Boyut: Top çapı kodda 44 px'in üstünde; yüz ve küçük simgeler 18 x 18 kadraj.
+
+--- Uygulama logosu içi rozet (src/components/Gradient.tsx, LogoBadge) ---
+
+K harfli rozet; zemin seçilen tema renklerinin gradyanı.
+Nerede: Uygulama içinde logo (giriş ekranı ve ayarlar).
+Nasıl: Gradyan zemin, beyaz K harfi.
+Boyut: Kodda size parametresi ile.
+
+--- Giriş ekranı (src/screens/LoginScreen.tsx) ---
+
+K harfi çizgisi, tema gradyanlı.
+Nerede: Giriş ekranı başlığı.
+Nasıl: Gradyan çizgi, K harfi.
+Boyut: Ekranın üst bölümüne göre; kodda ölçü sabit tanımlı.
+
+--- Diğer küçük çizimler ---
+
+Ekran başlıkları ve bölüm işaretleri: BodyScreen (iyi/dikkat işaretleri, yön oku), HomeScreen (bölüm simgesi), DataHubScreen (kayıt çubuğu ve dokunma işareti), HomeScreen ve WeightScreen (grafik çizimleri). Kadrajları 16–24 px arası küçük ikonlar.
+Nerede: İlgili ekranlarda küçük işaretler.
+Nasıl: Çizgisel ikon ya da çubuk.
+Boyut: 16–24 px kadraj.
