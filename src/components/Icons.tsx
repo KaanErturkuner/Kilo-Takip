@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type P = { color: string; size?: number };
 
@@ -11,11 +11,21 @@ const base = (color: string) => ({
   fill: 'none',
 });
 
+/** Gezinme simgeleri biraz daha kalın. */
+const nav = (color: string) => ({ ...base(color), strokeWidth: 2 });
+
 export function IconToday({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" {...base(color)} />
-      <Path d="M12 8.5l-2 3.5h4l-2 3.5" {...base(color)} />
+      <Circle cx="12" cy="12" r="4" {...nav(color)} />
+      <Path d="M12 2v2" {...nav(color)} />
+      <Path d="M12 20v2" {...nav(color)} />
+      <Path d="m4.93 4.93 1.41 1.41" {...nav(color)} />
+      <Path d="m17.66 17.66 1.41 1.41" {...nav(color)} />
+      <Path d="M2 12h2" {...nav(color)} />
+      <Path d="M20 12h2" {...nav(color)} />
+      <Path d="m6.34 17.66-1.41 1.41" {...nav(color)} />
+      <Path d="m19.07 4.93-1.41 1.41" {...nav(color)} />
     </Svg>
   );
 }
@@ -23,9 +33,9 @@ export function IconToday({ color, size = 24 }: P) {
 export function IconChart({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M4 19V5" {...base(color)} />
-      <Path d="M4 19h16" {...base(color)} />
-      <Path d="M7 15l3.5-4L14 13.5 19 7.5" {...base(color)} />
+      <Path d="M3 3v16a2 2 0 0 0 2 2h16" {...nav(color)} />
+      <Path d="m7 14 4-4 3 3 5-6" {...nav(color)} />
+      <Circle cx="19" cy="7" r="1.5" {...nav(color)} />
     </Svg>
   );
 }
@@ -33,10 +43,9 @@ export function IconChart({ color, size = 24 }: P) {
 export function IconDiet({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M7 4v7a2 2 0 0 0 2 2h0v7" {...base(color)} />
-      <Path d="M11 4v5" {...base(color)} />
-      <Path d="M7 4v5" {...base(color)} />
-      <Path d="M16.5 4c-1 2-1.5 4-1.5 6 0 1.5.7 2.5 2 2.5V20" {...base(color)} />
+      <Path d="M12 3a9 9 0 0 0-8.49 6H20.49A9 9 0 0 0 12 3Z" {...nav(color)} />
+      <Path d="M3 13h18a8 8 0 0 1-18 0Z" {...nav(color)} />
+      <Path d="M8 21h8" {...nav(color)} />
     </Svg>
   );
 }
@@ -44,11 +53,11 @@ export function IconDiet({ color, size = 24 }: P) {
 export function IconBody({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx="12" cy="5" r="2.2" {...base(color)} />
-      <Path d="M12 7.5v6" {...base(color)} />
-      <Path d="M7.5 9.5L12 8.5l4.5 1" {...base(color)} />
-      <Path d="M12 13.5L9 20" {...base(color)} />
-      <Path d="M12 13.5L15 20" {...base(color)} />
+      <Circle cx="12" cy="5.5" r="2.5" {...nav(color)} />
+      <Path d="M5 10.5c2.2-1 4.6-1.5 7-1.5s4.8.5 7 1.5" {...nav(color)} />
+      <Path d="M9.5 10.5 8 21" {...nav(color)} />
+      <Path d="M14.5 10.5 16 21" {...nav(color)} />
+      <Path d="M9 15h6" {...nav(color)} />
     </Svg>
   );
 }
@@ -56,8 +65,11 @@ export function IconBody({ color, size = 24 }: P) {
 export function IconSport({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M4 9v6M7 7v10M17 7v10M20 9v6" {...base(color)} />
-      <Path d="M7 12h10" {...base(color)} />
+      <Rect x={2.5} y={9} width={3} height={6} rx={1} {...nav(color)} />
+      <Rect x={5.5} y={6.5} width={2.5} height={11} rx={1} {...nav(color)} />
+      <Rect x={16} y={6.5} width={2.5} height={11} rx={1} {...nav(color)} />
+      <Rect x={18.5} y={9} width={3} height={6} rx={1} {...nav(color)} />
+      <Path d="M8 12h8" {...nav(color)} />
     </Svg>
   );
 }
@@ -65,7 +77,8 @@ export function IconSport({ color, size = 24 }: P) {
 export function IconWater({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M12 3.5c3.2 3.6 5.5 6.3 5.5 9.1a5.5 5.5 0 0 1-11 0c0-2.8 2.3-5.5 5.5-9.1z" {...base(color)} />
+      <Path d="M12 2.7c0 0-7 7.6-7 12.8a7 7 0 0 0 14 0C19 10.3 12 2.7 12 2.7Z" {...nav(color)} />
+      <Path d="M9.5 15.5a2.8 2.8 0 0 0 2.5 2.5" {...nav(color)} />
     </Svg>
   );
 }
@@ -73,11 +86,8 @@ export function IconWater({ color, size = 24 }: P) {
 export function IconSettings({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx="12" cy="12" r="3" {...base(color)} />
-      <Path
-        d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3H9.8l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4.4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"
-        {...base(color)}
-      />
+      <Circle cx="12" cy="12" r="3" {...nav(color)} />
+      <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" {...nav(color)} />
     </Svg>
   );
 }
@@ -85,7 +95,9 @@ export function IconSettings({ color, size = 24 }: P) {
 export function IconMenu({ color, size = 24 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M4 7h16M4 12h16M4 17h16" {...base(color)} />
+      <Path d="M4 7h16" {...nav(color)} />
+      <Path d="M4 12h12" {...nav(color)} />
+      <Path d="M4 17h16" {...nav(color)} />
     </Svg>
   );
 }

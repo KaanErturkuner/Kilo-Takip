@@ -65,12 +65,9 @@ const line = (color: string, w = 2) => ({
 function ArtGlass({ color, size = 36 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path
-        d="M14 19h12l-1.3 14.4a2.5 2.5 0 0 1-2.5 2.2h-4.4a2.5 2.5 0 0 1-2.5-2.2z"
-        {...line(color)}
-      />
-      {/* Su çizgisi */}
-      <Path d="M14.4 25h11.2" {...line(color, 1.5)} />
+      <Path d="M10 9h20l-2.4 22.2a3 3 0 0 1-3 2.8h-9.2a3 3 0 0 1-3-2.8L10 9Z" {...line(color, 2.2)} />
+      <Path d="M11.6 18h16.8" {...line(color, 2.2)} strokeOpacity={0.5} />
+      <Path d="M14.5 23.5c1.2 1.2 2.5 1.2 3.7 0" {...line(color, 2.2)} strokeOpacity={0.6} />
     </Svg>
   );
 }
@@ -79,15 +76,10 @@ function ArtGlass({ color, size = 36 }: { color: string; size?: number }) {
 function ArtBottleSmall({ color, size = 36 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
-      {/* Kapak */}
-      <Rect x={16.2} y={3} width={7.6} height={4.2} rx={1.4} {...line(color, 1.8)} />
-      {/* Gövde */}
-      <Path
-        d="M17 7.2v2.9c0 1.9-3.4 2.6-3.4 5v17.8c0 2.1 1.6 3.7 3.8 3.7h5.2c2.2 0 3.8-1.6 3.8-3.7V15.1c0-2.4-3.4-3.1-3.4-5V7.2z"
-        {...line(color)}
-      />
-      {/* Gövde kabartması */}
-      <Path d="M13.6 22h12.8" {...line(color, 1.4)} />
+      <Rect x={16} y={4} width={8} height={4} rx={1.2} {...line(color, 2.2)} />
+      <Path d="M16.5 8v2.5c0 1.2-.8 2.2-1.9 2.7l-1.2.6A4 4 0 0 0 11 17.4V31a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V17.4a4 4 0 0 0-2.4-3.6l-1.2-.6a3 3 0 0 1-1.9-2.7V8" {...line(color, 2.2)} />
+      <Path d="M11 21h18" {...line(color, 2.2)} strokeOpacity={0.45} />
+      <Path d="M11 26h18" {...line(color, 2.2)} strokeOpacity={0.45} />
     </Svg>
   );
 }
@@ -96,11 +88,11 @@ function ArtBottleSmall({ color, size = 36 }: { color: string; size?: number }) 
 function ArtCarboy({ color, size = 36 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path d="M17 3.4h6v4.8l3.2 3a5 5 0 0 1 1.6 3.6v18a3.4 3.4 0 0 1-3.4 3.4h-8.8a3.4 3.4 0 0 1-3.4-3.4v-18a5 5 0 0 1 1.6-3.6l3.2-3z" {...line(color)} />
-      {/* Bölme çizgileri — hacmin büyüklüğünü anlatır */}
-      <Path d="M12.4 20.5h15.2M12.4 27.5h15.2" {...line(color, 1.4)} />
-      {/* Kulp */}
-      <Path d="M27.8 15.6h2.4a1.9 1.9 0 0 1 1.9 1.9v3.2a1.9 1.9 0 0 1-1.9 1.9h-2.4" {...line(color, 1.7)} />
+      <Rect x={16} y={4} width={8} height={3.5} rx={1.2} {...line(color, 2.2)} />
+      <Path d="M16 7.5v3L12.5 13A5 5 0 0 0 10 17.3V31a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4V17.3A5 5 0 0 0 27.5 13L24 10.5v-3" {...line(color, 2.2)} />
+      <Path d="M30 19h2a2.5 2.5 0 0 1 2.5 2.5v4A2.5 2.5 0 0 1 32 28h-2" {...line(color, 2.2)} />
+      <Path d="M10.5 20.5h19" {...line(color, 2.2)} strokeOpacity={0.4} />
+      <Path d="M10.5 26.5h19" {...line(color, 2.2)} strokeOpacity={0.4} />
     </Svg>
   );
 }

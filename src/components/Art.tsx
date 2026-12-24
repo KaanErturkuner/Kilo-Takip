@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { colors } from '../themeContext';
+import Gorsel from './Gorsel';
 
 /**
  * Bugün ekranı kutucukları için illüstrasyon ölçeğinde vektör art.
@@ -144,63 +145,19 @@ export function ArtDumbbell({ size = SIZE }: { size?: number }) {
 /* --- BMI: banyo tartısı --- */
 
 export function ArtScale({ size = SIZE }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
-      {/* Platform */}
-      <Rect x={7} y={13} width={50} height={39} rx={8} {...stroke(colors.text)} fill={colors.bgElevated} />
-
-      {/* Kadran */}
-      <Circle cx={32} cy={32.5} r={11} {...stroke(colors.text)} fill={colors.cardAlt} />
-
-      {/* Kadran bölmeleri */}
-      <Path
-        d="M 25 28.7 L 23.3 27.7 M 27.8 26 L 26.8 24.3 M 32 25 V 23 M 36.2 26 L 37.2 24.3 M 39 28.7 L 40.7 27.7"
-        {...stroke(colors.text, 1.5)}
-      />
-
-      {/* İbre */}
-      <Path d="M 32 32.5 L 35.5 26.4" {...stroke(colors.accent, 2.2)} />
-      <Circle cx={32} cy={32.5} r={1.8} fill={colors.accent} />
-
-      {/* Ayaklar */}
-      <Path d="M 14 52 V 55 M 50 52 V 55" {...stroke(colors.text)} />
-    </Svg>
-  );
+  return <Gorsel ad="ArtScale" size={size} />;
 }
 
 /* --- Program kurulumu: nerede çalışılacağı --- */
 
-/** Spor salonu: halter sehpası ve bar. */
+/** Spor salonu. */
 export function ArtGym({ size = SIZE }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
-      {/* Sehpa ayakları */}
-      <Path d="M 14 20 V 52 M 50 20 V 52" {...stroke(colors.text)} />
-      <Path d="M 8 52 H 20 M 44 52 H 56" {...stroke(colors.text)} />
-      {/* Çatallar */}
-      <Path d="M 14 24 l -5 -4 M 50 24 l 5 -4" {...stroke(colors.text, 1.8)} />
-      {/* Bar */}
-      <Path d="M 10 28 H 54" {...stroke(colors.accent, 3)} />
-      {/* Plakalar */}
-      <Rect x={16} y={21} width={6} height={14} rx={2.2} {...stroke(colors.text)} fill={colors.cardAlt} />
-      <Rect x={42} y={21} width={6} height={14} rx={2.2} {...stroke(colors.text)} fill={colors.cardAlt} />
-    </Svg>
-  );
+  return <Gorsel ad="ArtGym" size={size} />;
 }
 
-/** Evde ağırlıkla: ev silueti, içinde dambıl. */
+/** Evde ağırlıkla. */
 export function ArtHome({ size = SIZE }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
-      {/* Çatı ve gövde */}
-      <Path d="M 10 30 L 32 12 L 54 30" {...stroke(colors.text)} />
-      <Path d="M 15 28 V 52 H 49 V 28" {...stroke(colors.text)} fill={colors.bgElevated} />
-      {/* İçerideki dambıl */}
-      <Path d="M 26 41 H 38" {...stroke(colors.accent, 2.6)} />
-      <Rect x={22} y={36.5} width={4.5} height={9} rx={1.6} {...stroke(colors.text, 1.8)} fill={colors.cardAlt} />
-      <Rect x={37.5} y={36.5} width={4.5} height={9} rx={1.6} {...stroke(colors.text, 1.8)} fill={colors.cardAlt} />
-    </Svg>
-  );
+  return <Gorsel ad="ArtHome" size={size} />;
 }
 
 /* --- Hedef: okla vurulmuş nişan --- */
@@ -422,22 +379,7 @@ export function ArtRing({
   );
 }
 
-/** Sadece vücut ağırlığı: şınav çeken insan. */
+/** Sadece vücut ağırlığı. */
 export function ArtBodyweight({ size = SIZE }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
-      {/* Zemin */}
-      <Path d="M 7 51 H 57" {...stroke(colors.text, 1.8)} />
-      {/* Baş */}
-      <Circle cx={17} cy={28} r={4.5} {...stroke(colors.accent)} fill={colors.cardAlt} />
-      {/* Gövde: omuzdan kalçaya eğik hat */}
-      <Path d="M 21.5 30.5 L 42 38" {...stroke(colors.text)} />
-      {/* Kollar: yere dik */}
-      <Path d="M 22 31 V 47 M 30 34 V 47" {...stroke(colors.text)} />
-      {/* Bacaklar */}
-      <Path d="M 42 38 L 54 47" {...stroke(colors.text)} />
-      {/* El ve ayak teması */}
-      <Path d="M 19 47.5 H 25 M 27 47.5 H 33 M 51 47.5 H 57" {...stroke(colors.text, 1.8)} />
-    </Svg>
-  );
+  return <Gorsel ad="ArtBodyweight" size={size} />;
 }

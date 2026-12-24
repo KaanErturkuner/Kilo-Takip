@@ -359,7 +359,7 @@ export default function SportScreen() {
                   accessibilityLabel={isDisc ? wt.label : t('sport.a1.quickA11y', { name: wt.label })}
                 >
                   <View style={[s.keyStage, { backgroundColor: `${wt.color}22` }]}>
-                    <SportArt kind={wt.key} color={wt.color} size={76} />
+                    <SportArt kind={wt.key} size={76} />
                   </View>
                   <Text style={s.tileTitle}>{wt.label}</Text>
                   <Muted>{isDisc ? t('sport.free.suggest') : t('sport.free.tile')}</Muted>

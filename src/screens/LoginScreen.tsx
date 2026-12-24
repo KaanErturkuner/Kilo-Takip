@@ -14,7 +14,7 @@ function Logo({ size = 64 }: { size?: number }) {
   const stops = colors.gradient;
   return (
     <View style={[s.logo, { width: size + 24, height: size + 24, borderRadius: (size + 24) / 4 }]}>
-      <Svg width={size} height={size} viewBox="0 0 1024 1024">
+      <Svg width={size} height={size} viewBox="0 0 120 120">
         <Defs>
           <LinearGradient id="logoK" x1="0" y1="0" x2="1" y2="1">
             {stops.map((c, i) => (
@@ -27,16 +27,16 @@ function Logo({ size = 64 }: { size?: number }) {
           </LinearGradient>
         </Defs>
         <Path
-          d="M 329 240 V 784"
+          d="M36 22v76"
           stroke="url(#logoK)"
-          strokeWidth={118}
+          strokeWidth={12}
           strokeLinecap="round"
           fill="none"
         />
         <Path
-          d="M 695 240 L 387 512 L 695 784"
+          d="M84 22L40 60l44 38"
           stroke="url(#logoK)"
-          strokeWidth={118}
+          strokeWidth={12}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"

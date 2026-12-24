@@ -1,6 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { StyleSheet, View, ViewStyle } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { usePalette } from '../themeContext';
 
 let counter = 0;
@@ -59,7 +59,7 @@ export function LogoBadge({
   const palette = usePalette();
   const stops = colors?.length ? colors : palette.gradient;
   const id = React.useMemo(() => nextId(), []);
-  const r = Math.round(size * 0.27);
+  const r = Math.round((size * 18) / 56);
 
   return (
     <View style={{ width: size, height: size }}>
@@ -77,22 +77,20 @@ export function LogoBadge({
         </Defs>
         <Rect x="0" y="0" width={size} height={size} rx={r} ry={r} fill={`url(#${id})`} />
       </Svg>
-      <View style={[s.center, { width: size, height: size }]}>
-        <Text
-          style={{
-            color: letterColor ?? palette.onAccent,
-            fontSize: Math.round(size * 0.52),
-            fontWeight: '900',
-            letterSpacing: -1,
-          }}
-        >
-          K
-        </Text>
-      </View>
+      <Svg width={size} height={size} viewBox="4 4 56 56" style={s.center}>
+        <Path
+          d="M23 18v28M42 18L25 32l17 14"
+          fill="none"
+          stroke={letterColor ?? palette.onAccent}
+          strokeWidth={6.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  center: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
+  center: { position: 'absolute', left: 0, top: 0 },
 });

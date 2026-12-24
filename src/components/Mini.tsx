@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
   GestureResponderEvent,
   Keyboard,
   Modal,
@@ -12,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Gorsel from './Gorsel';
 
 import { useKeyboardPad } from '../keyboard';
 import { dayMeals, dayMealsWithSlots, dayTotalsOf, mealKeyOf } from '../dietLog';
@@ -27,13 +26,17 @@ import { totalFor } from '../water';
 import { KEYS, load, save } from '../storage';
 import { useTour } from '../tour';
 import { radius } from '../theme';
-import { themedStyles, usePalette } from '../themeContext';
+import { themedStyles } from '../themeContext';
 import KeyboardScroll, { ScrollLike } from './KeyboardScroll';
 import { Button, DismissBackdrop, Field, Row } from './ui';
 import { WORKOUT_TYPES } from '../workouts';
 
 /** Topun çapı. Dokunma hedefi olarak 44'ün üstünde kalmalı. */
 const BALL = 56;
+/** Görsel, etrafındaki süsler (zzz, yıldız) için toptan biraz büyük. */
+const FACE = 66;
+/** Uyanıkken dokunulmazsa uykuya geçme süresi. */
+const BORED_MS = 9000;
 /** Topun ekran kenarına ve güvenli alana bırakacağı pay. */
 const EDGE = 12;
 /**
@@ -337,7 +340,6 @@ export function MiniAvatar() {
       <MiniFace
         asleep={false}
         dizzy={false}
-        dizzyKey={0}
         pizzas={false}
         wakeKey={0}
         stayAwake
@@ -406,8 +408,6 @@ export default function Mini({ openTab }: { openTab?: (tab: string) => void }) {
   }, []);
 
   const [dizzy, setDizzy] = useState(false);
-  /** Her sallamada artar: baş dönerken yeniden sallanırsa pizzalar baştan başlar. */
-  const [dizzyKey, setDizzyKey] = useState(0);
   const dizzyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Pizzalar baş dönmesinden biraz uzun yaşar: bulantı geçince kaybolurlar. */
   const [pizzas, setPizzas] = useState(false);
@@ -417,7 +417,6 @@ export default function Mini({ openTab }: { openTab?: (tab: string) => void }) {
   const makeDizzy = useCallback(() => {
     setDizzy(true);
     setPizzas(true);
-    setDizzyKey((k) => k + 1);
     if (dizzyTimer.current) clearTimeout(dizzyTimer.current);
     dizzyTimer.current = setTimeout(() => {
       setDizzy(false);
@@ -579,7 +578,6 @@ export default function Mini({ openTab }: { openTab?: (tab: string) => void }) {
             <MiniFace
               asleep={asleep && !open && !dizzy}
               dizzy={dizzy}
-              dizzyKey={dizzyKey}
               pizzas={pizzas}
               wakeKey={wakeKey}
               stayAwake={open}
@@ -603,115 +601,51 @@ export default function Mini({ openTab }: { openTab?: (tab: string) => void }) {
 }
 
 /**
- * Topun yüzü. Uyanıkken bir kez etrafa bakar: sola, sağa bakar, bir şeye
- * odaklanır, sonra vazgeçer. Tepki gelmezse (dokunulmazsa) uykuya geçer:
- * gözler ve ağız çizgiye döner, yüz yavaşça nefes alır. Dokununca uyanır.
- *
- * Kapalı göz, beyaz gözün ezilmiş hâli değil, ayrı bir çizgi: açık göz
- * sönerken çizgi belirir. Dönüşümler ve saydamlık yerel sürücüde çalışır.
+ * Topun yüzü: duruma göre 3B görsel. Uyanıkken bir süre tepki gelmezse uykuya
+ * geçer; baş dönerken yalpalar, geçince pizzalı yüz gösterilir.
  *
  * Süs amaçlı: bilgi taşımaz, bu yüzden ekran okuyucuya görünmez.
  */
 function MiniFace({
   asleep,
   dizzy,
-  dizzyKey,
   pizzas,
   wakeKey,
   stayAwake,
   onBored,
 }: {
   asleep: boolean;
-  /** Sallandı: baş döner, üstünde pizza dilimleri dolaşır. */
+  /** Sallandı: baş döner. */
   dizzy: boolean;
-  /** Her sallamada değişir; pizza yörüngesini baştan başlatır. */
-  dizzyKey: number;
-  /** Pizza yörüngesi görünür mü — baş dönmesi bittikten sonra da kısa süre kalır. */
+  /** Baş dönmesi geçtikten sonra da kısa süre kalır. */
   pizzas: boolean;
-  /** Her dokunuşta değişir; döngü baştan başlar. */
+  /** Her dokunuşta değişir; bekleme baştan başlar. */
   wakeKey: number;
-  /** Sohbet açıkken uyumaz, yalnızca ara ara göz kırpar. */
+  /** Sohbet açıkken uyumaz. */
   stayAwake: boolean;
-  /** Etrafa bakma bitti ve tepki gelmedi. */
+  /** Tepki gelmedi. */
   onBored: () => void;
 }) {
   const v = useMemo(
-    () => ({
-      /** Göz kapağı: 1 açık, 0 kapalı (çizgi). */
-      lidL: new Animated.Value(1),
-      lidR: new Animated.Value(1),
-      /** Göz bebeğinin bakış yönü. */
-      x: new Animated.Value(0),
-      y: new Animated.Value(0),
-      /** Odaklanınca gözler hafifçe büyür. */
-      focus: new Animated.Value(1),
-      /** 1 olunca ağız gülümseme yerine düz çizgi. */
-      sleepy: new Animated.Value(0),
-      /** Uykuda nefesle birlikte ağzın açılması (0 kapalı, 1 açık). */
-      snore: new Animated.Value(0),
-      breath: new Animated.Value(1),
-      /** Baş dönmesi: yüzün sağa sola yalpalaması (-1…1). */
-      wobble: new Animated.Value(0),
-      /** Spiral gözlerin dönüşü: 0→1 bir tam tur. */
-      swirl: new Animated.Value(0),
-      /** Mide bulantısı: top yavaşça yeşile döner (0…1). */
-      queasy: new Animated.Value(0),
-    }),
+    () => ({ breath: new Animated.Value(1), wobble: new Animated.Value(0) }),
     []
   );
-  const dizzyTurn = useMemo(
-    () => ({
-      face: v.wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }),
-      eyes: v.swirl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }),
-      tint: v.queasy.interpolate({ inputRange: [0, 1], outputRange: [0, 0.85] }),
-    }),
+  const tilt = useMemo(
+    () => v.wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }),
     [v]
   );
 
   useEffect(() => {
     if (!dizzy) return;
-    const t = (val: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(val, { toValue, duration, useNativeDriver: true });
-    const sway = Animated.loop(
-      Animated.sequence([t(v.wobble, 1, 350), t(v.wobble, -1, 700), t(v.wobble, 0, 350)])
-    );
-    const swirl = Animated.loop(
-      Animated.timing(v.swirl, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: true })
-    );
-    // Bulantı: yeşillik yavaşça yayılır.
-    const tint = t(v.queasy, 1, 1500);
+    const t = (toValue: number, duration: number) =>
+      Animated.timing(v.wobble, { toValue, duration, useNativeDriver: true });
+    const sway = Animated.loop(Animated.sequence([t(1, 350), t(-1, 700), t(0, 350)]));
     sway.start();
-    swirl.start();
-    tint.start();
     return () => {
       sway.stop();
-      swirl.stop();
-      tint.stop();
       v.wobble.setValue(0);
-      v.swirl.setValue(0);
-      // Yeşillik birden kaybolmasın: kendine gelirken yavaşça söner.
-      // Pizzalar da tam bu sürede kaybolur (bkz. PizzaOrbit).
-      t(v.queasy, 0, RECOVER_MS).start();
     };
   }, [dizzy, v]);
-  const mouth = useMemo(
-    () => ({
-      smile: { opacity: v.sleepy.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-      // Ağız açıldıkça düz çizgi söner, yerine küçük yuvarlak ağız gelir.
-      flat: {
-        opacity: Animated.subtract(v.sleepy, v.snore).interpolate({
-          inputRange: [0, 1],
-          outputRange: [0, 1],
-          extrapolate: 'clamp',
-        }),
-      },
-      open: {
-        opacity: v.snore,
-        transform: [{ scale: v.snore.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
-      },
-    }),
-    [v]
-  );
 
   // Geri çağırmayı efektin bağımlılığına sokmadan en güncelini kullan.
   const bored = useRef(onBored);
@@ -720,336 +654,30 @@ function MiniFace({
   });
 
   useEffect(() => {
-    const t = (val: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(val, { toValue, duration, useNativeDriver: true });
-    const lids = (to: number, d: number) =>
-      Animated.parallel([t(v.lidL, to, d), t(v.lidR, to, d)]);
-    const blink = () => Animated.sequence([lids(0, 90), lids(1, 110)]);
-    const gaze = (x: number, y: number, d: number) =>
-      Animated.parallel([t(v.x, x, d), t(v.y, y, d)]);
-
     if (asleep) {
-      const fall = Animated.parallel([
-        lids(0, 600),
-        t(v.sleepy, 1, 600),
-        gaze(0, 1, 600),
-        t(v.focus, 1, 300),
-      ]);
-      // Nefes alırken ağız açılır, verirken kapanır — horlar gibi.
-      const breathe = Animated.loop(
-        Animated.sequence([
-          Animated.parallel([t(v.breath, 1.05, 1700), t(v.snore, 1, 1700)]),
-          Animated.parallel([t(v.breath, 1, 1700), t(v.snore, 0, 1700)]),
-        ])
-      );
-      fall.start();
+      const t = (toValue: number) =>
+        Animated.timing(v.breath, { toValue, duration: 1700, useNativeDriver: true });
+      const breathe = Animated.loop(Animated.sequence([t(1.08), t(1)]));
       breathe.start();
       return () => {
-        fall.stop();
         breathe.stop();
+        v.breath.setValue(1);
       };
     }
-
-    const wake = Animated.parallel([
-      lids(1, 160),
-      t(v.sleepy, 0, 200),
-      t(v.snore, 0, 150),
-      t(v.breath, 1, 250),
-      gaze(0, 0, 200),
-      t(v.focus, 1, 200),
-    ]);
-
-    if (stayAwake) {
-      const idle = Animated.loop(
-        Animated.sequence([
-          Animated.delay(2200),
-          blink(),
-          Animated.delay(1600),
-          gaze(-2, 0, 300),
-          Animated.delay(700),
-          gaze(0, 0, 300),
-        ])
-      );
-      wake.start();
-      idle.start();
-      return () => {
-        wake.stop();
-        idle.stop();
-      };
-    }
-
-    // Etrafa bakma: sola, sağa, bir şeye odaklan, vazgeç — sonra uykuya geç.
-    const routine = Animated.sequence([
-      wake,
-      Animated.delay(700),
-      blink(),
-      Animated.delay(300),
-      gaze(-3, 0, 280),
-      Animated.delay(600),
-      gaze(3, 0, 380),
-      Animated.delay(600),
-      // Bir şey gördü: yukarı sağa kilitlenir, gözler büyür.
-      Animated.parallel([gaze(2, -2, 240), t(v.focus, 1.15, 240)]),
-      Animated.delay(1100),
-      blink(),
-      Animated.delay(500),
-      // Vazgeçti: bakış aşağı iner, gözler yarı kapanır.
-      Animated.parallel([gaze(0, 1.5, 500), t(v.focus, 1, 400), lids(0.5, 500)]),
-      Animated.delay(900),
-      lids(1, 200),
-      Animated.delay(1200),
-    ]);
-    routine.start(({ finished }) => {
-      if (finished) bored.current();
-    });
-    return () => routine.stop();
+    if (stayAwake) return;
+    const timer = setTimeout(() => bored.current(), BORED_MS);
+    return () => clearTimeout(timer);
   }, [asleep, stayAwake, wakeKey, v]);
 
+  const ad = dizzy ? 'mini_dizzy' : pizzas ? 'mini_pizza' : asleep ? 'mini_sleep' : 'mini_normal';
+
   return (
-    <>
-    {/* Yeşil bulantı katmanı yüzün ARKASINDA: gözler ve ağız üstte kalır. */}
-    <Animated.View style={[s.queasy, { opacity: dizzyTurn.tint }]} pointerEvents="none" />
     <Animated.View
-      style={[
-        s.face,
-        {
-          transform: [
-            { scale: v.breath },
-            { rotate: dizzyTurn.face },
-          ],
-        },
-      ]}
+      style={{ transform: [{ scale: v.breath }, { rotate: tilt }] }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {dizzy ? (
-        // Başı dönerken: dönen spiral gözler ve dalgalı ağız.
-        <>
-          <View style={s.eyes}>
-            <DizzyEye turn={dizzyTurn.eyes} />
-            <DizzyEye turn={dizzyTurn.eyes} />
-          </View>
-          <WavyMouth />
-        </>
-      ) : (
-        <>
-          <View style={s.eyes}>
-            <Eye lid={v.lidL} x={v.x} y={v.y} focus={v.focus} />
-            <Eye lid={v.lidR} x={v.x} y={v.y} focus={v.focus} />
-          </View>
-          <View style={s.mouthBox}>
-            <Animated.View style={[s.smile, mouth.smile]} />
-            <Animated.View style={[s.flat, mouth.flat]} />
-            <Animated.View style={[s.snoreMouth, mouth.open]} />
-          </View>
-        </>
-      )}
-      {asleep ? <Zzz /> : null}
-      <View style={s.cheeks}>
-        <View style={s.cheek} />
-        <View style={s.cheek} />
-      </View>
-    </Animated.View>
-    {/* Yörünge dönen yüzün dışında: dilimler başla birlikte dönmesin. */}
-    {/* Anahtar her sallamada değişir: yeniden sallanınca dilimler baştan başlar. */}
-    {pizzas ? <PizzaOrbit key={dizzyKey} /> : null}
-    </>
-  );
-}
-
-/** Spiral göz: merkezden dışa iki tur. Bir kez hesaplanır. */
-const SPIRAL = (() => {
-  const steps = 60;
-  const turns = 2.25;
-  const pts: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const th = t * turns * 2 * Math.PI;
-    const r = 0.6 + t * 7.4;
-    pts.push(`${(9 + Math.cos(th) * r).toFixed(2)},${(9 + Math.sin(th) * r).toFixed(2)}`);
-  }
-  return `M${pts.join(' L')}`;
-})();
-
-/** Dalgalı ağız: üç küçük dalga. */
-const WAVE = 'M1,4 Q3.5,0.5 6,4 T11,4 T16,4';
-
-type Turn = ReturnType<Animated.Value['interpolate']>;
-
-function DizzyEye({ turn }: { turn: Turn }) {
-  const colors = usePalette();
-  return (
-    <Animated.View style={[s.eyeBox, { transform: [{ rotate: turn }] }]}>
-      <Svg width={18} height={18} viewBox="0 0 18 18">
-        <Path d={SPIRAL} stroke={colors.onAccent} strokeWidth={1.8} strokeLinecap="round" fill="none" />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-
-function WavyMouth() {
-  const colors = usePalette();
-  return (
-    <View style={s.mouthBox}>
-      <Svg width={17} height={7} viewBox="0 0 17 7">
-        <Path d={WAVE} stroke={colors.onAccent} strokeWidth={2} strokeLinecap="round" fill="none" />
-      </Svg>
-    </View>
-  );
-}
-
-/** Kafanın üstünde dönen üç pizza dilimi; arkaya geçen dilim söner. */
-const SLICES = 3;
-const ORBIT_STEPS = 12;
-
-function PizzaOrbit() {
-  const a = useMemo(() => new Animated.Value(0), []);
-  /** 1 → 0: baş dönmesi geçince dönerek küçülüp kaybolur. */
-  const fade = useMemo(() => new Animated.Value(1), []);
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(a, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true })
-    );
-    const out = Animated.sequence([
-      Animated.delay(DIZZY_MS),
-      Animated.timing(fade, {
-        toValue: 0,
-        duration: RECOVER_MS,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
-    loop.start();
-    out.start();
-    return () => {
-      loop.stop();
-      out.stop();
-    };
-  }, [a, fade]);
-
-  const leave = useMemo(
-    () => ({
-      opacity: fade,
-      transform: [
-        { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
-        { scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
-      ],
-    }),
-    [fade]
-  );
-
-  // Daire, örnek noktalarla çiziliyor: `interpolate` sinüs bilmiyor.
-  const slices = useMemo(() => {
-    const input = Array.from({ length: ORBIT_STEPS + 1 }, (_, k) => k / ORBIT_STEPS);
-    return Array.from({ length: SLICES }, (_, i) => {
-      const angle = (k: number) => (input[k] + i / SLICES) * 2 * Math.PI;
-      const map = (f: (k: number) => number) =>
-        a.interpolate({ inputRange: input, outputRange: input.map((_, k) => f(k)) });
-      return {
-        opacity: map((k) => 0.45 + 0.55 * ((Math.sin(angle(k)) + 1) / 2)),
-        transform: [
-          { translateX: map((k) => Math.cos(angle(k)) * 22) },
-          { translateY: map((k) => Math.sin(angle(k)) * 6) },
-        ],
-      };
-    });
-  }, [a]);
-
-  return (
-    <Animated.View style={[s.orbit, leave]} pointerEvents="none">
-      {slices.map((st, i) => (
-        <Animated.Text key={i} style={[s.slice, st]}>
-          🍕
-        </Animated.Text>
-      ))}
-    </Animated.View>
-  );
-}
-
-/** Uykudaki üç "z": sırayla belirir, yukarı süzülür ve söner. */
-const Z_SPOTS = [
-  { left: 0, top: 18, size: 9 },
-  { left: 10, top: 9, size: 11 },
-  { left: 21, top: 0, size: 13 },
-];
-
-function Zzz() {
-  const zs = useMemo(() => Z_SPOTS.map(() => new Animated.Value(0)), []);
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.stagger(
-        600,
-        zs.map((z) =>
-          Animated.sequence([
-            Animated.timing(z, { toValue: 1, duration: 1800, useNativeDriver: true }),
-            Animated.timing(z, { toValue: 0, duration: 0, useNativeDriver: true }),
-          ])
-        )
-      )
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [zs]);
-
-  return (
-    <View style={s.zzz} pointerEvents="none">
-      {zs.map((z, i) => (
-        <Animated.Text
-          key={i}
-          style={[
-            s.zLetter,
-            {
-              left: Z_SPOTS[i].left,
-              top: Z_SPOTS[i].top,
-              fontSize: Z_SPOTS[i].size,
-              opacity: z.interpolate({ inputRange: [0, 0.2, 0.75, 1], outputRange: [0, 1, 1, 0] }),
-              transform: [{ translateY: z.interpolate({ inputRange: [0, 1], outputRange: [4, -8] }) }],
-            },
-          ]}
-        >
-          {i === Z_SPOTS.length - 1 ? 'Z' : 'z'}
-        </Animated.Text>
-      ))}
-    </View>
-  );
-}
-
-function Eye({
-  lid,
-  x,
-  y,
-  focus,
-}: {
-  lid: Animated.Value;
-  x: Animated.Value;
-  y: Animated.Value;
-  focus: Animated.Value;
-}) {
-  // Kapak 0,3'ün altına inince açık göz söner, yerine çizgi belirir.
-  const look = useMemo(
-    () => ({
-      open: {
-        opacity: lid.interpolate({ inputRange: [0, 0.2, 0.3, 1], outputRange: [0, 0, 1, 1] }),
-        transform: [{ scaleY: lid.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }],
-      },
-      line: {
-        opacity: lid.interpolate({ inputRange: [0, 0.2, 0.3, 1], outputRange: [1, 1, 0, 0] }),
-      },
-    }),
-    [lid]
-  );
-
-  return (
-    <Animated.View style={[s.eyeBox, { transform: [{ scale: focus }] }]}>
-      <Animated.View style={[s.eye, look.open]}>
-        <Animated.View style={[s.pupil, { transform: [{ translateX: x }, { translateY: y }] }]}>
-          <View style={s.shine} />
-        </Animated.View>
-      </Animated.View>
-      <Animated.View style={[s.lidLine, look.line]} />
+      <Gorsel ad={ad} size={FACE} />
     </Animated.View>
   );
 }
@@ -1535,17 +1163,9 @@ const s = themedStyles((colors) => ({
     position: 'absolute',
     width: BALL,
     height: BALL,
-    borderRadius: BALL / 2,
-    backgroundColor: colors.accentDeep,
-    borderWidth: 1,
-    borderColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    ...colors.shadow,
   },
-  /** Yüz: gözler, ağız ve yanaklar. Çizgiler topun üstünde açık renkle çiziliyor. */
-  face: { alignItems: 'center', justifyContent: 'center' },
-  eyes: { flexDirection: 'row', gap: 6 },
   eyeBox: { width: 18, height: 20, alignItems: 'center', justifyContent: 'center' },
   eye: {
     position: 'absolute',
@@ -1571,67 +1191,6 @@ const s = themedStyles((colors) => ({
   },
   /** Kapalı göz: ince, yuvarlak uçlu çizgi. */
   lidLine: { width: 14, height: 2.5, borderRadius: 2, backgroundColor: colors.onAccent },
-  mouthBox: { width: 10, height: 6, marginTop: 3, alignItems: 'center', justifyContent: 'center' },
-  /** Gülümseyen ağız: yalnızca alt kenarı çizilen yay. */
-  smile: {
-    position: 'absolute',
-    top: 0,
-    width: 10,
-    height: 5,
-    borderBottomWidth: 2.5,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
-    borderColor: colors.onAccent,
-  },
-  /** Uykudaki ağız: düz çizgi. */
-  flat: { width: 8, height: 2.5, borderRadius: 2, backgroundColor: colors.onAccent },
-  /** Horlarken açılan küçük yuvarlak ağız. */
-  snoreMouth: {
-    position: 'absolute',
-    width: 6,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.onAccent,
-  },
-  /** Uykudaki "zzz": topun üst sağından yukarı süzülür. */
-  zzz: {
-    position: 'absolute',
-    top: -30,
-    right: -8,
-    width: 34,
-    height: 30,
-  },
-  zLetter: { position: 'absolute', color: colors.accent, fontWeight: '900' },
-  /** Pizza yörüngesi topun tepesinde, ortalı. */
-  orbit: {
-    position: 'absolute',
-    top: -24,
-    left: 0,
-    right: 0,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slice: { position: 'absolute', fontSize: 13 },
-  /** Yanaklar gözlerin alt dış kenarında, yarı saydam bir vurgu. */
-  cheeks: {
-    position: 'absolute',
-    top: 15,
-    width: 54,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  cheek: { width: 8, height: 6, borderRadius: 4, backgroundColor: colors.accent, opacity: 0.55 },
-  /** Mide bulantısında topu kaplayan yeşil katman. */
-  queasy: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    width: BALL,
-    height: BALL,
-    borderRadius: BALL / 2,
-    backgroundColor: colors.good,
-  },
   /**
    * Ağzı kapatan el. Yüz kutusunun altına oturur (gözler 20 + boşluk 3 +
    * ağız 6); topun açık tonunda, çizgili parmaklarla.
