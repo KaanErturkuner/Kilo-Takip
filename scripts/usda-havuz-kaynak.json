@@ -727,7 +727,7 @@
 [
 "Hindi but",
 "protein",
-"turkey leg meat only cooked roasted"
+"=171494"
 ],
 [
 "Tavuk but eti",
@@ -780,9 +780,9 @@
 "jack mackerel cooked"
 ],
 [
-"Sardalya taze",
+"Sardalya (yağda konserve)",
 "protein",
-"sardine atlantic cooked"
+"=175139"
 ],
 [
 "Ringa balığı",
@@ -830,9 +830,9 @@
 "lentils mature seeds cooked boiled without salt"
 ],
 [
-"Kırmızı mercimek",
+"Kırmızı mercimek (çiğ)",
 "protein",
-"lentils mature seeds raw"
+"=174284"
 ],
 [
 "Fasulye konservesi",
@@ -847,7 +847,7 @@
 [
 "Börülce",
 "protein",
-"cowpeas blackeyed mature seeds cooked boiled"
+"=175252"
 ],
 [
 "Nohut konservesi",
@@ -922,12 +922,12 @@
 [
 "Mısır ekmeği",
 "carb",
-"bread cornbread prepared from mix"
+"=174910"
 ],
 [
-"Yufka",
+"Yufka (filo)",
 "carb",
-"bread flatbread white"
+"=172791"
 ],
 [
 "Haşlanmış tatlı patates",
@@ -957,7 +957,7 @@
 [
 "Patates püresi",
 "carb",
-"potatoes mashed prepared from fresh"
+"=170493"
 ],
 [
 "Pancar",
@@ -977,7 +977,7 @@
 [
 "Kabak çiçeği",
 "veg",
-"squash blossoms raw"
+"=169270"
 ],
 [
 "Acı biber",
@@ -1117,7 +1117,7 @@
 [
 "Ayva",
 "fruit",
-"quince raw"
+"=168163"
 ],
 [
 "Dut",
@@ -1132,7 +1132,7 @@
 [
 "Lychee",
 "fruit",
-"lychee raw"
+"=169086"
 ],
 [
 "Avokado meyvesi",
@@ -1172,7 +1172,7 @@
 [
 "Yoğurt yarım yağlı",
 "dairy",
-"yogurt plain low fat 12 milk"
+"=170886"
 ],
 [
 "Ayran",
@@ -1275,14 +1275,14 @@
 "carbonated beverage cola"
 ],
 [
-"Gazlı içecek",
+"Diyet kola",
 "drink",
-"carbonated beverage diet cola"
+"=174850"
 ],
 [
 "Maden suyu",
 "drink",
-"water bottled plain"
+"=173233"
 ],
 [
 "Kakao tozu",
@@ -1292,12 +1292,12 @@
 [
 "Sıcak çikolata",
 "drink",
-"cocoa mix prepared with water"
+"=174123"
 ],
 [
 "Espresso",
 "drink",
-"coffee brewed espresso"
+"=171891"
 ],
 [
 "Yeşil çay",
@@ -1345,9 +1345,9 @@
 "candies milk chocolate"
 ],
 [
-"Pasta kek",
+"Sade kek (pandispanya)",
 "treat",
-"cake plain prepared from recipe"
+"=172707"
 ],
 [
 "Kurabiye",
@@ -1447,7 +1447,7 @@
 [
 "Nane kurusu",
 "free",
-"spices mint dried"
+"=172239"
 ],
 [
 "Acı toz biber",
@@ -1502,7 +1502,7 @@
 [
 "Ballı hardal sos",
 "free",
-"sauce honey mustard"
+"=171043"
 ],
 [
 "Soya sosu",

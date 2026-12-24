@@ -1,6 +1,6 @@
 # USDA ile havuz genişletme: inceleme tablosu
 
-Eklenen: 170 besin. Zaten havuzda olan (ad eşleşmesi): 84. Bulunamayan: 36.
+Eklenen: 191 besin. Zaten havuzda olan (ad eşleşmesi): 89. Bulunamayan: 10.
 
 Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA kaydı yanındadır. Onay: knowledge/beslenme.md.
 
@@ -88,34 +88,32 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Zerdeçal | Spices, turmeric, ground | SR Legacy | 312 | 9.7 | 3.3 | 67.1 |
 | Tarçın | Spices, cinnamon, ground | SR Legacy | 247 | 4 | 1.2 | 80.6 |
 | Taze zencefil | Ginger root, raw | SR Legacy | 80 | 1.8 | 0.8 | 17.8 |
-| Hindi but | (bulunamadı: turkey leg meat only cooked roasted) | | | | | |
+| Hindi but | Turkey, all classes, leg, meat and skin, cooked, roasted | SR Legacy | 208 | 27.9 | 9.8 | 0 |
 | Tavuk but eti | Chicken, broilers or fryers, thigh, meat only, cooked, roasted | SR Legacy | 179 | 24.8 | 8.2 | 0 |
 | Tavuk işkembe | Chicken, gizzard, all classes, cooked, simmered | SR Legacy | 154 | 30.4 | 2.7 | 0 |
 | Dana kaburga | Beef, chuck, short ribs, boneless, separable lean only, trimmed to 0" fat, choice, cooked, braised | SR Legacy | 250 | 28.8 | 15 | 0 |
 | Domuz bonfile | Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted | SR Legacy | 143 | 26.2 | 3.5 | 0 |
 | Kuzu kıyma | Lamb, ground, cooked, broiled | SR Legacy | 283 | 24.8 | 19.7 | 0 |
-| Levrek | (bulunamadı: sea bass cooked dry heat) | | | | | |
+| Levrek | Fish, sea bass, mixed species, cooked, dry heat | SR Legacy | 124 | 23.6 | 2.6 | 0 |
 | Lüfer | Fish, bluefish, cooked, dry heat | SR Legacy | 159 | 25.7 | 5.4 | 0 |
 | Hamsi | Fish, anchovy, european, raw | SR Legacy | 131 | 20.4 | 4.8 | 0 |
 | Palamut | (bulunamadı: bonito cooked) | | | | | |
-| Istavrit | (bulunamadı: jack mackerel cooked) | | | | | |
-| Sardalya taze | (bulunamadı: sardine atlantic cooked) | | | | | |
+| Istavrit | Fish, mackerel, Pacific and jack, mixed species, cooked, dry heat | SR Legacy | 201 | 25.7 | 10.1 | 0 |
+| Sardalya (yağda konserve) | Fish, sardine, Atlantic, canned in oil, drained solids with bone | SR Legacy | 208 | 24.6 | 11.5 | 0 |
 | Ringa balığı | Fish, herring, Atlantic, cooked, dry heat | SR Legacy | 203 | 23 | 11.6 | 0 |
 | Yengeç | Crustaceans, crab, blue, cooked, moist heat | SR Legacy | 83 | 17.9 | 0.7 | 0 |
 | İstiridye | Mollusks, oyster, eastern, wild, cooked, dry heat | SR Legacy | 79 | 8.9 | 2.7 | 4.2 |
-| Karides haşlanmış | (bulunamadı: shrimp cooked moist heat) | | | | | |
+| Karides haşlanmış | Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture) | SR Legacy | 119 | 22.8 | 1.7 | 1.5 |
 | Tavuk yumurtası | Egg, whole, raw, fresh | SR Legacy | 143 | 12.6 | 9.5 | 0.7 |
 | Bıldırcın yumurtası | Egg, quail, whole, fresh, raw | SR Legacy | 158 | 13.1 | 11.1 | 0.4 |
 | Tempeh | Tempeh | SR Legacy | 192 | 20.3 | 10.8 | 7.6 |
 | Seitan | (bulunamadı: wheat gluten cooked) | | | | | |
 | Yeşil mercimek | Lentils, mature seeds, cooked, boiled, without salt | SR Legacy | 116 | 9 | 0.4 | 20.1 |
-| Kırmızı mercimek | (bulunamadı: lentils mature seeds raw) | | | | | |
+| Kırmızı mercimek (çiğ) | Lentils, pink or red, raw | SR Legacy | 358 | 23.9 | 2.2 | 63.1 |
 | Fasulye konservesi | Beans, white, mature seeds, canned | SR Legacy | 114 | 7.3 | 0.3 | 21.2 |
 | Kuru fasulye | Beans, white, mature seeds, cooked, boiled, with salt | SR Legacy | 139 | 9.7 | 0.4 | 25.1 |
-| Börülce | (bulunamadı: cowpeas blackeyed mature seeds cooked boiled) | | | | | |
 | Nohut konservesi | Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids | SR Legacy | 139 | 7.1 | 2.8 | 22.5 |
 | Soya fasulyesi | Soybeans, mature seeds, cooked, boiled, with salt | SR Legacy | 172 | 18.2 | 9 | 8.4 |
-| Edamame | (bulunamadı: edamame frozen prepared) | | | | | |
 | Beyaz pirinç pişmiş | Rice, white, long-grain, regular, enriched, cooked | SR Legacy | 130 | 2.7 | 0.3 | 28.2 |
 | Basmati pirinci | (bulunamadı: rice white basmati cooked) | | | | | |
 | Arpa | Barley, pearled, cooked | SR Legacy | 123 | 2.3 | 0.4 | 28.2 |
@@ -125,17 +123,16 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Mısır gevreği | Cereals ready-to-eat, RALSTON Corn Flakes | SR Legacy | 384 | 5.9 | 0.9 | 88 |
 | Müsli | (bulunamadı: cereals muesli dry) | | | | | |
 | Tam tahıllı galeta | Crackers, whole-wheat | SR Legacy | 427 | 10.6 | 14.1 | 69.6 |
-| Mısır ekmeği | (bulunamadı: bread cornbread prepared from mix) | | | | | |
-| Yufka | (bulunamadı: bread flatbread white) | | | | | |
+| Mısır ekmeği | Bread, cornbread, prepared from recipe, made with low fat (2%) milk | SR Legacy | 266 | 6.7 | 7.1 | 43.5 |
+| Yufka (filo) | Phyllo dough | SR Legacy | 299 | 7.1 | 6 | 52.6 |
 | Haşlanmış tatlı patates | Sweet potato, cooked, boiled, without skin | SR Legacy | 76 | 1.4 | 0.1 | 17.7 |
 | Pişmiş bezelye | Peas, green, cooked, boiled, drained, with salt | SR Legacy | 84 | 5.4 | 0.2 | 15.6 |
 | Pişmiş mısır | Corn, sweet, yellow, cooked, boiled, drained, with salt | SR Legacy | 96 | 3.4 | 1.5 | 21 |
 | Kepekli ekmek | Bread, whole-wheat, commercially prepared | Foundation | 254 | 12.3 | 3.6 | 43.1 |
-| Patates püresi | (bulunamadı: potatoes mashed prepared from fresh) | | | | | |
 | Pancar | Beets, raw | Foundation | – | – | – | – |
 | Pişmiş pancar | Beets, cooked, boiled, drained | SR Legacy | 44 | 1.7 | 0.2 | 10 |
 | Şalgam | Turnips, raw | Foundation | – | – | – | – |
-| Kabak çiçeği | (bulunamadı: squash blossoms raw) | | | | | |
+| Kabak çiçeği | Pumpkin flowers, raw | SR Legacy | 15 | 1 | 0.1 | 3.3 |
 | Acı biber | Peppers, hot chili, green, raw | SR Legacy | 40 | 2 | 0.2 | 9.5 |
 | Jalapeno | Peppers, jalapeno, raw | SR Legacy | 29 | 0.9 | 0.4 | 6.5 |
 | Çeri domates | Tomatoes, red, ripe, raw, year round average | SR Legacy | 18 | 0.9 | 0.2 | 3.9 |
@@ -161,8 +158,8 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Patlıcan pişmiş | Eggplant, cooked, boiled, drained, with salt | SR Legacy | 33 | 0.8 | 0.2 | 8.1 |
 | Mantar pişmiş | Mushrooms, white, cooked, boiled, drained, with salt | SR Legacy | 28 | 2.2 | 0.5 | 5.3 |
 | Elma kurusu | Apples, dried, sulfured, uncooked | SR Legacy | 243 | 0.9 | 0.3 | 65.9 |
-| Ayva | (bulunamadı: quince raw) | | | | | |
-| Lychee | (bulunamadı: lychee raw) | | | | | |
+| Ayva | Quinces, raw | SR Legacy | 57 | 0.4 | 0.1 | 15.3 |
+| Lychee | Litchis, raw | SR Legacy | 66 | 0.8 | 0.4 | 16.5 |
 | Avokado meyvesi | Avocados, raw, all commercial varieties | SR Legacy | 160 | 2 | 14.7 | 8.5 |
 | Guava | Guavas, common, raw | SR Legacy | 68 | 2.6 | 1 | 14.3 |
 | Passion fruit | Passion-fruit juice, purple, raw | SR Legacy | 51 | 0.4 | 0.1 | 13.6 |
@@ -170,7 +167,7 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Yeşil elma | Apples, granny smith, with skin, raw | Foundation | 59 | 0.3 | 0.1 | 14.2 |
 | Kırmızı elma | Apples, red delicious, with skin, raw | Foundation | 62 | 0.2 | 0.2 | 14.8 |
 | Ayvalık zeytini | Olives, ripe, canned (small-extra large) | SR Legacy | 116 | 0.8 | 10.9 | 6 |
-| Yoğurt yarım yağlı | (bulunamadı: yogurt plain low fat 12 milk) | | | | | |
+| Yoğurt yarım yağlı | Yogurt, plain, low fat | SR Legacy | 63 | 5.3 | 1.6 | 7 |
 | Ayran | (bulunamadı: yogurt drink) | | | | | |
 | Krema | Cream, fluid, heavy whipping | SR Legacy | 340 | 2.8 | 36.1 | 2.8 |
 | Ekşi krema | Cream, sour, cultured | SR Legacy | 198 | 2.4 | 19.4 | 4.6 |
@@ -185,11 +182,9 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Yumurta akı | Egg, white, raw, fresh | SR Legacy | 52 | 10.9 | 0.2 | 0.7 |
 | Et suyu | Soup, beef broth, cubed, dry | SR Legacy | 170 | 17.3 | 4 | 16.1 |
 | Sebze çorbası | Soup, vegetable beef, canned, condensed | SR Legacy | 63 | 4.5 | 1.5 | 8.1 |
-| Gazlı içecek | (bulunamadı: carbonated beverage diet cola) | | | | | |
-| Maden suyu | (bulunamadı: water bottled plain) | | | | | |
-| Kakao tozu | (bulunamadı: cocoa dry powder unsweetened) | | | | | |
-| Sıcak çikolata | (bulunamadı: cocoa mix prepared with water) | | | | | |
-| Espresso | (bulunamadı: coffee brewed espresso) | | | | | |
+| Diyet kola | Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, without caffeine | SR Legacy | 1 | 0.1 | 0 | 0.1 |
+| Maden suyu | Beverages, water, bottled, PERRIER | SR Legacy | 0 | 0 | 0 | 0 |
+| Kakao tozu | Cocoa, dry powder, unsweetened | SR Legacy | 228 | 19.6 | 13.7 | 57.9 |
 | Meyve suyu | Fruit salad, (peach and pear and apricot and pineapple and cherry), canned, juice pack, solids and liquids | SR Legacy | 50 | 0.5 | 0 | 13.1 |
 | Domates suyu | Tomato juice, canned, with salt added | SR Legacy | 17 | 0.9 | 0.3 | 3.5 |
 | Pirinç unu | Rice flour, brown | SR Legacy | 363 | 7.2 | 2.8 | 76.5 |
@@ -197,13 +192,13 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Buğday unu | Flour, wheat, all-purpose, enriched, bleached | Foundation | 366 | 10.9 | 1.5 | 77.3 |
 | Mısır unu | Cornmeal, whole-grain, white | SR Legacy | 362 | 8.1 | 3.6 | 76.9 |
 | Sütlü çikolata bar | Candies, milk chocolate | SR Legacy | 535 | 7.7 | 29.7 | 59.4 |
-| Pasta kek | (bulunamadı: cake plain prepared from recipe) | | | | | |
+| Sade kek (pandispanya) | Cake, sponge, prepared from recipe | SR Legacy | 297 | 7.3 | 4.3 | 57.7 |
 | Bisküvi | Cookies, graham crackers, chocolate-coated | SR Legacy | 500 | 4 | 25.8 | 66.8 |
 | Tahin helva | (bulunamadı: halva sesame) | | | | | |
 | Lokum | (bulunamadı: candies turkish delight) | | | | | |
 | Kraker | Crackers, saltines, fat-free, low-sodium | SR Legacy | 393 | 10.5 | 1.6 | 82.3 |
 | Tuzlu fındık | Nuts, hazelnuts or filberts, dry roasted, without salt added | SR Legacy | 646 | 15 | 62.4 | 17.6 |
-| Kuru yemiş karışık | (bulunamadı: nuts mixed nuts dry roasted) | | | | | |
+| Kuru yemiş karışık | Nuts, mixed nuts, dry roasted, with peanuts, with salt added | SR Legacy | 594 | 17.3 | 51.5 | 25.4 |
 | Ay çekirdeği | Seeds, sunflower seed kernels, dried | SR Legacy | 584 | 20.8 | 51.5 | 20 |
 | Keten tohumu | Seeds, flaxseed | SR Legacy | 534 | 18.3 | 42.2 | 28.9 |
 | Hindistan cevizi yağı | Oil, coconut | Foundation | 833 | 0 | 99.1 | 0.8 |
@@ -212,16 +207,16 @@ Değerler 100 g içindir. Adlar Türkçe çeviridir; eşleşen İngilizce USDA k
 | Kanola yağı | CANOLA OIL | Foundation | – | – | – | – |
 | Tuz | Salt, table | SR Legacy | 0 | 0 | 0 | 0 |
 | Sumak | (bulunamadı: spices sumac) | | | | | |
-| Nane kurusu | (bulunamadı: spices mint dried) | | | | | |
+| Nane kurusu | Spearmint, dried | SR Legacy | 285 | 19.9 | 6 | 52 |
 | Acı toz biber | Spices, paprika | SR Legacy | 282 | 14.1 | 12.9 | 54 |
 | Defne yaprağı | Spices, bay leaf | SR Legacy | 313 | 7.6 | 8.4 | 75 |
 | Vanilya | Vanilla extract | SR Legacy | 288 | 0.1 | 0.1 | 12.7 |
 | Kakule | Spices, cardamom | SR Legacy | 311 | 10.8 | 6.7 | 68.5 |
 | Karanfil | Spices, cloves, ground | SR Legacy | 274 | 6 | 13 | 65.5 |
 | Hindistan cevizi rendesi | Nuts, coconut meat, dried (desiccated), not sweetened | SR Legacy | 660 | 6.9 | 64.5 | 23.7 |
-| Sarımsak tozu | (bulunamadı: spices garlic powder) | | | | | |
-| Soğan tozu | (bulunamadı: spices onion powder) | | | | | |
+| Sarımsak tozu | Spices, garlic powder | SR Legacy | 331 | 16.6 | 0.7 | 72.7 |
+| Soğan tozu | Spices, onion powder | SR Legacy | 341 | 10.4 | 1 | 79.1 |
 | Zeytinyağlı salata sosu | Salad dressing, italian dressing, commercial, regular | SR Legacy | 240 | 0.4 | 21.1 | 12.1 |
-| Ballı hardal sos | (bulunamadı: sauce honey mustard) | | | | | |
+| Ballı hardal sos | Salad dressing, honey mustard, regular | SR Legacy | 464 | 0.9 | 40.8 | 23.3 |
 | Soya sosu | Soy sauce made from soy and wheat (shoyu) | SR Legacy | 53 | 8.1 | 0.6 | 4.9 |
 | Pesto | Sauce, pesto, ready-to-serve, refrigerated | SR Legacy | 418 | 9.8 | 37.6 | 10.1 |

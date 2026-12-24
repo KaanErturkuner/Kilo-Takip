@@ -58,12 +58,17 @@ for (const setDir of sets) {
   for (const r of rows) candidates.push({ fdc: r[0], desc: r[2], src: isFoundation(setDir) ? 'Foundation' : 'SR Legacy' });
 }
 
-const EXCLUDE = /babyfood|baby food|restaurant|fast food|dehydrated|powder|mix|NFS|commodity|frozen|breaded|battered|with sauce|dry mix|^Milk, dry|McDONALD|coconut milk/i;
+const EXCLUDE = [/babyfood|baby food/i, /restaurant|fast food|mcdonald/i, /dehydrated/i, /powder/i, /\bmix\b/i,
+  /\bNFS\b|commodity/i, /frozen/i, /breaded|battered/i, /with sauce/i, /^milk, dry/i, /coconut milk/i];
 
 function findMatch(query) {
+  // "=123456" ile başlayan sorgu doğrudan o USDA kaydını seçer.
+  if (query.startsWith('=')) return candidates.find((c) => c.fdc === query.slice(1)) ?? null;
   const toks = query.toLowerCase().split(/[\s-]+/).filter(Boolean);
+  // Sorgunun kendisi istediği kelimeyi eleme kuralı yok saymaz.
+  const rules = EXCLUDE.filter((r) => !r.test(query));
   const hits = candidates.filter((c) => {
-    if (EXCLUDE.test(c.desc)) return false;
+    if (rules.some((r) => r.test(c.desc))) return false;
     const words = new Set(c.desc.toLowerCase().split(/[^a-z0-9]+/));
     return toks.every((t) => words.has(t));
   });
@@ -105,9 +110,16 @@ const pool = readFileSync(join(root, 'src', 'foods.ts'), 'utf8');
 const existingNames = new Set([...pool.matchAll(/name: '([^']*)'/g)].map((m) => m[1].toLocaleLowerCase('tr-TR')));
 
 const KINDS = { protein: 'protein', carb: 'carb', fat: 'fat', veg: 'veg', fruit: 'fruit', dairy: 'dairy', drink: 'drink', treat: 'treat', free: 'free' };
-const isMeat = (n) => /tavuk|dana|kuzu|hindi|domuz|kıyma|karaciğer|ciğer|pirzola|biftek|rosto|but\b/i.test(n);
-const isFish = (n) => /somon|alabalık|mezgit|morina|çipura|kalamar|ahtapot|midye/i.test(n);
-const isRed = (n) => /dana|kuzu|domuz|kıyma|karaciğer/i.test(n) && !/tavuk|hindi/i.test(n);
+// Alerjen/kısıt işaretleri (foods.ts `allowed` bunlara bakar). Adlar tr-TR küçük harfe çevrilip aranır.
+const RULES = {
+  meat: /tavuk (?!yumurta)|dana|kuzu|hindi (?!stan)|domuz|kıyma|karaciğer|ciğer|pirzola|biftek|rosto|kaburga|et suyu/,
+  fish: /somon|alabalık|mezgit|morina|levrek|lüfer|hamsi|palamut|istavrit|sardalya|ringa|yengeç|istiridye|karides|midye|ahtapot|kalamar|çipura|balığı/,
+  red: /dana|kuzu|domuz|et suyu|^(?!.*(tavuk|hindi)).*kıyma/,
+  egg: /yumurta|omlet|mayonez|\bkek\b|mısır ekmeği/,
+  gluten: /ekmek|ekmeği|makarna|bulgur|lavaş|kuskus|yufka|\bkek\b|kurabiye|bisküvi|kraker|galeta|buğday (un|)|arpa|freekeh|müsli|granola|seitan|soya sosu|mısır gevreği/,
+  lactose: /^(?!soya|badem|hindistan).*süt|krema|kaymak|tereyağ|dondurma|kurabiye|\bkek\b|pesto|sıcak çikolata|mısır ekmeği|ekşi krema|peynir|yoğurt|kefir|mozzarella|parmesan|cheddar|gouda|ricotta|mascarpone|hellim/,
+  nut: /ceviz|badem|fındık|fıstı|kaju|kuru yemiş|pesto|granola|müsli/,
+};
 
 const entries = [];
 const review = [];
@@ -133,13 +145,9 @@ for (const m of matches) {
   const isDrink = m.kind === 'drink';
   const id = `usda_${slug(m.tr)}`;
   const flags = [];
-  if (m.kind === 'protein' && isMeat(m.tr)) flags.push('meat: true');
-  if (m.kind === 'protein' && isFish(m.tr)) flags.push('fish: true');
-  if (/yumurta/i.test(m.tr)) flags.push('egg: true');
-  if (m.kind === 'dairy') flags.push('lactose: true');
-  if (/ekmek|makarna|bulgur|lavaş|kuskus/i.test(m.tr)) flags.push('gluten: true');
-  if (/ceviz|badem|fındık|fıstık/i.test(m.tr)) flags.push('nut: true');
-  if (isRed(m.tr)) flags.push('red: true');
+  const lower = m.tr.toLocaleLowerCase('tr-TR');
+  for (const [flag, rule] of Object.entries(RULES)) if (rule.test(lower)) flags.push(`${flag}: true`);
+  if (m.kind === 'dairy' && !flags.includes('lactose: true')) flags.push('lactose: true');
   if (m.kind === 'treat' || m.kind === 'fruit') flags.push('sweet: true');
   const step = m.kind === 'free' ? 5 : 50;
   const min = m.kind === 'free' ? 5 : 50;
