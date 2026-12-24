@@ -138,8 +138,13 @@ function normName(s: string): string {
  * yalnızca tek bir besine ait günlük ad (`foodAliases.ts`); yoksa kısa
  * aramalarda yanlış besin çıkmasın diye en az 4 harf şartı ile içeren ya da
  * içerilen ad aranır (en kısa / en uzun ad kazanır). Eşleşme yoksa null.
+ *
+ * Ad tam sözcük olarak aranır ("balıklı" içinde "bal" bulunmaz). İçerilen ad,
+ * yazılanın sonunda olmalı: "ızgara tavuk göğsü" tavuk göğsüdür, "çilek reçeli"
+ * çilek değildir. `strict` (onaysız kayıt) yalnız sonu tutan adları kabul eder:
+ * "mısır" → "Mısır unu" olmaz.
  */
-export function findPoolFood(name: string): FoodDef | null {
+export function findPoolFood(name: string, strict = false): FoodDef | null {
   const q = normName(name);
   if (q.length < 2) return null;
   const pool = visibleFoods();
@@ -148,14 +153,17 @@ export function findPoolFood(name: string): FoodDef | null {
   const byAlias = pool.filter((f) => aliasesOf(f.id).some((a) => normName(a) === q));
   if (byAlias.length === 1) return byAlias[0];
   if (q.length >= 4) {
-    const within = pool.filter((f) => normName(f.name).includes(q)).sort(
+    const within = pool.filter((f) => {
+      const n = ` ${normName(f.name)} `;
+      return strict ? n.endsWith(` ${q} `) : n.includes(` ${q} `);
+    }).sort(
       (a, b) => normName(a.name).length - normName(b.name).length
     );
     if (within[0]) return within[0];
   }
   const inside = pool.filter((f) => {
     const n = normName(f.name);
-    return n.length >= 3 && q.includes(n);
+    return n.length >= 3 && ` ${q}`.endsWith(` ${n}`);
   }).sort((a, b) => normName(b.name).length - normName(a.name).length);
   return inside[0] ?? null;
 }

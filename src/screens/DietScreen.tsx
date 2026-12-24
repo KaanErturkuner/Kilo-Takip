@@ -15,7 +15,8 @@ import {
   TileLabel,
   useSmoothNumber,
 } from '../components/ui';
-import { dayMealsWithSlots, dayTotalsOf, hhmm, mealLabel, mealTimeOf, MealView, sumItems } from '../dietLog';
+import { dayMealsWithSlots, dayTotalsOf, hhmm, mealEaten, mealLabel, mealTimeOf, MealView, sumItems } from '../dietLog';
+import { foodLine } from '../foods';
 import { mealForText } from '../foodText';
 import { t } from '../i18n';
 import { targetText } from '../onboarding';
@@ -158,6 +159,23 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
   );
   const totals = useMemo(() => dayTotalsOf(meals), [meals]);
 
+  /** Seçili haftanın ortalaması: yalnız kayıtlı günler; yarım kalan bugün sayılmaz. */
+  const weekAvg = useMemo(() => {
+    const start = weekStart(date);
+    const end = addDays(start, 6);
+    const days = dietLogs
+      .filter((l) => l.date >= start && l.date <= end && l.date < today)
+      .map((l) => l.meals.flatMap((m) => m.items ?? []))
+      .filter((items) => items.length > 0)
+      .map(sumItems);
+    if (!days.length) return null;
+    return {
+      n: days.length,
+      kcal: Math.round(days.reduce((a, x) => a + x.kcal, 0) / days.length),
+      protein: Math.round(days.reduce((a, x) => a + x.p, 0) / days.length),
+    };
+  }, [dietLogs, date, today]);
+
   /** Tabak: günün tüm öğünlerinin makrosu. */
   const dayMacros = useMemo(() => sumItems(meals.flatMap((m) => m.items)), [meals]);
 
@@ -209,8 +227,8 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
     const out: Record<string, DayMark> = {};
     for (const log of dietLogs) {
       const dots: DayMark['dots'] = [];
-      const eaten = log.meals.filter((m) => m.state === 'eaten').length;
-      const skipped = log.meals.filter((m) => m.state === 'skipped').length;
+      const eaten = log.meals.filter(mealEaten).length;
+      const skipped = log.meals.filter((m) => m.state === 'skipped' && !mealEaten(m)).length;
       if (eaten) dots.push({ color: colors.good, done: true });
       if (skipped) dots.push({ color: colors.warn, done: false });
       if (dots.length) out[log.date] = { dots };
@@ -286,7 +304,7 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
           {weekDates.map((d, k) => {
             const active = d === date;
             const logged = dietLogs.find((l) => l.date === d);
-            const skippedDay = logged?.meals.some((m) => m.state === 'skipped') ?? false;
+            const skippedDay = logged?.meals.some((m) => m.state === 'skipped' && !mealEaten(m)) ?? false;
             return (
               <Pressable
                 key={d}
@@ -363,6 +381,8 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
           </>
         )}
 
+        {weekAvg && <Muted>{t('rev.diet.weekAvg', weekAvg)}</Muted>}
+
         <SectionTitle>{formatLong(date)}</SectionTitle>
 
         {/*
@@ -405,6 +425,15 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
           <View style={s.scaleRow}>
             <Text style={s.scaleText}>0</Text>
             <Text style={s.scaleText}>{t('diet.v2.targetShort', { kcal: T.kcal })}</Text>
+          </View>
+
+          <Text style={s.bigSub}>
+            {t('rev.diet.protein', { eaten: Math.round(dayMacros.p), target: T.protein })}
+          </Text>
+          <View style={s.band}>
+            <View
+              style={[s.bandFill, { width: `${T.protein > 0 ? Math.min(100, (dayMacros.p / T.protein) * 100) : 0}%` }]}
+            />
           </View>
 
           <View style={s.plateWrap}>
@@ -508,6 +537,11 @@ function MealRow({ meal, onOpen }: { meal: MealView; onOpen: () => void }) {
         <Text style={s.mealSub} numberOfLines={1}>
           {`${hhmm(meal.time)} · ${meal.kcal} kcal`}
         </Text>
+        {filled && (
+          <Text style={s.mealSub} numberOfLines={1}>
+            {meal.items.map((x) => foodLine(x.name)).join(', ')}
+          </Text>
+        )}
       </View>
       <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700' }}>
         {filled ? '›' : t('diet.addFood')}

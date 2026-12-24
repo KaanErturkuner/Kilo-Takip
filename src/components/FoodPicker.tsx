@@ -179,14 +179,18 @@ export default function FoodPicker({
 
   /** Son kullanılan ya da favori besine dokunuş: miktar adımı son miktarla açılır. */
   const openBase = (base: string) => {
-    const recent = recents.find((r) => r.base.toLocaleLowerCase('tr-TR') === base.toLocaleLowerCase('tr-TR'));
+    const k = base.toLocaleLowerCase('tr-TR');
+    // Favori, kısa listede olmayabilir: bütün geçmişe bakılır
+    const recent = recentFoods(dietLogs, Infinity, todayKey()).find((r) => r.base.toLocaleLowerCase('tr-TR') === k);
     const src = sourceFor(base, userFoods, recent);
     if (src) {
-      open(src, recent?.amount ?? null);
+      // Son miktar yalnız birim aynıysa geçerli: "100 g" yumurta 100 adet olmasın
+      open(src, recent && recent.unit === src.unit ? recent.amount : null);
       return;
     }
     // Miktarsız satır (ör. kendi yazdığı yemek): olduğu gibi tekrar eklenir
     if (recent) onPick(recent.last);
+    else setQuery(base);
   };
 
   const toggleFav = (base: string) =>

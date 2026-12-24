@@ -121,3 +121,46 @@ export function hasContent(s: Partial<Snapshot> | null | undefined): boolean {
       s.diets?.length
   );
 }
+
+function mergeBy<T>(key: (x: T) => string, local: T[] = [], remote: T[] = []): T[] {
+  const map = new Map<string, T>();
+  for (const x of remote) map.set(key(x), x);
+  for (const x of local) map.set(key(x), x);
+  return [...map.values()];
+}
+
+/**
+ * Bu cihazda buluta gitmemiş değişiklik varken yapılan birleştirme: kayıtlar
+ * birleşir, çakışmada bu cihazdaki kazanır. Çevrimdışı girilen kilo, öğün ve
+ * su kayıtları açılışta silinmesin. Çevrimdışı silinen bir kayıt geri gelebilir;
+ * veri kaybetmektense bu yeğlenir.
+ */
+export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
+  const byDate = (x: { date: string }) => x.date;
+  const remoteDays = new Map((remote.dietLogs ?? []).map((d) => [d.date, d]));
+  return {
+    ...remote,
+    ...local,
+    weights: mergeBy(byDate, local.weights, remote.weights),
+    measures: mergeBy(byDate, local.measures, remote.measures),
+    diets: mergeById(local.diets, remote.diets),
+    analyses: mergeById(local.analyses, remote.analyses),
+    workouts: mergeById(local.workouts, remote.workouts),
+    gymSessions: mergeById(local.gymSessions, remote.gymSessions),
+    water: mergeById(local.water, remote.water),
+    labNotes: mergeById(local.labNotes, remote.labNotes),
+    labFiles: mergeById(local.labFiles, remote.labFiles),
+    userFoods: mergeById(local.userFoods, remote.userFoods),
+    recipes: mergeById(local.recipes, remote.recipes),
+    dietLogs: mergeBy(
+      byDate,
+      local.dietLogs.map((d) => ({
+        ...d,
+        meals: mergeBy((m) => m.meal, d.meals, remoteDays.get(d.date)?.meals),
+      })),
+      remote.dietLogs
+    ),
+    plan: local.plan ?? remote.plan,
+    settings: { ...remote.settings, ...local.settings },
+  };
+}

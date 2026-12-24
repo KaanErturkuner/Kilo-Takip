@@ -1,3 +1,4 @@
+import { mealEaten } from './dietLog';
 import { hasKey, t } from './i18n';
 import type { MedalTier } from './theme';
 import { WaterEntry, WeightEntry, Workout, GymSession, Recipe, DietDay } from './types';
@@ -107,9 +108,9 @@ export function tracksOf(i: AchievementInput): Track[] {
   const last = sorted[sorted.length - 1];
   const lost = first && last && sorted.length > 1 ? Math.max(0, first.kg - last.kg) : 0;
 
-  const eaten = i.dietLogs.reduce((n, d) => n + d.meals.filter((m) => m.state === 'eaten').length, 0);
+  const eaten = i.dietLogs.reduce((n, d) => n + d.meals.filter(mealEaten).length, 0);
   const fullDays = i.dietLogs.filter(
-    (d) => d.meals.length >= 2 && d.meals.every((m) => m.state === 'eaten')
+    (d) => d.meals.length >= 2 && d.meals.every(mealEaten)
   ).length;
   const workoutsDone = i.workouts.filter((w) => w.done).length;
   const totalL = i.water.reduce((n, w) => n + w.ml, 0) / 1000;

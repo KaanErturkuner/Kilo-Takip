@@ -218,7 +218,14 @@ export function KeyboardDoneBar() {
 }
 
 export function Row({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  return <View style={[{ flexDirection: 'row', gap: 10 }, style]}>{children}</View>;
+  return (
+    <View style={[{ flexDirection: 'row', gap: 10 }, style]}>
+      {/* Field yatayda eşit pay alır ve daralır; kendi yüksekliği içeriğe göre kalır. */}
+      {React.Children.map(children, (c) =>
+        React.isValidElement(c) && c.type === Field ? <View style={{ flex: 1, minWidth: 0 }}>{c}</View> : c
+      )}
+    </View>
+  );
 }
 
 /**

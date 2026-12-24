@@ -19,13 +19,16 @@ import {
   startRest,
 } from '../restTimer';
 import {
+  bestWeightOf,
   dayExercises,
   dayTitle,
   GYM_TYPES,
   gymType,
   knownExercises,
+  lastSetsOf,
   prescribedSetCount,
   prescriptionLine,
+  setLabel,
   typeFromDayName,
 } from '../gym';
 import { isCardioName, parseMinutes, resolveKcal } from '../calories';
@@ -260,7 +263,7 @@ export default function GymModeScreen({
   }, [rest.endsAt]);
 
   /** Sete dokununca tamamlanır ve dinlenme şeridi süre seçili, durmuş halde açılır. */
-  const toggleSetDone = (id: string) => {
+  const toggleSetDone = (id: string, hint?: SetEntry) => {
     Keyboard.dismiss();
     const was = doneSets.has(id);
     setDoneSets((prev) => {
@@ -270,6 +273,18 @@ export default function GymModeScreen({
       return next;
     });
     if (!was) {
+      // Boş bırakılan alan, ipucu olarak görünen geçen seferki değerle kaydedilir
+      const cur = session.sets.find((x) => x.id === id);
+      if (hint && cur) {
+        const fill = { weight: cur.weight ?? hint.weight, reps: cur.reps ?? hint.reps };
+        setSession((prev) => ({ ...prev, sets: prev.sets.map((x) => (x.id === id ? { ...x, ...fill } : x)) }));
+        setRaw((r) => {
+          const next = { ...r };
+          if (cur.weight == null) delete next[`${id}:weight`];
+          if (cur.reps == null) delete next[`${id}:reps`];
+          return next;
+        });
+      }
       setRest((r) => resetRest(r));
       setRestKey((k) => k + 1);
       setRestOpen(true);
@@ -690,6 +705,10 @@ export default function GymModeScreen({
           const filled = sets.filter(
             (x) => x.reps != null || x.weight != null || x.minutes != null
           ).length;
+          const prev = cardio ? [] : lastSetsOf(gymSessions, item.name, session.id);
+          const best = cardio ? null : bestWeightOf(gymSessions, item.name, session.id);
+          const top = Math.max(0, ...sets.filter((x) => (x.reps ?? 0) > 0).map((x) => x.weight ?? 0));
+          const record = best != null && top > best;
           return (
             <Card key={item.name} style={{ marginTop: 10, padding: 0 }}>
               <Pressable
@@ -718,6 +737,12 @@ export default function GymModeScreen({
                   {item.presc ? (
                     <Text style={s.progHint}>{prescriptionLine(item.presc, bodyKg)}</Text>
                   ) : null}
+                  {prev.length > 0 && !quick && (
+                    <Text style={s.progHint}>
+                      {t('rev.gym.last', { sets: prev.map(setLabel).join(', ') })}
+                    </Text>
+                  )}
+                  {record && <Text style={s.record}>{t('rev.gym.record', { kg: top })}</Text>}
                   {quick ? null : item.added ? (
                     <Text style={s.itemStatus}>
                       {cardio
@@ -797,7 +822,7 @@ export default function GymModeScreen({
                             }
                             onChangeText={(t) => updateSet(set.id, 'weight', t)}
                             keyboardType="decimal-pad"
-                            placeholder="—"
+                            placeholder={String((prev[i] ?? prev[prev.length - 1])?.weight ?? '—')}
                             placeholderTextColor={colors.textFaint}
                             accessibilityLabel={t('sport.gym.weightA11y', { name: exerciseName(item.name), n: i + 1 })}
                             style={s.cellInput}
@@ -806,7 +831,7 @@ export default function GymModeScreen({
                             value={raw[`${set.id}:reps`] ?? (set.reps != null ? String(set.reps) : '')}
                             onChangeText={(t) => updateSet(set.id, 'reps', t)}
                             keyboardType="number-pad"
-                            placeholder="—"
+                            placeholder={String((prev[i] ?? prev[prev.length - 1])?.reps ?? '—')}
                             placeholderTextColor={colors.textFaint}
                             accessibilityLabel={t('sport.gym.repsA11y', { name: exerciseName(item.name), n: i + 1 })}
                             style={s.cellInput}
@@ -825,7 +850,7 @@ export default function GymModeScreen({
                       )}
                       {!cardio && (
                         <Pressable
-                          onPress={() => toggleSetDone(set.id)}
+                          onPress={() => toggleSetDone(set.id, prev[i] ?? prev[prev.length - 1])}
                           hitSlop={6}
                           style={[
                             s.doneBox,
@@ -1069,6 +1094,7 @@ const s = themedStyles((colors) => ({
     marginLeft: 4,
   },
   doneMark: { color: colors.onAccent, fontSize: 13, fontWeight: '900' },
+  record: { color: colors.good, fontSize: 12.5, fontWeight: '800', marginTop: 2 },
   restHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   restClock: {
     color: colors.text,

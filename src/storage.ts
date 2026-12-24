@@ -32,6 +32,8 @@ export const KEYS = {
   /** Kullanıcıya "yeni rozet" olarak gösterilmiş rozetlerin anahtarları. */
   badgesSeen: PREFIX + 'badges-seen',  /** Bu cihazda en son hangi hesap açıktı — hesap değişince yerel kopya temizlenir. */
   lastUser: PREFIX + 'last-user',
+  /** Buluta henüz gitmemiş değişiklik var mı: true, ya da sıfırlama bekliyorsa 'reset'. */
+  unsynced: PREFIX + 'unsynced',
 };
 
 export async function load<T>(key: string, fallback: T): Promise<T> {

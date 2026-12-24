@@ -102,7 +102,8 @@ export default function PortionSheet({
             />
           </View>
 
-          {portion && householdPortions(food.name).length > 0 && (
+          {/* Ölçüler gramdır; yalnız gramla tutulan satırda miktar alanına yazılabilir. */}
+          {portion?.unit === 'g' && householdPortions(food.name).length > 0 && (
             <View style={{ marginTop: 10, gap: 6 }}>
               <Muted style={{ fontSize: 11.5 }}>{t('rev.household.title')}</Muted>
               {householdPortions(food.name).map((h) => (

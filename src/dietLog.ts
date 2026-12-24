@@ -1,6 +1,6 @@
 import { getLang, t } from './i18n';
 import { DEFAULT_REMINDERS } from './notifications';
-import { DietDay, Food, MealLogState, Reminders, TimeOfDay } from './types';
+import { DietDay, Food, MealLog, MealLogState, Reminders, TimeOfDay } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Saklanan Türkçe değerlerin görünen hâli                             */
@@ -100,6 +100,11 @@ export type MealView = {
  * görünür; dokununca içine besin eklenir.
  */
 export const DEFAULT_MEAL_SLOTS = ['Kahvaltı', 'Öğle', 'Akşam', 'Ara öğün'];
+
+/** Öğün yenmiş mi: içinde besin varsa ya da elle işaretlendiyse. */
+export function mealEaten(m: MealLog): boolean {
+  return (m.items?.length ?? 0) > 0 || m.state === 'eaten';
+}
 
 /**
  * Bir günün öğünleri — yalnızca o güne yazılan kayıtlar. Besin eklenmiş

@@ -1,4 +1,4 @@
-import { Exercise, GymSession, TrainingDay } from './types';
+import { Exercise, GymSession, SetEntry, TrainingDay } from './types';
 import { isCardioName, parseMinutes, resolveKcal } from './calories';
 // Kategori renkleri temadan bağımsız — türler birbirinden ayırt edilebilsin diye sabit.
 import { colors } from './theme';
@@ -144,4 +144,43 @@ export function knownExercises(sessions: GymSession[]): string[] {
     }
   }
   return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+/**
+ * Hareketin en son yapıldığı bitmiş seanstaki setleri (kilo ya da tekrar girilmiş olanlar).
+ * `gymSessions` eskiden yeniye sıralı tutulduğu için tarih + saatle yeniden seçilir.
+ */
+export function lastSetsOf(sessions: GymSession[], exercise: string, excludeId: string): SetEntry[] {
+  let key = '';
+  let found: SetEntry[] = [];
+  for (const s of sessions) {
+    if (s.id === excludeId) continue;
+    const sets = s.sets.filter((x) => x.exercise === exercise && (x.weight != null || x.reps != null));
+    const k = `${s.date} ${s.startedAt}`;
+    if (sets.length && k >= key) {
+      key = k;
+      found = sets;
+    }
+  }
+  return found;
+}
+
+/** Önceki seanslarda kaldırılan en ağır kilo; geçmiş yoksa null (ilk seans rekor sayılmaz). */
+export function bestWeightOf(sessions: GymSession[], exercise: string, excludeId: string): number | null {
+  let best: number | null = null;
+  for (const s of sessions) {
+    if (s.id === excludeId) continue;
+    for (const x of s.sets) {
+      if (x.exercise !== exercise || x.weight == null || x.reps === 0) continue;
+      if (best == null || x.weight > best) best = x.weight;
+    }
+  }
+  return best;
+}
+
+/** "60 kg × 8"; yalnız kilo ya da yalnız tekrar girildiyse o kadarı. */
+export function setLabel(x: SetEntry): string {
+  if (x.minutes != null) return t('sport.minutes', { n: x.minutes });
+  if (x.weight != null) return x.reps != null ? `${x.weight} kg × ${x.reps}` : `${x.weight} kg`;
+  return x.reps != null ? `× ${x.reps}` : '✓';
 }

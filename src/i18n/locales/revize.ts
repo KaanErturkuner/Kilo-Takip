@@ -9,6 +9,13 @@ import type { Bundle, Dict } from '..';
  * Türkçeye düşer, bu yüzden en az iki dil eksiksiz tutulmalı.
  */
 const tr: Dict = {
+  // Salon modu ve diyet ekranı
+  'rev.gym.last': 'Geçen sefer: {sets}',
+  'rev.gym.record': 'Yeni rekor: {kg} kg',
+  'rev.gym.volume': 'Toplam hacim: {kg} kg',
+  'rev.gym.edit': 'Kaydı düzenle',
+  'rev.diet.protein': 'Protein {eaten} / {target} g',
+  'rev.diet.weekAvg': 'Haftalık ortalama: {kcal} kcal · {protein} g protein ({n} gün)',
   // Besin seçici
   'rev.picker.recent': 'Son kullanılanlar',
   'rev.picker.favorites': 'Favoriler',
@@ -81,6 +88,12 @@ const tr: Dict = {
 };
 
 const en: Dict = {
+  'rev.gym.last': 'Last time: {sets}',
+  'rev.gym.record': 'New record: {kg} kg',
+  'rev.gym.volume': 'Total volume: {kg} kg',
+  'rev.gym.edit': 'Edit record',
+  'rev.diet.protein': 'Protein {eaten} / {target} g',
+  'rev.diet.weekAvg': 'Weekly average: {kcal} kcal · {protein} g protein ({n} days)',
   'rev.picker.recent': 'Recent',
   'rev.picker.favorites': 'Favorites',
   'rev.picker.lastAmount': 'last: {amount} {unit}',

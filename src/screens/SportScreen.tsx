@@ -24,9 +24,9 @@ import SportFocusSheet from '../components/SportFocusSheet';
 import SportPlanSheet, { PlaceArt, placeLabel } from '../components/SportPlanSheet';
 import WorkoutSheet from '../components/WorkoutSheet';
 import { Button, Chip, Field, KeyboardDoneBar, Muted, Row } from '../components/ui';
-import { Caution, Level } from '../exercises';
+import { Caution, exerciseName, Level } from '../exercises';
 import { FOCUS_KEYS, FocusKey, focusLabel, focusMoveCount, focusMuscleLine } from '../focusAreas';
-import { dayTitle } from '../gym';
+import { dayTitle, exercisesOf, setLabel, totalVolume } from '../gym';
 import { t } from '../i18n';
 import { GoalKey } from '../onboarding';
 import { DisciplineKey } from '../programGen';
@@ -89,7 +89,7 @@ type Pick = { discipline: Discipline; key?: DisciplineKey };
 
 export default function SportScreen() {
   const programTarget = useTourTarget('sport.program');
-  const { workouts, toggleWorkoutDone, removeWorkout, removeGymSession, upsertWorkouts, settings, plan, setPlan } =
+  const { gymSessions, workouts, toggleWorkoutDone, removeWorkout, removeGymSession, upsertWorkouts, settings, plan, setPlan } =
     useStore();
   const { width: winW } = useWindowDimensions();
   const avail = winW - GUTTER * 2;
@@ -118,6 +118,8 @@ export default function SportScreen() {
   const [quickDistErr, setQuickDistErr] = useState(false);
   const [quickVariant, setQuickVariant] = useState<string | undefined>(undefined);
   const [sheet, setSheet] = useState<{ open: boolean; editing?: Workout }>({ open: false });
+  /** Ayrıntısı açık olan salon seansı. */
+  const [openSession, setOpenSession] = useState<string | null>(null);
 
   const ws = weekStart(today);
   const weekEnd = addDays(ws, 6);
@@ -374,8 +376,12 @@ export default function SportScreen() {
           <Reveal delay={300}>
             <Text style={s.section}>{t('sport.a1.recent')}</Text>
             <View style={s.list}>
-              {recent.map((w) => (
-                <View key={w.id} style={s.row}>
+              {recent.map((w) => {
+                const session = gymSessions.find((g) => g.id === w.id);
+                const open = session != null && openSession === w.id;
+                return (
+                <View key={w.id}>
+                <View style={s.row}>
                   <Pressable
                     onPress={() => toggleWorkoutDone(w.id)}
                     accessibilityRole="checkbox"
@@ -385,15 +391,46 @@ export default function SportScreen() {
                   >
                     {w.done ? <Text style={s.checkMark}>✓</Text> : null}
                   </Pressable>
-                  <Pressable style={s.rowBody} onPress={() => setSheet({ open: true, editing: w })}>
-                    <Text style={s.name}>{recordName(w)}</Text>
+                  <Pressable
+                    style={s.rowBody}
+                    accessibilityState={session ? { expanded: open } : undefined}
+                    onPress={() =>
+                      session ? setOpenSession(open ? null : w.id) : setSheet({ open: true, editing: w })
+                    }
+                  >
+                    <Text style={s.name}>
+                      {recordName(w)}
+                      {session ? (open ? ' ⌄' : ' ›') : ''}
+                    </Text>
                     <Muted>{detailText(w)}</Muted>
                   </Pressable>
                   <Pressable onPress={() => confirmDelete(w)} hitSlop={8}>
                     <Text style={s.delete}>{t('common.delete')}</Text>
                   </Pressable>
                 </View>
-              ))}
+                {open && (
+                  <View style={s.detail}>
+                    {exercisesOf(session).map((name) => (
+                      <Muted key={name}>
+                        {`${exerciseName(name)}: ${session.sets
+                          .filter((x) => x.exercise === name)
+                          .map(setLabel)
+                          .join(', ')}`}
+                      </Muted>
+                    ))}
+                    {totalVolume(session) > 0 && (
+                      <Text style={s.name}>
+                        {t('rev.gym.volume', { kg: Math.round(totalVolume(session)) })}
+                      </Text>
+                    )}
+                    <Pressable onPress={() => setSheet({ open: true, editing: w })} hitSlop={8}>
+                      <Text style={s.detailEdit}>{t('rev.gym.edit')}</Text>
+                    </Pressable>
+                  </View>
+                )}
+                </View>
+                );
+              })}
             </View>
           </Reveal>
         ) : null}
@@ -618,6 +655,8 @@ const s = themedStyles((colors) => ({
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkMark: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  detail: { paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
+  detailEdit: { color: colors.accent, fontSize: 13, fontWeight: '700', marginTop: 4 },
   delete: { color: colors.textFaint, fontSize: 13, fontWeight: '600' },
   toast: {
     flexDirection: 'row',

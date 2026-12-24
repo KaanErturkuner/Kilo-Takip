@@ -11,7 +11,7 @@ import { Alert } from 'react-native';
 import { useAuth } from './auth';
 import { t } from './i18n';
 import { KEYS, load, save } from './storage';
-import { hasContent, mergeById, pullCloud, pushCloud, Snapshot } from './sync';
+import { hasContent, mergeById, mergeSnapshots, pullCloud, pushCloud, Snapshot } from './sync';
 import { SEED_ACTIVE_WEIGHT } from './seed';
 import { DEFAULT_REMINDERS } from './notifications';
 import { toKey, uid } from './utils';
@@ -340,7 +340,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  /** Buluta gitmemiş değişiklik işareti (cihazda da saklanır). */
+  const unsyncedRef = useRef<boolean | 'reset'>(false);
+  const setUnsynced = useCallback((v: boolean) => {
+    if (v && unsyncedRef.current) return; // zaten işaretli; 'reset' korunur
+    unsyncedRef.current = v;
+    save(KEYS.unsynced, v);
+  }, []);
+
   const removeWorkout = useCallback((id: string) => {
+    // Salon seansı aynı id'yi taşır; kalırsa "geçen sefer" ve rekor silinen kayıttan okunur
+    setGymSessions((prev) => {
+      if (!prev.some((x) => x.id === id)) return prev;
+      const next = prev.filter((x) => x.id !== id);
+      save(KEYS.gymSessions, next);
+      return next;
+    });
     setWorkouts((prev) => {
       const next = prev.filter((x) => x.id !== id);
       save(KEYS.workouts, next);
@@ -707,7 +722,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     save(KEYS.miniReportDay, null);
     // Rozetler yeniden kazanılınca tekrar kutlansın.
     save(KEYS.badgesSeen, null);
-    // Oturum açıksa buluttaki kopya da hemen boşaltılır.
+    // Oturum açıksa buluttaki kopya da hemen boşaltılır. Gönderilemezse işaret
+    // kalır; sonraki açılışta eski bulut verisi geri birleştirilmez.
+    unsyncedRef.current = 'reset';
+    save(KEYS.unsynced, 'reset');
     if (user) void pushCloud(user.id, makeEmptySnapshot());
   }, [user]);
 
@@ -809,6 +827,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSyncStatus('syncing');
       const lastUser = await load<string | null>(KEYS.lastUser, null);
       const switched = lastUser != null && lastUser !== user.id;
+      const unsynced = await load<boolean | 'reset'>(KEYS.unsynced, false);
+      if (!alive) return;
+      unsyncedRef.current = switched ? false : unsynced;
+      if (switched) save(KEYS.unsynced, false);
       const res = await pullCloud(user.id);
       if (!alive) return;
 
@@ -825,16 +847,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (res.kind === 'found') {
         // Spor kayıtları id'ye göre birleşir: bu cihazda bulutta henüz olmayan antrenman kaybolmasın.
         const local = snapshotRef.current;
-        const merged: Snapshot = {
-          ...res.snapshot,
-          workouts: mergeById(local.workouts, res.snapshot.workouts),
-          gymSessions: mergeById(local.gymSessions, res.snapshot.gymSessions),
-        };
+        // Hesap değiştiyse önceki kişinin kaydı yeni hesaba karışmasın: yalnız bulut.
+        const merged: Snapshot = switched
+          ? res.snapshot
+          : unsynced === 'reset'
+            ? local
+            : unsynced
+              ? mergeSnapshots(local, res.snapshot)
+              : {
+                  ...res.snapshot,
+                  workouts: mergeById(local.workouts, res.snapshot.workouts),
+                  gymSessions: mergeById(local.gymSessions, res.snapshot.gymSessions),
+                };
         applySnapshot(merged);
         setLastSyncedAt(res.updatedAt);
         const cloudCount = (res.snapshot.workouts?.length ?? 0) + (res.snapshot.gymSessions?.length ?? 0);
-        const mergedCount = merged.workouts.length + merged.gymSessions.length;
-        if (mergedCount !== cloudCount) await pushCloud(user.id, merged);
+        const mergedCount = (merged.workouts?.length ?? 0) + (merged.gymSessions?.length ?? 0);
+        if (!switched && (unsynced || mergedCount !== cloudCount)) {
+          const err = await pushCloud(user.id, merged);
+          if (!err) setUnsynced(false);
+        }
       } else if (switched || !hasContent(snapshotRef.current)) {
         // Yeni hesap, taşınacak veri yok
         applySnapshot(emptySnapshot());
@@ -873,22 +905,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, authReady, user?.id]);
 
   /** Veri değiştikçe buluta yaz — yazma trafiğini kısmak için gecikmeli. */
+  const firstPushRef = useRef(true);
   useEffect(() => {
-    if (!user || !cloudReady) return;
+    if (!user || !cloudReady) {
+      firstPushRef.current = true;
+      return;
+    }
+    // Uzlaşmadan hemen sonraki ilk tur kullanıcı değişikliği değildir
+    if (firstPushRef.current) firstPushRef.current = false;
+    else setUnsynced(true);
     const t = setTimeout(async () => {
       setSyncStatus('syncing');
-      const err = await pushCloud(user.id, snapshotRef.current);
+      const sent = snapshotRef.current;
+      const err = await pushCloud(user.id, sent);
       if (err) {
         setSyncError(err);
         setSyncStatus('offline');
       } else {
+        // Gönderim sürerken yeni kayıt girildiyse işaret kalsın
+        if (snapshotRef.current === sent) setUnsynced(false);
         setSyncError(null);
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
       }
     }, 2500);
     return () => clearTimeout(t);
-  }, [snapshot, user?.id, cloudReady]);
+    // user nesnesi jeton yenilenince değişir; yalnız id'ye bakılır
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, user?.id, cloudReady, setUnsynced]);
 
   /** Efektlerin güncel updateSettings'e erişmesi için. */
   const updateSettingsRef = useRef(updateSettings);
@@ -910,17 +954,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const syncNow = useCallback(async (): Promise<boolean> => {
     if (!user) return true;
     setSyncStatus('syncing');
-    const err = await pushCloud(user.id, snapshotRef.current);
+    const sent = snapshotRef.current;
+    const err = await pushCloud(user.id, sent);
     if (err) {
       setSyncError(err);
       setSyncStatus('offline');
       return false;
     }
+    if (snapshotRef.current === sent) setUnsynced(false);
     setSyncError(null);
     setSyncStatus('synced');
     setLastSyncedAt(new Date().toISOString());
     return true;
-  }, [user]);
+  }, [user, setUnsynced]);
 
   const value = useMemo<Store>(
     () => ({

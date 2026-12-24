@@ -44,7 +44,8 @@ export function calorieSuggestion(
 ): CalorieSuggestion | null {
   const byDate = new Map(diet.map((d) => [d.date, d]));
   const kcals: number[] = [];
-  for (let i = 0; i < WINDOW_DAYS; i++) {
+  // Bugün yarım olabilir, ortalamayı düşürmesin: dünden geriye sayılır
+  for (let i = 1; i <= WINDOW_DAYS; i++) {
     const day = byDate.get(shiftDate(today, i));
     if (!day) continue;
     const kcal = sumItems(day.meals.flatMap((m) => m.items ?? [])).kcal;

@@ -82,7 +82,7 @@ export function parseFoodText(text: string): FoodPhrase[] | null {
  * "150 tavuk" gibi belirsiz bir girdi reddedilir.
  */
 export function resolvePhrase(p: FoodPhrase): Food | null {
-  const pool = findPoolFood(p.name);
+  const pool = findPoolFood(p.name, true);
   if (!pool) return null;
   const unit = p.unit ?? (pool.unit === 'adet' ? 'adet' : null);
   if (!unit || unit !== pool.unit) return null;

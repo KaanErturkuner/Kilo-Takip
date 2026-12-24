@@ -24,7 +24,7 @@ export const FOOD_ALIASES: Record<string, string[]> = {
   proteintozu: ['whey', 'protein tozu'],
   proteinshake: ['shake', 'protein içeceği'],
   beyazpeynir: ['peynir', 'beyaz peynir'],
-  beyaz_peynir_tam: ['peynir', 'tam yağlı peynir'],
+  beyaz_peynir_tam: ['tam yağlı peynir'],
   kasar: ['kaşar'],
   lor: ['lor'],
   suzme: ['süzme', 'yoğurt'],
