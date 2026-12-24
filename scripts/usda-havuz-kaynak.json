@@ -718,5 +718,800 @@
 "Taze zencefil",
 "free",
 "ginger root raw"
+],
+[
+"Hindi göğsü",
+"protein",
+"turkey breast meat only cooked roasted"
+],
+[
+"Hindi but",
+"protein",
+"turkey leg meat only cooked roasted"
+],
+[
+"Tavuk but eti",
+"protein",
+"chicken thigh meat only cooked roasted"
+],
+[
+"Tavuk işkembe",
+"protein",
+"chicken gizzard cooked simmered"
+],
+[
+"Dana kaburga",
+"protein",
+"beef short ribs cooked braised"
+],
+[
+"Domuz bonfile",
+"protein",
+"pork tenderloin lean only cooked roasted"
+],
+[
+"Kuzu kıyma",
+"protein",
+"lamb ground cooked"
+],
+[
+"Levrek",
+"protein",
+"sea bass cooked dry heat"
+],
+[
+"Lüfer",
+"protein",
+"bluefish cooked dry heat"
+],
+[
+"Hamsi",
+"protein",
+"anchovy european raw"
+],
+[
+"Palamut",
+"protein",
+"bonito cooked"
+],
+[
+"Istavrit",
+"protein",
+"jack mackerel cooked"
+],
+[
+"Sardalya taze",
+"protein",
+"sardine atlantic cooked"
+],
+[
+"Ringa balığı",
+"protein",
+"herring atlantic cooked"
+],
+[
+"Yengeç",
+"protein",
+"crab cooked"
+],
+[
+"İstiridye",
+"protein",
+"oyster eastern cooked"
+],
+[
+"Karides haşlanmış",
+"protein",
+"shrimp cooked moist heat"
+],
+[
+"Tavuk yumurtası",
+"protein",
+"egg whole raw fresh"
+],
+[
+"Bıldırcın yumurtası",
+"protein",
+"egg quail whole raw"
+],
+[
+"Tempeh",
+"protein",
+"tempeh"
+],
+[
+"Seitan",
+"protein",
+"wheat gluten cooked"
+],
+[
+"Yeşil mercimek",
+"protein",
+"lentils mature seeds cooked boiled without salt"
+],
+[
+"Kırmızı mercimek",
+"protein",
+"lentils mature seeds raw"
+],
+[
+"Fasulye konservesi",
+"protein",
+"beans white mature seeds canned"
+],
+[
+"Kuru fasulye",
+"protein",
+"beans white mature seeds cooked boiled"
+],
+[
+"Börülce",
+"protein",
+"cowpeas blackeyed mature seeds cooked boiled"
+],
+[
+"Nohut konservesi",
+"protein",
+"chickpeas mature seeds canned"
+],
+[
+"Soya fasulyesi",
+"protein",
+"soybeans mature seeds cooked boiled"
+],
+[
+"Edamame",
+"protein",
+"edamame frozen prepared"
+],
+[
+"Beyaz pirinç pişmiş",
+"carb",
+"rice white long grain regular cooked"
+],
+[
+"Basmati pirinci",
+"carb",
+"rice white basmati cooked"
+],
+[
+"Arpa",
+"carb",
+"barley pearled cooked"
+],
+[
+"Freekeh",
+"carb",
+"wheat whole cooked"
+],
+[
+"Darı",
+"carb",
+"millet cooked"
+],
+[
+"Karabuğday",
+"carb",
+"buckwheat groats roasted cooked"
+],
+[
+"Mısır gevreği",
+"carb",
+"cereals corn flakes"
+],
+[
+"Granola",
+"carb",
+"cereals granola homemade"
+],
+[
+"Müsli",
+"carb",
+"cereals muesli dry"
+],
+[
+"Tam tahıllı galeta",
+"carb",
+"crackers wheat whole"
+],
+[
+"Çavdar ekmeği",
+"carb",
+"bread rye"
+],
+[
+"Mısır ekmeği",
+"carb",
+"bread cornbread prepared from mix"
+],
+[
+"Yufka",
+"carb",
+"bread flatbread white"
+],
+[
+"Haşlanmış tatlı patates",
+"carb",
+"sweet potato cooked boiled without skin"
+],
+[
+"Pişmiş bezelye",
+"carb",
+"peas green cooked boiled"
+],
+[
+"Pişmiş mısır",
+"carb",
+"corn sweet yellow cooked boiled"
+],
+[
+"Yulaf ezmesi",
+"carb",
+"oats regular cooked water"
+],
+[
+"Kepekli ekmek",
+"carb",
+"bread whole-wheat commercially prepared"
+],
+[
+"Patates püresi",
+"carb",
+"potatoes mashed prepared from fresh"
+],
+[
+"Pancar",
+"veg",
+"beets raw"
+],
+[
+"Pişmiş pancar",
+"veg",
+"beets cooked boiled"
+],
+[
+"Şalgam",
+"veg",
+"turnips raw"
+],
+[
+"Kabak çiçeği",
+"veg",
+"squash blossoms raw"
+],
+[
+"Acı biber",
+"veg",
+"peppers hot chili green raw"
+],
+[
+"Jalapeno",
+"veg",
+"peppers jalapeno raw"
+],
+[
+"Çeri domates",
+"veg",
+"tomatoes red ripe raw"
+],
+[
+"Mısır koçanı",
+"veg",
+"corn sweet yellow raw"
+],
+[
+"Lahana turşusu",
+"veg",
+"sauerkraut canned solids and liquids"
+],
+[
+"Hıyar turşusu",
+"veg",
+"pickles cucumber dill or kosher dill"
+],
+[
+"Zeytin yeşil",
+"fat",
+"olives green canned"
+],
+[
+"Kuru soğan",
+"veg",
+"onions raw"
+],
+[
+"Taze soğan",
+"veg",
+"onions spring or scallions raw"
+],
+[
+"Roka",
+"veg",
+"arugula raw"
+],
+[
+"Kıvırcık marul",
+"veg",
+"lettuce green leaf raw"
+],
+[
+"Kırmızı marul",
+"veg",
+"lettuce red leaf raw"
+],
+[
+"Iceberg marul",
+"veg",
+"lettuce iceberg crisphead raw"
+],
+[
+"Radiccio",
+"veg",
+"radicchio raw"
+],
+[
+"Lahana beyaz",
+"veg",
+"cabbage raw"
+],
+[
+"Nane",
+"veg",
+"spearmint fresh"
+],
+[
+"Fesleğen",
+"veg",
+"basil fresh"
+],
+[
+"Kişniş",
+"veg",
+"coriander leaves raw"
+],
+[
+"Tere",
+"veg",
+"watercress raw"
+],
+[
+"Kuşkonmaz pişmiş",
+"veg",
+"asparagus cooked boiled"
+],
+[
+"Karnabahar pişmiş",
+"veg",
+"cauliflower cooked boiled"
+],
+[
+"Brokoli pişmiş",
+"veg",
+"broccoli cooked boiled"
+],
+[
+"Havuç pişmiş",
+"veg",
+"carrots cooked boiled"
+],
+[
+"Kabak pişmiş",
+"veg",
+"squash summer zucchini cooked boiled"
+],
+[
+"Patlıcan pişmiş",
+"veg",
+"eggplant cooked boiled"
+],
+[
+"Mantar pişmiş",
+"veg",
+"mushrooms white cooked"
+],
+[
+"Elma kurusu",
+"fruit",
+"apples dried"
+],
+[
+"Ayva",
+"fruit",
+"quince raw"
+],
+[
+"Dut",
+"fruit",
+"mulberries raw"
+],
+[
+"Trabzon hurması",
+"fruit",
+"persimmons japanese raw"
+],
+[
+"Lychee",
+"fruit",
+"lychee raw"
+],
+[
+"Avokado meyvesi",
+"fruit",
+"avocados raw all commercial varieties"
+],
+[
+"Guava",
+"fruit",
+"guavas common raw"
+],
+[
+"Passion fruit",
+"fruit",
+"passion-fruit raw"
+],
+[
+"Hindistan cevizi eti",
+"fruit",
+"coconut meat raw"
+],
+[
+"Yeşil elma",
+"fruit",
+"apples raw with skin granny smith"
+],
+[
+"Kırmızı elma",
+"fruit",
+"apples raw with skin red delicious"
+],
+[
+"Ayvalık zeytini",
+"fat",
+"olives ripe canned"
+],
+[
+"Yoğurt yarım yağlı",
+"dairy",
+"yogurt plain low fat 12 milk"
+],
+[
+"Ayran",
+"drink",
+"yogurt drink"
+],
+[
+"Kaymak",
+"fat",
+"cream fluid heavy whipping"
+],
+[
+"Krema",
+"fat",
+"cream fluid heavy whipping"
+],
+[
+"Ekşi krema",
+"dairy",
+"cream sour cultured"
+],
+[
+"Cheddar peyniri",
+"dairy",
+"cheese cheddar"
+],
+[
+"Kaşar peyniri",
+"dairy",
+"cheese cheddar"
+],
+[
+"Gouda",
+"dairy",
+"cheese gouda"
+],
+[
+"Ricotta",
+"dairy",
+"cheese ricotta whole milk"
+],
+[
+"Mascarpone",
+"dairy",
+"cheese mascarpone"
+],
+[
+"Keçi peyniri",
+"dairy",
+"cheese goat soft"
+],
+[
+"Tulum peyniri",
+"dairy",
+"cheese feta"
+],
+[
+"Eritme peynir",
+"dairy",
+"cheese pasteurized process american"
+],
+[
+"Hellim",
+"dairy",
+"cheese halloumi"
+],
+[
+"Yumurta sarısı",
+"protein",
+"egg yolk raw fresh"
+],
+[
+"Yumurta akı",
+"protein",
+"egg white raw fresh"
+],
+[
+"Et suyu",
+"free",
+"soup beef broth"
+],
+[
+"Sebze çorbası",
+"veg",
+"soup vegetable canned condensed"
+],
+[
+"Mercimek çorbası",
+"protein",
+"soup lentil canned"
+],
+[
+"Ezogelin çorbası",
+"protein",
+"soup lentil canned"
+],
+[
+"Kola",
+"drink",
+"carbonated beverage cola"
+],
+[
+"Gazlı içecek",
+"drink",
+"carbonated beverage diet cola"
+],
+[
+"Maden suyu",
+"drink",
+"water bottled plain"
+],
+[
+"Kakao tozu",
+"drink",
+"cocoa dry powder unsweetened"
+],
+[
+"Sıcak çikolata",
+"drink",
+"cocoa mix prepared with water"
+],
+[
+"Espresso",
+"drink",
+"coffee brewed espresso"
+],
+[
+"Yeşil çay",
+"drink",
+"tea green brewed"
+],
+[
+"Bitki çayı",
+"drink",
+"tea herbal brewed"
+],
+[
+"Meyve suyu",
+"drink",
+"fruit juice canned"
+],
+[
+"Domates suyu",
+"drink",
+"tomato juice canned"
+],
+[
+"Pirinç unu",
+"carb",
+"flour rice"
+],
+[
+"Tam buğday unu",
+"carb",
+"flour whole-wheat"
+],
+[
+"Buğday unu",
+"carb",
+"flour wheat all-purpose enriched"
+],
+[
+"Mısır unu",
+"carb",
+"cornmeal whole-grain"
+],
+[
+"Sütlü çikolata bar",
+"treat",
+"candies milk chocolate"
+],
+[
+"Pasta kek",
+"treat",
+"cake plain prepared from recipe"
+],
+[
+"Kurabiye",
+"treat",
+"cookies butter"
+],
+[
+"Bisküvi",
+"treat",
+"crackers graham"
+],
+[
+"Reçel",
+"treat",
+"jams and preserves"
+],
+[
+"Tahin helva",
+"treat",
+"halva sesame"
+],
+[
+"Lokum",
+"treat",
+"candies turkish delight"
+],
+[
+"Kraker",
+"carb",
+"crackers saltines"
+],
+[
+"Tuzlu fındık",
+"fat",
+"nuts hazelnuts or filberts dry roasted"
+],
+[
+"Kuru yemiş karışık",
+"fat",
+"nuts mixed nuts dry roasted"
+],
+[
+"Kaju",
+"fat",
+"nuts cashew nuts raw"
+],
+[
+"Antep fıstığı",
+"fat",
+"nuts pistachio nuts raw"
+],
+[
+"Ay çekirdeği",
+"fat",
+"seeds sunflower seed kernels dried"
+],
+[
+"Keten tohumu",
+"fat",
+"seeds flaxseed"
+],
+[
+"Susam",
+"fat",
+"seeds sesame seeds whole dried"
+],
+[
+"Hindistan cevizi yağı",
+"fat",
+"oil coconut"
+],
+[
+"Margarin",
+"fat",
+"margarine regular stick"
+],
+[
+"Mısır yağı",
+"fat",
+"oil corn"
+],
+[
+"Kanola yağı",
+"fat",
+"oil canola"
+],
+[
+"Tuz",
+"free",
+"salt table"
+],
+[
+"Sumak",
+"free",
+"spices sumac"
+],
+[
+"Nane kurusu",
+"free",
+"spices mint dried"
+],
+[
+"Acı toz biber",
+"free",
+"spices paprika"
+],
+[
+"Defne yaprağı",
+"free",
+"spices bay leaf"
+],
+[
+"Vanilya",
+"free",
+"vanilla extract"
+],
+[
+"Kakule",
+"free",
+"spices cardamom"
+],
+[
+"Karanfil",
+"free",
+"spices cloves ground"
+],
+[
+"Hindistan cevizi rendesi",
+"free",
+"nuts coconut meat dried sweetened"
+],
+[
+"Sarımsak tozu",
+"free",
+"spices garlic powder"
+],
+[
+"Soğan tozu",
+"free",
+"spices onion powder"
+],
+[
+"Mayonez",
+"fat",
+"salad dressing mayonnaise regular"
+],
+[
+"Zeytinyağlı salata sosu",
+"fat",
+"salad dressing italian dressing regular"
+],
+[
+"Ballı hardal sos",
+"free",
+"sauce honey mustard"
+],
+[
+"Soya sosu",
+"free",
+"soy sauce made from soy and wheat"
+],
+[
+"Pesto",
+"fat",
+"sauce pesto"
 ]
 ]
