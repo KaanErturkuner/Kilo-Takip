@@ -1,0 +1,31 @@
+assets/icon.png (uygulama simgesi, iOS)
+Nerede: Ana ekrandaki uygulama simgesi (app.json "icon"). Ekranda gösterilen bir görsel değil.
+Nasıl olmalı: Düz, saydam olmayan arka planlı, köşesiz kare logo. iOS saydam kabul etmez.
+Boyut: 1024 x 1024 px, PNG.
+
+assets/android-icon-foreground.png (Android uyarlanabilir simge, ön plan)
+Nerede: Android ana ekrandaki simge (app.json adaptiveIcon.foregroundImage).
+Nasıl olmalı: Logo şeffaf arka planla, ortadaki güvenli alanda (çevresinde ~%18 boşluk).
+Boyut: 1024 x 1024 px, PNG, saydam.
+
+assets/android-icon-background.png (Android uyarlanabilir simge, arka plan)
+Nerede: Android simgenin arka planı (app.json adaptiveIcon.backgroundImage). Renk olarak #0D2B57 de kullanılıyor.
+Nasıl olmalı: Düz renk ya da çok hafif desen; ön planla çakışmayacak sade bir zemin.
+Boyut: 1024 x 1024 px, PNG.
+
+assets/android-icon-monochrome.png (Android temalı simge, tek renk)
+Nerede: Android 13+ tema simgesi (app.json adaptiveIcon.monochromeImage).
+Nasıl olmalı: Tek renk (beyaz) silüet, arka plan saydam.
+Boyut: 1024 x 1024 px, PNG, saydam.
+
+assets/splash-icon.png (açılış ekranı)
+Nerede: Uygulama açılırken gösterilen logo (app.json splash.image, resizeMode contain, arka plan #0D2B57).
+Nasıl olmalı: Ortada tek logo, koyu lacivert zemine uyan açık renkli bir işaret.
+Boyut: 1024 x 1024 px, PNG (kenarlarda boşluk bırak, logo taşmasın).
+
+assets/favicon.png (web tarayıcı simgesi)
+Nerede: Yalnızca web önizlemesinde sekme simgesi (app.json web.favicon). Mağaza uygulamasında görünmez.
+Nasıl olmalı: Icon ile aynı logo, küçük boyutta okunaklı.
+Boyut: 64 x 64 px, PNG (48 x 48 de yeterli).
+
+Not: Uygulamanın kendi ekranlarında paketli bir görsel kullanılmıyor. Yemek fotoğrafları kullanıcının çektiği ya da seçtiği görseller, raporlar ise dosya çıktısı. Bu yüzden listede yalnızca simge ve açılış görselleri var.
