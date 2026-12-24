@@ -156,9 +156,29 @@ function sanitize(raw: unknown): Item[] {
   return out;
 }
 
+/**
+ * Oturum açmış gerçek kullanıcı mı? `verify_jwt` tek başına yetmiyor: uygulamadaki
+ * herkese açık anahtar da geçerli sayılıyor ve API kredisini harcayabiliyordu.
+ */
+async function hasUser(req: Request): Promise<boolean> {
+  const url = Deno.env.get('SUPABASE_URL');
+  const authorization = req.headers.get('Authorization') ?? '';
+  const apikey = req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  if (!url || !authorization.startsWith('Bearer ')) return false;
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: authorization, apikey } });
+    if (!res.ok) return false;
+    return typeof (await res.json())?.id === 'string';
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json(405, { error: 'Yalnızca POST' });
+
+  if (!(await hasUser(req))) return json(401, { error: 'no_session' });
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return json(503, { error: 'not_configured' });
