@@ -24,7 +24,6 @@ export const GORSELLER = {
   badge_sport: require('../../assets/gorsel/badge_sport.webp'),
   badge_star: require('../../assets/gorsel/badge_star.webp'),
   mini_dizzy: require('../../assets/gorsel/mini_dizzy.webp'),
-  mini_normal: require('../../assets/gorsel/mini_normal.webp'),
   mini_pizza: require('../../assets/gorsel/mini_pizza.webp'),
   mini_sleep: require('../../assets/gorsel/mini_sleep.webp'),
 } as const;

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Gorsel from './Gorsel';
+import { MiniFaceAnimated } from './MiniFaceAnimated';
 
 import { useKeyboardPad } from '../keyboard';
 import { dayMeals, dayMealsWithSlots, dayTotalsOf, mealKeyOf } from '../dietLog';
@@ -669,7 +670,7 @@ function MiniFace({
     return () => clearTimeout(timer);
   }, [asleep, stayAwake, wakeKey, v]);
 
-  const ad = dizzy ? 'mini_dizzy' : pizzas ? 'mini_pizza' : asleep ? 'mini_sleep' : 'mini_normal';
+  const ad = dizzy ? 'mini_dizzy' : pizzas ? 'mini_pizza' : asleep ? 'mini_sleep' : null;
 
   return (
     <Animated.View
@@ -677,7 +678,14 @@ function MiniFace({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Gorsel ad={ad} size={FACE} />
+      {ad === null ? (
+        // Dokunma ve sürükleme topun kendisinde: maskotun Pressable'ı araya girmesin.
+        <View pointerEvents="none">
+          <MiniFaceAnimated size={FACE} />
+        </View>
+      ) : (
+        <Gorsel ad={ad} size={FACE} />
+      )}
     </Animated.View>
   );
 }
