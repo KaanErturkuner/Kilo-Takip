@@ -9,6 +9,7 @@
  * `foodLine()` kullanılır; böylece dil değişince eski kayıtlar da çevrilir.
  */
 
+import { USDA_FOODS } from './foodsUsda';
 import { formatNumber, getLang, hasKey, Lang, t } from './i18n';
 import { aliasesOf } from './foodAliases';
 import { parsePortion } from './portion';
@@ -433,7 +434,7 @@ const LOCAL_FOODS: FoodDef[] = [
   { id: 'peanut_butter', name: 'Peanut butter', kind: 'fat', unit: 'g', per: 100, kcal: 590, p: 25, c: 20, f: 50, step: 50, min: 50, max: 300, slots: ['breakfast', 'snack'], nut: true, prep: 0, only: ['en'] },
 ];
 
-export const FOODS: FoodDef[] = [...BASE_FOODS, ...LOCAL_FOODS];
+export const FOODS: FoodDef[] = [...BASE_FOODS, ...LOCAL_FOODS, ...USDA_FOODS];
 
 export type Restriction =
   | 'vegetarian'
