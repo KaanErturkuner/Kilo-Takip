@@ -4,6 +4,7 @@ import {
   BodyAnalysis,
   DietDay,
   DietProgram,
+  Food,
   GymSession,
   LabFile,
   LabNote,
@@ -14,6 +15,7 @@ import {
   UserFood,
   Recipe,
   WaterEntry,
+  WeekMenu,
   WeightEntry,
   Workout,
 } from './types';
@@ -193,7 +195,14 @@ function flatten(s: Partial<Snapshot>): Map<string, unknown> {
   }
   for (const d of s.dietLogs ?? []) for (const m of d.meals ?? []) put(m, 'dietLogs', d.date, m.meal);
   for (const field of OBJECTS) {
-    for (const [k, v] of Object.entries(s[field] ?? {})) if (v !== undefined) put(v, field, k);
+    for (const [k, v] of Object.entries(s[field] ?? {})) {
+      // Haftalık program öğün öğün birleşir: iki cihazda farklı gün düzenlenebilir
+      if (field === 'settings' && k === 'weekMenu') {
+        for (const [day, meals] of Object.entries((v ?? {}) as WeekMenu)) {
+          for (const [meal, items] of Object.entries(meals)) put(items, field, k, day, meal);
+        }
+      } else if (v !== undefined) put(v, field, k);
+    }
   }
   for (const field of SCALARS) if (s[field] != null) put(s[field], field);
   return out;
@@ -204,11 +213,14 @@ function unflatten(flat: Map<string, unknown>): Snapshot {
   for (const field of Object.keys(LISTS)) out[field] = [];
   const days = new Map<string, DietDay>();
   for (const [key, value] of flat) {
-    const [field, k] = JSON.parse(key) as string[];
+    const [field, k, day, meal] = JSON.parse(key) as string[];
     if (field in LISTS) out[field].push(value);
     else if (field === 'dietLogs') {
       if (!days.has(k)) days.set(k, { date: k, meals: [] });
       days.get(k)!.meals.push(value as DietDay['meals'][number]);
+    } else if (field === 'settings' && k === 'weekMenu') {
+      const menu: WeekMenu = (out.settings.weekMenu ??= {});
+      (menu[day] ??= {})[meal] = value as Food[];
     } else if (field === 'plan' || field === 'settings') out[field] = { ...out[field], [k]: value };
     else out[field] = value;
   }

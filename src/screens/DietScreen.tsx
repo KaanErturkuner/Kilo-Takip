@@ -22,7 +22,8 @@ import { t } from '../i18n';
 import { targetText } from '../onboarding';
 import { useStore } from '../store';
 import { useTourTarget } from '../tour';
-import { TimeOfDay } from '../types';
+import { Food, TimeOfDay } from '../types';
+import { plannedItems, weekdayIndex } from '../weekMenu';
 import { colors, themedStyles } from '../themeContext';
 import { addDays, formatLong, fromKey, shiftMonth, todayKey, weekStart, WEEKDAYS_SHORT } from '../utils';
 
@@ -134,8 +135,16 @@ function MealGlyph({ kind, color, size = 20 }: { kind: MealKind; color: string; 
 
 /* ------------------------------------------------------------------ */
 
-export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void } = {}) {
-  const { plan, dietLogs, settings } = useStore();
+export default function DietScreen({
+  onOpenPhoto,
+  onOpenRecipes,
+  onOpenWeekMenu,
+}: {
+  onOpenPhoto?: () => void;
+  onOpenRecipes?: () => void;
+  onOpenWeekMenu?: () => void;
+} = {}) {
+  const { plan, dietLogs, settings, setMealItems, recipes } = useStore();
   const today = todayKey();
 
   const [date, setDate] = useState(today);
@@ -158,6 +167,14 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
     [dietLogs, date, settings.reminders]
   );
   const totals = useMemo(() => dayTotalsOf(meals), [meals]);
+
+  /** Haftalık programda bu güne yazılı olup henüz kaydedilmemiş öğünler. */
+  const weekday = weekdayIndex(date);
+  const plannedOf = (meal: string) => plannedItems(settings.weekMenu, weekday, meal);
+  const waiting = meals.filter((m) => m.state === 'pending' && plannedOf(m.name).length > 0);
+  const waitingKcal = Math.round(sumItems(waiting.flatMap((m) => plannedOf(m.name))).kcal);
+  const applyPlan = (list: MealView[]) =>
+    list.forEach((m) => setMealItems(date, m.name, plannedOf(m.name).map((x) => ({ ...x }))));
 
   /** Seçili haftanın ortalaması: yalnız kayıtlı günler; yarım kalan bugün sayılmaz. */
   const weekAvg = useMemo(() => {
@@ -285,6 +302,7 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
           key={`${date}-${sheetMeal.name}`}
           date={date}
           meal={sheetMeal}
+          planned={plannedOf(sheetMeal.name)}
           onClose={() => {
             setSheet(null);
             setDraftMeal(null);
@@ -448,8 +466,23 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
         <View style={s.card} {...mealsTarget}>
           <TileLabel>{t('diet.v2.todayMenu')}</TileLabel>
           {meals.map((m) => (
-            <MealRow key={m.name} meal={m} onOpen={() => setSheet(m.name)} />
+            <MealRow
+              key={m.name}
+              meal={m}
+              planned={m.state === 'pending' ? plannedOf(m.name) : []}
+              onOpen={() => setSheet(m.name)}
+              onApply={() => applyPlan([m])}
+            />
           ))}
+          {waiting.length > 1 ? (
+            <Pressable
+              onPress={() => applyPlan(waiting)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.applyAll, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={s.link}>{t('rev.wm.applyDay', { kcal: waitingKcal })}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={s.acts}>
@@ -470,6 +503,30 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
             >
               <Text style={s.btnGhostText}>{t('diet.v2.photoAdd')}</Text>
               <Text style={s.tag}>{t('diet.v2.estimate')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={s.acts}>
+          {onOpenRecipes ? (
+            <Pressable
+              onPress={onOpenRecipes}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.btnGhost, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={s.btnGhostText}>{t('dietData.my.title')}</Text>
+              <Text style={s.mealSub}>{t('rev.wm.recipeCount', { n: recipes.length })}</Text>
+            </Pressable>
+          ) : null}
+          {onOpenWeekMenu ? (
+            <Pressable
+              onPress={onOpenWeekMenu}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.btnGhost, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={s.btnGhostText}>{t('rev.wm.title')}</Text>
+              <Text style={s.mealSub}>
+                {settings.weekMenu && Object.keys(settings.weekMenu).length ? t('rev.wm.editHint') : t('rev.wm.createHint')}
+              </Text>
             </Pressable>
           ) : null}
         </View>
@@ -508,12 +565,24 @@ export default function DietScreen({ onOpenPhoto }: { onOpenPhoto?: () => void }
  * Günün öğün satırı: tür işareti, ad, saat ve kalori. Dokunmak öğünü açar;
  * boş öğünde sağda "Besin ekle" yazar.
  */
-function MealRow({ meal, onOpen }: { meal: MealView; onOpen: () => void }) {
+function MealRow({
+  meal,
+  planned,
+  onOpen,
+  onApply,
+}: {
+  meal: MealView;
+  /** Haftalık programda bu öğün için yazılı, henüz kaydedilmemiş besinler. */
+  planned: Food[];
+  onOpen: () => void;
+  onApply: () => void;
+}) {
   const name = mealLabel(meal.name);
   const kind = mealKind(meal.name, meal.time);
   const filled = meal.items.length > 0;
 
   return (
+    <View style={s.mealRow}>
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
@@ -525,7 +594,7 @@ function MealRow({ meal, onOpen }: { meal: MealView; onOpen: () => void }) {
         state: filled ? t('diet.state.eatenSay') : t('diet.state.pendingSay'),
       })}
       accessibilityHint={t('diet.a11y.mealTileHint')}
-      style={({ pressed }) => [s.mealRow, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [s.mealMain, pressed && { opacity: 0.7 }]}
     >
       <View style={s.mealGlyph}>
         <MealGlyph kind={kind} color={colors.accent} size={17} />
@@ -537,16 +606,38 @@ function MealRow({ meal, onOpen }: { meal: MealView; onOpen: () => void }) {
         <Text style={s.mealSub} numberOfLines={1}>
           {`${hhmm(meal.time)} · ${meal.kcal} kcal`}
         </Text>
+        {planned.length ? (
+          <Text style={s.plannedText} numberOfLines={2}>
+            {t('rev.wm.planned', {
+              kcal: Math.round(sumItems(planned).kcal),
+              items: planned.map((x) => foodLine(x.name)).join(', '),
+            })}
+          </Text>
+        ) : null}
         {filled && (
           <Text style={s.mealSub} numberOfLines={1}>
             {meal.items.map((x) => foodLine(x.name)).join(', ')}
           </Text>
         )}
       </View>
-      <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700' }}>
-        {filled ? '›' : t('diet.addFood')}
-      </Text>
+      {planned.length ? null : (
+        <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700' }}>
+          {filled ? '›' : t('diet.addFood')}
+        </Text>
+      )}
     </Pressable>
+    {planned.length ? (
+        <Pressable
+          onPress={onApply}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('rev.wm.applyA11y', { meal: name })}
+          style={({ pressed }) => [s.apply, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={s.applyText}>{t('rev.picker.quickAdd')}</Text>
+        </Pressable>
+    ) : null}
+    </View>
   );
 }
 
@@ -653,6 +744,10 @@ const s = themedStyles((colors) => ({
     paddingVertical: 10,
     minWidth: 0,
   },
+  plannedText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
+  apply: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accentDeep },
+  applyText: { color: colors.onAccent, fontSize: 13, fontWeight: '700' },
+  applyAll: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, paddingBottom: 2, alignItems: 'center' },
   mealMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   mealText: { flex: 1, minWidth: 0, gap: 2 },
   mealName: { color: colors.text, fontSize: 14, fontWeight: '700' },

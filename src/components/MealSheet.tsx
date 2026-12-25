@@ -21,10 +21,19 @@ import { Button, Muted, Row } from './ui';
 export default function MealSheet({
   date,
   meal,
+  subtitle,
+  planned,
+  onSaveItems,
   onClose,
 }: {
   date: string;
   meal: MealView | null;
+  /** Verilirse tarih yerine yazılır (haftalık programda gün adı). */
+  subtitle?: string;
+  /** Haftalık programda bu öğün için yazılı besinler; boş öğüne tek dokunuşla gelir. */
+  planned?: Food[];
+  /** Verilirse günlük kayda değil buraya kaydedilir. */
+  onSaveItems?: (items: Food[]) => void;
   onClose: () => void;
 }) {
   const { setMealItems, dietLogs } = useStore();
@@ -49,7 +58,8 @@ export default function MealSheet({
 
   /** Boş liste öğünü kayıttan siler. */
   const save = () => {
-    setMealItems(date, meal.name, items.length > 0 ? items : null);
+    if (onSaveItems) onSaveItems(items);
+    else setMealItems(date, meal.name, items.length > 0 ? items : null);
     onClose();
   };
 
@@ -60,7 +70,7 @@ export default function MealSheet({
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{mealLabel(meal.name)}</Text>
-              <Muted>{formatLong(date)}</Muted>
+              <Muted>{subtitle ?? formatLong(date)}</Muted>
             </View>
           </View>
 
@@ -94,6 +104,13 @@ export default function MealSheet({
             ))}
 
             <View style={s.adder}>
+              {items.length === 0 && planned?.length ? (
+                <Button
+                  title={t('rev.wm.fromPlan', { kcal: Math.round(sumItems(planned).kcal) })}
+                  onPress={() => setItems(planned.map((x) => ({ ...x })))}
+                  style={{ marginBottom: 8 }}
+                />
+              ) : null}
               {prev ? (
                 <Button
                   title={

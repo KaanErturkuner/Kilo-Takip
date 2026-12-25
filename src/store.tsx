@@ -136,6 +136,7 @@ type Store = {
   /** Kullanıcının kendi tarifleri. */
   recipes: Recipe[];
   addRecipe: (r: Omit<Recipe, 'id' | 'createdAt'>) => void;
+  updateRecipe: (id: string, patch: Pick<Recipe, 'name' | 'items' | 'portions'>) => void;
   removeRecipe: (id: string) => void;
 
   addUserFood: (food: Omit<UserFood, 'id' | 'createdAt'>) => void;
@@ -628,6 +629,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const updateRecipe = useCallback((id: string, patch: Pick<Recipe, 'name' | 'items' | 'portions'>) => {
+    setRecipes((prev) => {
+      const next = prev.map((x) => (x.id === id ? { ...x, ...patch } : x));
+      save(KEYS.recipes, next);
+      return next;
+    });
+  }, []);
+
   const removeRecipe = useCallback((id: string) => {
     setRecipes((prev) => {
       const next = prev.filter((x) => x.id !== id);
@@ -1040,6 +1049,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       userFoods,
       recipes,
       addRecipe,
+      updateRecipe,
       removeRecipe,
       addUserFood,
       removeUserFood,
@@ -1089,6 +1099,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       userFoods,
       recipes,
       addRecipe,
+      updateRecipe,
       removeRecipe,
       addUserFood,
       removeUserFood,

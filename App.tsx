@@ -41,6 +41,8 @@ import ShoppingScreen from './src/screens/ShoppingScreen';
 import FoodPhotoScreen from './src/screens/FoodPhotoScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import SportScreen from './src/screens/SportScreen';
+import WeekMenuScreen from './src/screens/WeekMenuScreen';
+import ScreenTransition from './src/components/ScreenTransition';
 import WaterScreen from './src/screens/WaterScreen';
 import { StoreProvider, useStore } from './src/store';
 import { TourProvider, useTour, useTourTarget } from './src/tour';
@@ -54,7 +56,7 @@ type TabKey =
   | 'home' | 'chart' | 'water' | 'sport' | 'diet' | 'menu'
   // Menü (☰) altındaki az kullanılan ekranlar:
   | 'dataHub' | 'data' | 'measureData' | 'notifications' | 'body' | 'measures'
-  | 'shopping' | 'labs' | 'rules' | 'settings' | 'recipes' | 'foodPhoto' | 'achievements' | 'weight';
+  | 'shopping' | 'labs' | 'rules' | 'settings' | 'recipes' | 'weekMenu' | 'foodPhoto' | 'achievements' | 'weight';
 
 /** Bugün ekranından kartla açılan ekranlar — alt çubukta "Bugün" yanar. */
 const HOME_SCREENS: TabKey[] = ['chart', 'water', 'body'];
@@ -158,6 +160,12 @@ function Shell() {
     );
   }, [ready, settings, plan, dietLogs, water, weights, workouts, widgetLang]);
   const [tab, setTab] = useState<TabKey>('home');
+  /** Tariflerim hem menüden hem Diyet'ten açılır; geri, geldiği yere döner. */
+  const [recipesFrom, setRecipesFrom] = useState<TabKey>('menu');
+  const openRecipes = (from: TabKey) => {
+    setRecipesFrom(from);
+    setTab('recipes');
+  };
   const insets = useSafeAreaInsets();
 
   /** Bugünün son su girişi — su hatırlatması buradan sayılır. */
@@ -198,7 +206,7 @@ function Shell() {
     );
   }
 
-  const goTo = (t: string) => setTab(t as TabKey);
+  const goTo = (t: string) => (t === 'recipes' ? openRecipes('menu') : setTab(t as TabKey));
   const backToMenu = () => setTab('menu');
   const backToHome = () => setTab('home');
   const backToRecords = () => setTab('dataHub');
@@ -211,12 +219,21 @@ function Shell() {
         avatar={<MiniAvatar />}
       >
         <TourAutoStart done={Boolean(settings.tourDoneAt)} />
-      <View style={{ flex: 1 }}>
+      <ScreenTransition key={tab}>
         {tab === 'home' && <HomeScreen goTo={goTo} />}
         {tab === 'chart' && <ChartScreen back={backToHome} />}
         {tab === 'water' && <WaterScreen back={backToHome} />}
         {tab === 'sport' && <SportScreen />}
-        {tab === 'diet' && <DietScreen onOpenPhoto={() => setTab('foodPhoto')} />}
+        {tab === 'diet' && (
+          <DietScreen
+            onOpenPhoto={() => setTab('foodPhoto')}
+            onOpenRecipes={() => openRecipes('diet')}
+            onOpenWeekMenu={() => setTab('weekMenu')}
+          />
+        )}
+        {tab === 'weekMenu' && (
+          <WeekMenuScreen back={() => setTab('diet')} openRecipes={() => openRecipes('weekMenu')} />
+        )}
         {tab === 'weight' && <WeightScreen onBack={backToHome} />}
         {tab === 'menu' && <MenuScreen goTo={goTo} />}
         {tab === 'dataHub' && <DataHubScreen goTo={goTo} back={backToMenu} />}
@@ -226,13 +243,20 @@ function Shell() {
         {tab === 'body' && <BodyScreen />}
         {tab === 'measures' && <MeasureScreen back={backToRecords} />}
         {tab === 'shopping' && <ShoppingScreen back={backToMenu} />}
-        {tab === 'recipes' && <RecipesScreen back={backToMenu} />}
+        {tab === 'recipes' && (
+          <RecipesScreen
+            back={() => setTab(recipesFrom)}
+            backLabel={
+              recipesFrom === 'diet' ? t('app.tab.diet') : recipesFrom === 'weekMenu' ? t('rev.wm.title') : undefined
+            }
+          />
+        )}
         {tab === 'foodPhoto' && <FoodPhotoScreen back={backToMenu} />}
         {tab === 'achievements' && <AchievementsScreen back={backToMenu} />}
         {tab === 'labs' && <LabsScreen back={backToRecords} />}
         {tab === 'rules' && <RulesScreen back={backToRecords} goTo={goTo} />}
         {tab === 'settings' && <SettingsScreen />}
-      </View>
+      </ScreenTransition>
 
 
       {/* Yeni kazanılan rozetin kutlaması */}
@@ -242,7 +266,8 @@ function Shell() {
         {TABS.map(({ key, labelKey, Icon }) => {
           const active =
             tab === key ||
-            (key === 'menu' && MENU_SCREENS.includes(tab)) ||
+            (key === 'menu' && MENU_SCREENS.includes(tab) && !(tab === 'recipes' && recipesFrom !== 'menu')) ||
+            (key === 'diet' && (tab === 'weekMenu' || (tab === 'recipes' && recipesFrom !== 'menu'))) ||
             (key === 'home' && HOME_SCREENS.includes(tab));
           return (
             <TabButton
@@ -264,7 +289,7 @@ function Shell() {
         girmemiş kullanıcıya `OnboardingScreen` gösteriyor; ikisi de `Shell`'i
         hiç kurmadığı için giriş ve kurulum ekranlarında top görünmez.
       */}
-      <Mini openTab={(t) => setTab(t as TabKey)} />
+      <Mini openTab={goTo} />
       </TourProvider>
     </View>
   );

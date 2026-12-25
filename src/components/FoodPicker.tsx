@@ -15,6 +15,7 @@ import {
   searchFoods,
   Slot,
 } from '../foods';
+import { perPortion, portionFood } from '../recipeFood';
 import { isFavorite, quickAddFood, recentFoods, RecentFood, toggleFavorite } from '../quickLog';
 import { matchScore } from '../search';
 import { useStore } from '../store';
@@ -114,26 +115,43 @@ type CustomDraft = {
 
 const emptyCustom: CustomDraft = { name: '', unit: 'g', per: '100', kcal: '', p: '', c: '', f: '' };
 
+type PickerProps = {
+  visible: boolean;
+  /** Verilirse yalnızca o öğüne uygun besinler listelenir. */
+  slot?: Slot;
+  /** Tarif yazarken: tarifin içine tarif önerilmez. */
+  hideRecipes?: boolean;
+  onPick: (food: Food) => void;
+  onClose: () => void;
+};
+
 /**
  * Besin seçici. Hazır havuz ve kullanıcının kendi eklediği besinler bir
  * arada listelenir; miktar girilince öğün satırına dönüşür. Havuzda
  * olmayan bir yemek "Yeni besin" ile değerleriyle birlikte eklenebilir.
  */
-export default function FoodPicker({
+export default function FoodPicker(props: PickerProps) {
+  // Her açılışta sıfırdan kurulur: önceki arama ve seçim yeni eklemeye taşınmasın.
+  const [opens, setOpens] = useState(0);
+  const [wasVisible, setWasVisible] = useState(props.visible);
+  if (props.visible !== wasVisible) {
+    setWasVisible(props.visible);
+    if (props.visible) setOpens((n) => n + 1);
+  }
+  return <PickerBody key={opens} {...props} />;
+}
+
+function PickerBody({
   visible,
   slot,
+  hideRecipes,
   onPick,
   onClose,
-}: {
-  visible: boolean;
-  /** Verilirse yalnızca o öğüne uygun besinler listelenir. */
-  slot?: Slot;
-  onPick: (food: Food) => void;
-  onClose: () => void;
-}) {
+}: PickerProps) {
+
   const insets = useSafeAreaInsets();
   const pad = useKeyboardPad(insets.bottom + 12);
-  const { userFoods, addUserFood, removeUserFood, dietLogs, settings, updateSettings } = useStore();
+  const { userFoods, addUserFood, removeUserFood, dietLogs, settings, updateSettings, recipes } = useStore();
 
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<FoodKind | null>(null);
@@ -159,6 +177,12 @@ export default function FoodPicker({
       .filter((f) => !q || matchScore(q, [f.name, foodName(f.name)]) > 0)
       .map((f) => ({ ...f, kind: 'free' as const }));
   }, [userFoods, query]);
+
+  const myRecipes = useMemo(() => {
+    if (hideRecipes) return [];
+    const q = query.trim();
+    return recipes.filter((r) => r.items.length > 0 && (!q || matchScore(q, [r.name]) > 0));
+  }, [recipes, query, hideRecipes]);
 
   const grouped = useMemo(() => {
     const map = new Map<FoodKind, FoodDef[]>();
@@ -523,6 +547,31 @@ export default function FoodPicker({
                   onPress={() => setCreating(true)}
                   style={{ marginTop: 8 }}
                 />
+
+                {/* Kendi tarifleri: dokununca bir porsiyon eklenir */}
+                {kind == null && myRecipes.length > 0 && (
+                  <View style={{ marginTop: 16 }}>
+                    <Text style={s.group}>{t('dietData.my.title').toLocaleUpperCase(getLocale())}</Text>
+                    <Card style={{ padding: 0 }}>
+                      {myRecipes.map((r, i) => (
+                        <Pressable
+                          key={r.id}
+                          onPress={() => onPick(portionFood(r))}
+                          accessibilityRole="button"
+                          style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { opacity: 0.6 }]}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.name}>{r.name}</Text>
+                            <Muted style={{ fontSize: 12 }}>
+                              {t('rev.picker.recipeMeta', { kcal: perPortion(r.items, r.portions).kcal })}
+                            </Muted>
+                          </View>
+                          <Text style={s.plus}>+</Text>
+                        </Pressable>
+                      ))}
+                    </Card>
+                  </View>
+                )}
 
                 {/* Arama boşken: önce favoriler, sonra son kullanılanlar */}
                 {!query.trim() && favorites.length > 0 && (

@@ -376,6 +376,9 @@ export type Reminders = {
   };
 };
 
+/** Haftalık beslenme programı: gün ("0" pazartesi … "6" pazar) → öğün adı → besinler. */
+export type WeekMenu = Record<string, Record<string, Food[]>>;
+
 export type Settings = {
   heightCm: number;
   targetWeight: number;
@@ -408,6 +411,8 @@ export type Settings = {
   theme?: string[];
   /** Görünüm: theme.ts içindeki `Scheme` — 'dark' ya da 'light'. */
   themeBg?: string;
+  /** Kişinin kurduğu haftalık beslenme programı; her hafta yinelenir. */
+  weekMenu?: WeekMenu;
   /** Uygulama içi tanıtım turu tamamlandıysa tarihi. */
   tourDoneAt?: string;
   /**

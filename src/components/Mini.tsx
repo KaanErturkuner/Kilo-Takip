@@ -628,13 +628,23 @@ function MiniFace({
   onBored: () => void;
 }) {
   const v = useMemo(
-    () => ({ breath: new Animated.Value(1), wobble: new Animated.Value(0) }),
+    () => ({ intro: new Animated.Value(0), wobble: new Animated.Value(0) }),
     []
   );
   const tilt = useMemo(
     () => v.wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }),
     [v]
   );
+
+  // İlk belirişte küçükten yaylanarak açılır
+  useEffect(() => {
+    const pop = Animated.sequence([
+      Animated.delay(250),
+      Animated.spring(v.intro, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
+    ]);
+    pop.start();
+    return () => pop.stop();
+  }, [v]);
 
   useEffect(() => {
     if (!dizzy) return;
@@ -655,33 +665,23 @@ function MiniFace({
   });
 
   useEffect(() => {
-    if (asleep) {
-      const t = (toValue: number) =>
-        Animated.timing(v.breath, { toValue, duration: 1700, useNativeDriver: true });
-      const breathe = Animated.loop(Animated.sequence([t(1.08), t(1)]));
-      breathe.start();
-      return () => {
-        breathe.stop();
-        v.breath.setValue(1);
-      };
-    }
-    if (stayAwake) return;
+    if (asleep || stayAwake) return;
     const timer = setTimeout(() => bored.current(), BORED_MS);
     return () => clearTimeout(timer);
-  }, [asleep, stayAwake, wakeKey, v]);
+  }, [asleep, stayAwake, wakeKey]);
 
-  const ad = dizzy ? 'mini_dizzy' : pizzas ? 'mini_pizza' : asleep ? 'mini_sleep' : null;
+  const ad = dizzy ? 'mini_dizzy' : pizzas ? 'mini_pizza' : null;
 
   return (
     <Animated.View
-      style={{ transform: [{ scale: v.breath }, { rotate: tilt }] }}
+      style={{ transform: [{ scale: v.intro }, { rotate: tilt }] }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {ad === null ? (
         // Dokunma ve sürükleme topun kendisinde: maskotun Pressable'ı araya girmesin.
         <View pointerEvents="none">
-          <MiniFaceAnimated size={FACE} />
+          <MiniFaceAnimated size={FACE} asleep={asleep} />
         </View>
       ) : (
         <Gorsel ad={ad} size={FACE} />
@@ -697,6 +697,13 @@ function MiniFace({
 function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: string) => void }) {
   const insets = useSafeAreaInsets();
   const pad = useKeyboardPad(insets.bottom + 18);
+  /** Perde yerinde koyulaşır, sayfa alttan yaylanarak gelir. */
+  const rise = useMemo(() => new Animated.Value(260), []);
+  useEffect(() => {
+    const a = Animated.spring(rise, { toValue: 0, friction: 9, tension: 65, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [rise]);
   const listRef = useRef<ScrollLike | null>(null);
 
   const [messages, setMessages] = useState<MiniMessage[]>(() => [{ role: 'assistant', text: greeting() }]);
@@ -1086,9 +1093,9 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
   };
 
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={close}>
+    <Modal visible animationType="fade" transparent onRequestClose={close}>
       <View style={s.bg}>
-        <View style={[s.sheet, { paddingBottom: pad }]}>
+        <Animated.View style={[s.sheet, { paddingBottom: pad, transform: [{ translateY: rise }] }]}>
           {/* İçeriğin ALTINDA duruyor: boşluğa dokunulunca klavyeyi kapatır */}
           <DismissBackdrop />
 
@@ -1160,7 +1167,7 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
             />
             <Button title={t('mini.send')} onPress={() => send()} disabled={!draft.trim() || busy} />
           </Row>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

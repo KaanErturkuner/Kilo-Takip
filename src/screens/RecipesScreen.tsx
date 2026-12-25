@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import BackLink from '../components/BackLink';
 import FoodPicker from '../components/FoodPicker';
+import PortionSheet from '../components/PortionSheet';
 import Screen from '../components/Screen';
 import {
   Button,
@@ -15,63 +16,148 @@ import {
   TileLabel,
   TileValue,
 } from '../components/ui';
-import { dayMeals, mealLabel, sumItems } from '../dietLog';
+import { dayMealsWithSlots, mealLabel, sumItems } from '../dietLog';
 import { foodLine } from '../foods';
 import { getLocale, t } from '../i18n';
+import { perPortion, portionFood } from '../recipeFood';
 import { useStore } from '../store';
 import { themedStyles } from '../themeContext';
 import { radius } from '../theme';
 import { Food, Recipe } from '../types';
 import { todayKey } from '../utils';
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
-
-/** Tarifin bir porsiyonu: toplam, porsiyon sayısına bölünür. */
-function perPortion(items: Food[], portions: number) {
-  const t = sumItems(items);
-  const n = Math.max(1, portions);
-  return {
-    kcal: Math.round(t.kcal / n),
-    p: round1(t.p / n),
-    c: round1(t.c / n),
-    f: round1(t.f / n),
-  };
-}
-
-/**
- * Öğüne eklenecek tek kalem. Ad "1 adet" ile biter: böylece öğün satırındaki
- * miktar düzenlenince (ör. 2 porsiyon) değerler aynı mantıkla ölçeklenir.
- * "adet" kayıttaki birim anahtarıdır (portion.ts); dilden bağımsız kalır.
- */
-function portionFood(recipe: Recipe): Food {
-  return { name: `${recipe.name} 1 adet`, ...perPortion(recipe.items, recipe.portions) };
-}
-
-export default function RecipesScreen({ back }: { back: () => void }) {
-  const { recipes, addRecipe, removeRecipe, dietLogs, setMealItems } = useStore();
+export default function RecipesScreen({ back, backLabel }: { back: () => void; backLabel?: string }) {
+  const { recipes, addRecipe, updateRecipe, removeRecipe, dietLogs, setMealItems, settings } = useStore();
 
   const [building, setBuilding] = useState(false);
   const [name, setName] = useState('');
   const [portionsText, setPortionsText] = useState('1');
   const [items, setItems] = useState<Food[]>([]);
   const [picking, setPicking] = useState(false);
+  /** Düzenlenen tarif; boşsa yeni tarif yazılıyor. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  /** Miktarı düzeltilen malzemenin sırası. */
+  const [itemIndex, setItemIndex] = useState<number | null>(null);
   /** Öğün seçimi açık olan tarif (tek dokunuşla hangi öğüne ekleneceği sorulur). */
   const [addingId, setAddingId] = useState<string | null>(null);
 
+  /** Düzenlenen tarif bu arada başka cihazda silindiyse form yeni tarif olarak sürer. */
+  const editingExists = recipes.some((r) => r.id === editingId);
   const portions = Math.max(1, Math.round(Number(portionsText.replace(',', '.'))) || 1);
   const draftTotal = sumItems(items);
   const canSave = name.trim().length > 0 && items.length > 0;
 
   const save = () => {
     if (!canSave) return;
-    addRecipe({ name: name.trim().slice(0, 60), items, portions });
+    const draft = { name: name.trim().slice(0, 60), items, portions };
+    if (editingId && editingExists) updateRecipe(editingId, draft);
+    else addRecipe(draft);
+    closeForm();
+  };
+
+  function closeForm() {
     setName('');
     setPortionsText('1');
     setItems([]);
+    setEditingId(null);
     setBuilding(false);
+  }
+
+  const askEdit = (r: Recipe) => {
+    const from = recipes.find((x) => x.id === editingId);
+    const dirty = from ? from.name !== name || from.items !== items || from.portions !== portions : items.length > 0;
+    if (!building || !dirty) {
+      startEdit(r);
+      return;
+    }
+    Alert.alert(t('rev.recipe.discardTitle'), t('rev.recipe.discardBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.continue'), style: 'destructive', onPress: () => startEdit(r) },
+    ]);
   };
 
-  const meals = dayMeals(dietLogs, todayKey());
+  const startEdit = (r: Recipe) => {
+    setName(r.name);
+    setPortionsText(String(r.portions));
+    setItems(r.items);
+    setEditingId(r.id);
+    setAddingId(null);
+    setBuilding(true);
+  };
+
+  const askDelete = (r: Recipe) =>
+    Alert.alert(t('rev.recipe.deleteTitle'), t('rev.recipe.deleteBody', { name: r.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: () => {
+          removeRecipe(r.id);
+          if (editingId === r.id) closeForm();
+        },
+      },
+    ]);
+
+  const meals = dayMealsWithSlots(dietLogs, todayKey(), settings.reminders);
+
+  /** Yeni tarif en üstte, düzenleme tarifin kendi yerinde açılır. */
+  const form = (
+    <MosaicTile key="form" span="full">
+      <TileLabel>{editingId ? t('rev.recipe.editing') : t('dietData.my.recipe')}</TileLabel>
+      <Field
+        label={t('dietData.my.nameLabel')}
+        value={name}
+        onChangeText={setName}
+        placeholder={t('dietData.my.namePh')}
+      />
+      <Field
+        label={t('dietData.my.portions')}
+        value={portionsText}
+        onChangeText={setPortionsText}
+        keyboardType="numeric"
+      />
+
+      <TileLabel>{t('dietData.my.ingredients')}</TileLabel>
+      {items.length === 0 ? (
+        <Muted>{t('dietData.my.noItems')}</Muted>
+      ) : (
+        items.map((it, i) => (
+          <Pressable
+            key={`${it.name}-${i}`}
+            onPress={() => setItemIndex(i)}
+            accessibilityRole="button"
+            accessibilityLabel={`${foodLine(it.name)}, ${t('diet.amountEdit')}`}
+            style={s.row}
+          >
+            <Text style={s.rowName} numberOfLines={1}>
+              {foodLine(it.name)}
+            </Text>
+            <Text style={s.rowMeta}>
+              {`${Math.round(it.kcal)} kcal · ${t('diet.amountEdit')}`}
+            </Text>
+          </Pressable>
+        ))
+      )}
+
+      <Button title={t('dietData.my.addFood')} variant="soft" onPress={() => setPicking(true)} />
+
+      <TileHint>
+        {t('dietData.my.total', {
+          total: Math.round(draftTotal.kcal),
+          per: Math.round(perPortion(items, portions).kcal),
+        })}
+      </TileHint>
+
+      <Row style={{ gap: 10 }}>
+        <Button
+          title={t('common.cancel')}
+          variant="soft"
+          onPress={closeForm}
+        />
+        <Button title={t('common.save')} onPress={save} disabled={!canSave} />
+      </Row>
+    </MosaicTile>
+  );
 
   const addToMeal = (recipe: Recipe, mealName: string) => {
     const target = meals.find((m) => m.name === mealName);
@@ -85,7 +171,8 @@ export default function RecipesScreen({ back }: { back: () => void }) {
       <Screen
         title={t('dietData.my.title')}
         subtitle={t('dietData.my.subtitle')}
-        right={<BackLink onPress={back} />}
+        right={<BackLink onPress={back} label={backLabel} />}
+        doneBar
       >
         <Mosaic style={{ marginTop: 12 }}>
           <MosaicTile span="full" tone="accent">
@@ -96,71 +183,14 @@ export default function RecipesScreen({ back }: { back: () => void }) {
               </View>
             </View>
             {building ? null : (
-              <Button title={t('dietData.my.create')} onPress={() => setBuilding(true)} />
+              <Button title={t('dietData.my.create')} onPress={() => {
+                closeForm();
+                setBuilding(true);
+              }} />
             )}
           </MosaicTile>
 
-          {building ? (
-            <MosaicTile span="full">
-              <TileLabel>{t('dietData.my.recipe')}</TileLabel>
-              <Field
-                label={t('dietData.my.nameLabel')}
-                value={name}
-                onChangeText={setName}
-                placeholder={t('dietData.my.namePh')}
-              />
-              <Field
-                label={t('dietData.my.portions')}
-                value={portionsText}
-                onChangeText={setPortionsText}
-                keyboardType="numeric"
-              />
-
-              <TileLabel>{t('dietData.my.ingredients')}</TileLabel>
-              {items.length === 0 ? (
-                <Muted>{t('dietData.my.noItems')}</Muted>
-              ) : (
-                items.map((it, i) => (
-                  <Pressable
-                    key={`${it.name}-${i}`}
-                    onPress={() => setItems((prev) => prev.filter((_, k) => k !== i))}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('dietData.my.removeA11y', { name: foodLine(it.name) })}
-                    style={s.row}
-                  >
-                    <Text style={s.rowName} numberOfLines={1}>
-                      {foodLine(it.name)}
-                    </Text>
-                    <Text style={s.rowMeta}>
-                      {t('dietData.my.itemMeta', { kcal: Math.round(it.kcal) })}
-                    </Text>
-                  </Pressable>
-                ))
-              )}
-
-              <Button title={t('dietData.my.addFood')} variant="soft" onPress={() => setPicking(true)} />
-
-              <TileHint>
-                {t('dietData.my.total', {
-                  total: Math.round(draftTotal.kcal),
-                  per: Math.round(perPortion(items, portions).kcal),
-                })}
-              </TileHint>
-
-              <Row style={{ gap: 10 }}>
-                <Button
-                  title={t('common.cancel')}
-                  variant="soft"
-                  onPress={() => {
-                    setBuilding(false);
-                    setItems([]);
-                    setName('');
-                  }}
-                />
-                <Button title={t('common.save')} onPress={save} disabled={!canSave} />
-              </Row>
-            </MosaicTile>
-          ) : null}
+          {building && !editingExists ? form : null}
         </Mosaic>
 
         <Mosaic style={{ marginTop: 14 }}>
@@ -173,6 +203,7 @@ export default function RecipesScreen({ back }: { back: () => void }) {
           {recipes.map((r) => {
             const pp = perPortion(r.items, r.portions);
             const open = addingId === r.id;
+            if (building && editingId === r.id) return form;
             return (
               <MosaicTile
                 key={r.id}
@@ -214,16 +245,30 @@ export default function RecipesScreen({ back }: { back: () => void }) {
                         ))}
                       </View>
                     )}
-                    <Pressable
-                      onPress={() => removeRecipe(r.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('dietData.my.deleteA11y', { name: r.name })}
-                      hitSlop={8}
-                    >
-                      <Text style={s.delete}>{t('dietData.my.delete')}</Text>
-                    </Pressable>
                   </View>
                 ) : null}
+
+                <Text style={s.rowMeta} numberOfLines={2}>
+                  {r.items.map((x) => foodLine(x.name)).join(', ')}
+                </Text>
+                <View style={s.actions}>
+                  <Pressable
+                    onPress={() => askEdit(r)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${r.name}, ${t('common.edit')}`}
+                    style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}
+                  >
+                    <Text style={s.edit}>{t('common.edit')}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => askDelete(r)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('dietData.my.deleteA11y', { name: r.name })}
+                    style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}
+                  >
+                    <Text style={s.delete}>{t('common.delete')}</Text>
+                  </Pressable>
+                </View>
               </MosaicTile>
             );
           })}
@@ -232,11 +277,25 @@ export default function RecipesScreen({ back }: { back: () => void }) {
 
       <FoodPicker
         visible={picking}
+        hideRecipes
         onPick={(food) => {
           setItems((prev) => [...prev, food]);
           setPicking(false);
         }}
         onClose={() => setPicking(false)}
+      />
+
+      <PortionSheet
+        food={itemIndex != null ? items[itemIndex] ?? null : null}
+        onSave={(next) => {
+          setItems((prev) => prev.map((x, k) => (k === itemIndex ? next : x)));
+          setItemIndex(null);
+        }}
+        onRemove={() => {
+          setItems((prev) => prev.filter((_, k) => k !== itemIndex));
+          setItemIndex(null);
+        }}
+        onClose={() => setItemIndex(null)}
       />
     </>
   );
@@ -266,5 +325,8 @@ const s = themedStyles((colors) => ({
     backgroundColor: colors.accentSoft,
   },
   chipText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
-  delete: { color: colors.bad, fontSize: 13, fontWeight: '700', alignSelf: 'flex-start' },
+  actions: { flexDirection: 'row', gap: 22 },
+  action: { minHeight: 36, justifyContent: 'center' },
+  edit: { color: colors.accent, fontSize: 13.5, fontWeight: '700' },
+  delete: { color: colors.bad, fontSize: 13.5, fontWeight: '700' },
 }));

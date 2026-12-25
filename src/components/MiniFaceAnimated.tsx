@@ -16,6 +16,8 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 interface MiniFaceAnimatedProps {
   /** Mini topunun çapı (px). Varsayılan: 64 */
   size?: number;
+  /** Uyuyor: gözler ağırlaşıp kapanır, nefes alır, "z"ler yükselir. */
+  asleep?: boolean;
   /** Dokunulduğunda çalışacak fonksiyon */
   onPress?: () => void;
   style?: ViewStyle;
@@ -31,6 +33,7 @@ interface MiniFaceAnimatedProps {
  */
 export function MiniFaceAnimated({
   size = 64,
+  asleep = false,
   onPress,
   style,
 }: MiniFaceAnimatedProps) {
@@ -38,10 +41,37 @@ export function MiniFaceAnimated({
   const pressScale = useMemo(() => new Animated.Value(1), []);
   const eyeOffsetX = useMemo(() => new Animated.Value(0), []);
   const eyeOffsetY = useMemo(() => new Animated.Value(0), []);
-  const blinkScaleY = useMemo(() => new Animated.Value(1), []);
+  // Gözler kapalı başlar; ilk açılışta uyanır gibi açılır
+  const blinkScaleY = useMemo(() => new Animated.Value(0.08), []);
+  /** 0 açık göz, 1 kapalı kirpik çizgisi. */
+  const lid = useMemo(() => new Animated.Value(0), []);
+  const openEye = useMemo(() => lid.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), [lid]);
 
   // 1) Hafif süzülme hareketi
   useEffect(() => {
+    if (asleep) {
+      // Uykuda yere iner; hareketi nefes verir
+      const settle = Animated.timing(floatY, {
+        toValue: size * 0.03,
+        duration: 900,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+      });
+      settle.start();
+      const step = (toValue: number, duration: number) =>
+        Animated.timing(pressScale, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+      const breathe = Animated.loop(Animated.sequence([step(1.05, 1900), step(1, 2300)]));
+      breathe.start();
+      return () => {
+        settle.stop();
+        breathe.stop();
+        // Uyanış: küçük bir silkinme
+        Animated.sequence([
+          Animated.timing(pressScale, { toValue: 0.92, duration: 90, useNativeDriver: true }),
+          Animated.spring(pressScale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+        ]).start();
+      };
+    }
     const floatLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(floatY, {
@@ -60,10 +90,31 @@ export function MiniFaceAnimated({
     );
     floatLoop.start();
     return () => floatLoop.stop();
-  }, [floatY, size]);
+  }, [floatY, pressScale, size, asleep]);
 
-  // 2) Doğal göz kırpma döngüsü
+  // 2) Göz kapakları: uykuda iki ağır kırpmayla kapanır, uyanınca açılır
   useEffect(() => {
+    const eye = (toValue: number, duration: number) =>
+      Animated.timing(blinkScaleY, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const line = (toValue: number, duration: number) =>
+      Animated.timing(lid, { toValue, duration, useNativeDriver: true });
+    const anim = asleep
+      ? Animated.sequence([
+          eye(0.35, 420),
+          eye(0.8, 320),
+          eye(0.2, 520),
+          eye(0.5, 380),
+          eye(0.08, 620),
+          line(1, 160),
+        ])
+      : Animated.sequence([line(0, 90), eye(0.08, 1), Animated.delay(140), eye(1.12, 240), eye(1, 160)]);
+    anim.start();
+    return () => anim.stop();
+  }, [asleep, blinkScaleY, lid]);
+
+  // Doğal göz kırpma döngüsü
+  useEffect(() => {
+    if (asleep) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
 
@@ -97,15 +148,24 @@ export function MiniFaceAnimated({
       });
     };
 
-    timer = setTimeout(doBlink, 1200);
+    timer = setTimeout(doBlink, 1800);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [blinkScaleY]);
+  }, [blinkScaleY, asleep]);
 
   // 3) Ara sıra sağa / sola / ortaya bakma döngüsü
   useEffect(() => {
+    if (asleep) {
+      const center = Animated.parallel(
+        [eyeOffsetX, eyeOffsetY].map((v) =>
+          Animated.timing(v, { toValue: 0, duration: 500, useNativeDriver: true })
+        )
+      );
+      center.start();
+      return () => center.stop();
+    }
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
 
@@ -145,7 +205,7 @@ export function MiniFaceAnimated({
       active = false;
       clearTimeout(timer);
     };
-  }, [eyeOffsetX, eyeOffsetY, size]);
+  }, [eyeOffsetX, eyeOffsetY, size, asleep]);
 
   const handlePress = () => {
     Animated.sequence([
@@ -225,6 +285,7 @@ export function MiniFaceAnimated({
                   width: eyeW,
                   height: eyeH,
                   borderRadius: eyeW / 2,
+                  opacity: openEye,
                   transform: [{ scaleY: blinkScaleY }],
                 },
               ]}
@@ -250,6 +311,7 @@ export function MiniFaceAnimated({
                   width: eyeW,
                   height: eyeH,
                   borderRadius: eyeW / 2,
+                  opacity: openEye,
                   transform: [{ scaleY: blinkScaleY }],
                 },
               ]}
@@ -269,6 +331,23 @@ export function MiniFaceAnimated({
             </AnimatedView>
           </View>
 
+          {/* Kapalı gözler: aşağı bakan kirpik çizgisi */}
+          <AnimatedView
+            style={[styles.eyesRow, { top: eyeTop + eyeH * 0.3, gap: eyeGap * 0.62, opacity: lid }]}
+          >
+            {[0, 1].map((k) => (
+              <Svg key={k} width={eyeW * 1.4} height={eyeH * 0.62} viewBox="0 0 24 14">
+                <Path
+                  d="M3 3c3 8 15 8 18 0"
+                  fill="none"
+                  stroke="#1E1B4B"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                />
+              </Svg>
+            ))}
+          </AnimatedView>
+
           {/* Gülümseme */}
           <View style={{ position: 'absolute', top: eyeTop + eyeH * 0.92 }}>
             <Svg width={mouthW} height={mouthH} viewBox="0 0 24 12">
@@ -283,7 +362,63 @@ export function MiniFaceAnimated({
           </View>
         </AnimatedView>
       </AnimatedView>
+      {asleep ? <SleepZ size={size} /> : null}
     </Pressable>
+  );
+}
+
+/** Başın sağ üstünden sırayla yükselip kaybolan üç "z". */
+function SleepZ({ size }: { size: number }) {
+  // Tek saat, üç faz: harfler bu değerden türetilir, döngü kendiliğinden başa sarar
+  const clock = useMemo(() => new Animated.Value(0), []);
+  const zs = useMemo(
+    () =>
+      [0, 0.2, 0.4].map((from) =>
+        clock.interpolate({ inputRange: [from, from + 0.6], outputRange: [0, 1], extrapolate: 'clamp' })
+      ),
+    [clock]
+  );
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      // Dizi içinde: tek başına native döngü web'de yalnız bir tur dönüyor
+      Animated.sequence([
+        Animated.timing(clock, { toValue: 1, duration: 4500, easing: Easing.linear, useNativeDriver: true }),
+      ])
+    );
+    // Gözler kapandıktan sonra başlar
+    const timer = setTimeout(() => loop.start(), 2300);
+    return () => {
+      clearTimeout(timer);
+      loop.stop();
+    };
+  }, [clock]);
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {zs.map((v, i) => (
+        <Animated.Text
+          key={i}
+          allowFontScaling={false}
+          style={[
+            styles.z,
+            {
+              left: size * 0.7,
+              top: size * 0.02,
+              fontSize: size * 0.26,
+              opacity: v.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 0.8, 0] }),
+              transform: [
+                { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, size * 0.14, size * 0.1] }) },
+                { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.5] }) },
+                { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.15] }) },
+              ],
+            },
+          ]}
+        >
+          z
+        </Animated.Text>
+      ))}
+    </View>
   );
 }
 
@@ -307,6 +442,7 @@ const styles = themedStyles(() => ({
     backgroundColor: '#1E1B4B',
     overflow: 'hidden',
   },
+  z: { position: 'absolute', color: '#818CF8', fontWeight: '900' },
   eyeShine: {
     position: 'absolute',
     backgroundColor: '#FFFFFF',

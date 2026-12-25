@@ -50,7 +50,8 @@ import {
   todayKey,
   weekStart,
 } from '../utils';
-import { totalFor } from '../water';
+import WaterBottle from '../components/WaterBottle';
+import { mlLabel, totalFor } from '../water';
 import { typeOf } from '../workouts';
 
 /** Sabit ondalıklı sayı. Türkçede utils çıktısı birebir; diğer dillerde Intl. */
@@ -229,6 +230,7 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
     toggleWorkoutDone,
     plan,
     water,
+    addWater,
     dietLogs,
     setMealState,
   } = useStore();
@@ -458,6 +460,37 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
             </View>
           </MosaicTile>
         </View>
+
+        {/* Su: şişe içilen miktar kadar dolu; hızlı ekleme yanında */}
+        <MosaicTile span="full" style={[s.row, s.waterTile]}>
+          <Pressable
+            onPress={() => goTo('water')}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('homev2.ring.water')}: ${waterValue}`}
+          >
+            <WaterBottle frac={waterFrac} />
+          </Pressable>
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <Pressable onPress={() => goTo('water')} accessible={false}>
+              <TileLabel>{t('homev2.ring.water')}</TileLabel>
+              <TileValue>{waterValue}</TileValue>
+              <TileHint>{t('water.gauge.pct', { pct: Math.min(100, Math.round(waterFrac * 100)) })}</TileHint>
+            </Pressable>
+            <View style={s.waterBtns}>
+              {[200, 500].map((ml) => (
+                <Pressable
+                  key={ml}
+                  onPress={() => addWater(ml)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('homev2.ring.water')} +${mlLabel(ml)}`}
+                  style={({ pressed }) => [s.waterBtn, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={s.waterBtnText}>+{mlLabel(ml)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </MosaicTile>
 
         {/* Sıradaki öğün ve hızlı öğün: yan yana iki kutu */}
         <Mosaic style={s.row}>
@@ -760,6 +793,19 @@ const s = themedStyles((colors) => ({
 
   /* Mozaik satırları ve kilo sarmalayıcısının genişliği */
   row: { marginTop: 12 },
+  waterTile: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  waterBtns: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  waterBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  waterBtnText: { color: colors.accent, fontSize: 13.5, fontWeight: '700' },
   spanFull: { width: '100%' },
   weightWrap: { width: '100%', marginTop: 12 },
   invite: { marginTop: 12 },
