@@ -1,528 +1,542 @@
-import WidgetKit
+import AppIntents
 import SwiftUI
+import WidgetKit
 
-// Uygulama her değişiklikte bugünün özetini App Group deposuna yazar (src/widgetSync.ts).
-// Widget yalnızca okur; ağ isteği yapmaz. Çizim parçaları ve renkler: WidgetDesign.swift.
-
-private let appGroup = "group.com.kaanerturkuner.kilotakip"
-private let snapshotKey = "snapshot"
-
-struct Snapshot: Codable {
-    var date: String
-    var kcalTarget: Int
-    var kcalEaten: Int
-    var proteinTarget: Int
-    var proteinEaten: Int
-    var carbsTarget: Int
-    var carbsEaten: Int
-    var fatTarget: Int
-    var fatEaten: Int
-    var waterMl: Int
-    var waterGoalMl: Int
-    var weightKg: Double?
-    var weekWeights: [Double]
-    var workoutTitle: String
-    var workoutDone: Bool
-    var mealsEaten: Int
-    var mealsTotal: Int
-    var lang: String
-
-    /// Galeri ve önizleme için örnek veri (tarih "sample").
-    static let placeholder = Snapshot(
-        date: "sample", kcalTarget: 2000, kcalEaten: 1200, proteinTarget: 120, proteinEaten: 60,
-        carbsTarget: 200, carbsEaten: 110, fatTarget: 60, fatEaten: 30, waterMl: 1000,
-        waterGoalMl: 2500, weightKg: 80, weekWeights: [81, 80.6, 80.4, 80.1, 80, 79.8, 79.6],
-        workoutTitle: "", workoutDone: false, mealsEaten: 2, mealsTotal: 4, lang: "tr"
-    )
-
-    /// Uygulama henüz veri yazmadıysa ya da çözümleme başarısızsa.
-    static let empty = Snapshot(
-        date: "", kcalTarget: 0, kcalEaten: 0, proteinTarget: 0, proteinEaten: 0,
-        carbsTarget: 0, carbsEaten: 0, fatTarget: 0, fatEaten: 0, waterMl: 0,
-        waterGoalMl: 0, weightKg: nil, weekWeights: [], workoutTitle: "",
-        workoutDone: false, mealsEaten: 0, mealsTotal: 0, lang: "tr"
-    )
-
-    /// Veri bugüne aitse ya da örnekse gösterilebilir. Eski veya boş veri "Uygulamayı açın" gösterir.
-    var isUsable: Bool {
-        date == "sample" || date == todayKey()
-    }
-}
-
-/// Yerel saate göre yyyy-MM-dd; uygulamadaki todayKey ile aynı biçim.
-func todayKey() -> String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.calendar = Calendar(identifier: .gregorian)
-    f.dateFormat = "yyyy-MM-dd"
-    return f.string(from: Date())
-}
-
-func loadSnapshot() -> Snapshot {
-    guard let defaults = UserDefaults(suiteName: appGroup),
-          let json = defaults.string(forKey: snapshotKey),
-          let data = json.data(using: .utf8),
-          let snap = try? JSONDecoder().decode(Snapshot.self, from: data)
-    else { return .empty }
-    return snap
-}
-
-/// Veri yoksa ya da eskiyse kullanıcıya ne yapacağını söyler.
-struct NoDataView: View {
-    let lang: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(tr(lang, "Veri yok", "No data"))
-                .font(.headline)
-            Text(tr(lang, "Güncellemek için uygulamayı açın", "Open the app to update"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-func tr(_ lang: String, _ turkish: String, _ english: String) -> String {
-    lang == "tr" ? turkish : english
-}
+// Dokuz widget: yedi ana ekran, iki kilit ekranı. Veri ve düğmeler: WidgetData.swift,
+// çizimler ve renkler: WidgetDesign.swift. Tasarım: docs/inovasyon/tasarim/widget-yeni.html
 
 // Türkçe dışındaki diller için İngilizce kullanılır.
 func tr(_ snap: Snapshot, _ turkish: String, _ english: String) -> String {
     snap.lang == "tr" ? turkish : english
 }
 
-struct SnapEntry: TimelineEntry {
-    let date: Date
-    let snap: Snapshot
+private func timeText(_ minute: Int) -> String {
+    String(format: "%02d:%02d", minute / 60, minute % 60)
 }
 
-struct SnapProvider: TimelineProvider {
-    func placeholder(in context: Context) -> SnapEntry {
-        SnapEntry(date: Date(), snap: .placeholder)
+private func percent(_ fraction: Double, _ snap: Snapshot) -> String {
+    let n = Int((fraction * 100).rounded())
+    return snap.lang == "tr" ? "%\(n)" : "\(n)%"
+}
+
+private func leftText(_ snap: Snapshot) -> String {
+    let n = intText(abs(snap.remaining), lang: snap.lang)
+    if snap.kcalTarget <= 0 { return tr(snap, "\(intText(snap.kcalEaten, lang: snap.lang)) kcal alındı", "\(intText(snap.kcalEaten, lang: snap.lang)) kcal eaten") }
+    return snap.remaining < 0 ? tr(snap, "\(n) kcal fazla", "\(n) kcal over") : tr(snap, "\(n) kcal kaldı", "\(n) kcal left")
+}
+
+private extension Text {
+    func dimmed(_ size: CGFloat = 11.5) -> some View {
+        font(.system(size: size, weight: .semibold)).foregroundStyle(Tok.dim)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (SnapEntry) -> Void) {
-        completion(SnapEntry(date: Date(), snap: loadSnapshot()))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SnapEntry>) -> Void) {
-        let entry = SnapEntry(date: Date(), snap: loadSnapshot())
-        // Uygulama veriyi değiştirince zaten yenilenir; yine de saatte bir kontrol edilir.
-        let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date().addingTimeInterval(3600)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+    func title(_ size: CGFloat = 15.5) -> some View {
+        font(.system(size: size, weight: .heavy, design: .rounded)).foregroundStyle(Tok.text)
     }
 }
 
-// MARK: - Widget A: Günün özeti (kalan kalori, su, kilo; orta boyutta makrolar ve halka)
+/// Uygulama henüz veri yazmadıysa ne yapılacağını söyler.
+struct NoDataView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Kilo Takip").title()
+            Text("Başlamak için uygulamayı aç").dimmed()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
 
-struct SummaryView: View {
-    @Environment(\.widgetFamily) var family
+/// Bütün ana ekran widget'larının ortak kabuğu.
+private func home<Content: View>(
+    _ kind: String,
+    _ name: LocalizedStringKey,
+    _ about: LocalizedStringKey,
+    _ family: WidgetFamily,
+    @ViewBuilder content: @escaping (SnapEntry) -> Content
+) -> some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: SnapProvider()) { entry in
+        Group {
+            if entry.snap.date.isEmpty {
+                NoDataView()
+            } else {
+                content(entry)
+            }
+        }
+        .padding(14)
+        .containerBackground(Tok.card, for: .widget)
+    }
+    .configurationDisplayName(name)
+    .description(about)
+    .supportedFamilies([family])
+    .contentMarginsDisabled()
+}
+
+private struct WaterButton: View {
+    let ml: Int
     let snap: Snapshot
-
-    private var remaining: Int { snap.kcalTarget - snap.kcalEaten }
-    private var progress: Double {
-        snap.kcalTarget > 0 ? Double(snap.kcalEaten) / Double(snap.kcalTarget) : 0
-    }
-    // Hedef aşılınca kırmızı (önceki davranış korundu; tasarımda bu durum kararlaştırılmamış).
-    private var kcalColor: Color { remaining < 0 ? Tok.bad : Tok.text }
-    /// Son iki kayıt farkı (weekWeights eskiden yeniye).
-    private var weightDelta: Double? {
-        let w = snap.weekWeights
-        guard w.count >= 2 else { return nil }
-        return w[w.count - 1] - w[w.count - 2]
-    }
 
     var body: some View {
-        if family == .systemSmall {
-            small
-        } else {
-            medium
-        }
-    }
-
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header(tr(snap, "KALAN KALORİ", "CALORIES LEFT"))
-            figure("\(remaining)", " kcal", size: 28, color: kcalColor)
-                .padding(.top, 6)
-            if snap.weightKg == nil {
-                // Kilo hiç girilmemiş: kilo yerine giriş çağrısı.
-                Text(tr(snap, "Su ", "Water ")
-                     + "\(liters(snap.waterMl, lang: snap.lang)) / \(liters(snap.waterGoalMl, lang: snap.lang)) L")
-                    .font(.caption2)
-                    .foregroundStyle(Tok.dim)
-                    .padding(.top, 2)
-                Spacer(minLength: 8)
-                Text(tr(snap, "Henüz tartı yok", "No weigh-in yet"))
-                    .font(.caption2)
-                    .foregroundStyle(Tok.faint)
-                Pill(label: tr(snap, "Kilo gir", "Log weight"), filled: false, size: 12, height: 30)
-                    .padding(.top, 4)
-            } else {
-                Text("\(intText(snap.kcalEaten, lang: snap.lang)) / \(intText(snap.kcalTarget, lang: snap.lang)) "
-                     + tr(snap, "alındı", "eaten"))
-                    .font(.caption2)
-                    .foregroundStyle(Tok.dim)
-                    .padding(.top, 2)
-                Bar(value: Double(snap.kcalEaten), target: Double(snap.kcalTarget), color: Tok.accent)
-                    .padding(.top, 6)
-                Spacer(minLength: 8)
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Lbl(text: tr(snap, "SU", "WATER"))
-                        figure(liters(snap.waterMl, lang: snap.lang),
-                               " / \(liters(snap.waterGoalMl, lang: snap.lang)) L", size: 15)
-                        Bar(value: Double(snap.waterMl), target: Double(max(snap.waterGoalMl, 1)), color: Tok.accent)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Lbl(text: tr(snap, "KİLO", "WEIGHT"))
-                        weightValue(stacked: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-    }
-
-    private var medium: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Ring(progress: progress, lineWidth: 11, size: 118)
-                VStack(spacing: 2) {
-                    Text("\(remaining)")
-                        .font(.system(size: 23, weight: .heavy, design: .rounded))
-                        .foregroundStyle(kcalColor)
-                    Text(tr(snap, "kcal kaldı", "kcal left"))
-                        .font(.system(size: 10.5, weight: .bold))
-                        .foregroundStyle(Tok.dim)
-                    Text("\(intText(snap.kcalEaten, lang: snap.lang)) / \(intText(snap.kcalTarget, lang: snap.lang))")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Tok.faint)
-                }
-            }
-            VStack(alignment: .leading, spacing: 7) {
-                macroRow(tr(snap, "Protein", "Protein"), snap.proteinEaten, snap.proteinTarget, Tok.accent)
-                macroRow(tr(snap, "Yağ", "Fat"), snap.fatEaten, snap.fatTarget, Tok.warn)
-                macroRow(tr(snap, "Karb.", "Carbs"), snap.carbsEaten, snap.carbsTarget, Tok.violet)
-                Spacer(minLength: 4)
-                HStack(spacing: 8) {
-                    tile(tr(snap, "SU", "WATER")) {
-                        figure(liters(snap.waterMl, lang: snap.lang),
-                               " / \(liters(snap.waterGoalMl, lang: snap.lang)) L", size: 15)
-                    }
-                    tile(tr(snap, "KİLO", "WEIGHT")) {
-                        weightValue(stacked: false)
-                    }
-                }
-            }
-        }
-    }
-
-    private func header(_ text: String) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(LinearGradient(colors: [Tok.accent, Tok.g2], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 8, height: 8)
-            Lbl(text: text)
-        }
-    }
-
-    private func macroRow(_ name: String, _ eaten: Int, _ target: Int, _ color: Color) -> some View {
-        HStack(spacing: 6) {
-            Text(name)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(Tok.dim)
-                .frame(width: 44, alignment: .leading)
-            Bar(value: Double(eaten), target: Double(target), color: color)
-            (Text("\(eaten)").font(.caption2.weight(.heavy))
-                + Text("/\(target) g").font(.caption2).foregroundColor(Tok.faint))
-                .lineLimit(1)
-                .fixedSize()
-        }
-    }
-
-    @ViewBuilder
-    private func weightValue(stacked: Bool) -> some View {
-        if let kg = snap.weightKg {
-            if stacked {
-                VStack(alignment: .leading, spacing: 3) {
-                    figure(formatNumber(kg, lang: snap.lang, digits: 1), " kg", size: 15)
-                    deltaChip
-                }
-            } else {
-                HStack(spacing: 5) {
-                    figure(formatNumber(kg, lang: snap.lang, digits: 1), " kg", size: 15)
-                    deltaChip
-                }
-            }
-        } else {
-            Text("—")
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
-        }
-    }
-
-    @ViewBuilder
-    private var deltaChip: some View {
-        if let d = weightDelta {
-            Chip(text: signedDelta(d, lang: snap.lang), color: d <= 0 ? Tok.good : Tok.bad)
-        }
+        Button(intent: AddWaterIntent(ml: ml)) { Text("+\(ml)") }
+            .buttonStyle(PillStyle())
+            .accessibilityLabel(tr(snap, "\(ml) mililitre su ekle", "Add \(ml) milliliters of water"))
     }
 }
 
-struct SummaryWidget: Widget {
-    let kind = "KiloSummary"
-
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: SnapProvider()) { entry in
-            Group {
-                if entry.snap.isUsable {
-                    SummaryView(snap: entry.snap)
-                } else {
-                    NoDataView(lang: entry.snap.lang)
-                }
-            }
-            .padding(15)
-            .containerBackground(Tok.card, for: .widget)
-        }
-        .configurationDisplayName("Kilo Takip")
-        .description("Kalan kalori, su ve kilo")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
-}
-
-// MARK: - Widget B: Su (cam şişe, orta boyutta hazır miktar düğmeleri)
-
-struct WaterView: View {
-    @Environment(\.widgetFamily) var family
-    let snap: Snapshot
-
-    private var goal: Int { max(snap.waterGoalMl, 1) }
-    private var reached: Bool { snap.waterGoalMl > 0 && snap.waterMl >= snap.waterGoalMl }
-    private var percent: Int { Int(min(1, Double(snap.waterMl) / Double(goal)) * 100) }
-    private var fillColor: Color { reached ? Tok.good : Tok.accent }
-
-    var body: some View {
-        if family == .systemSmall {
-            small
-        } else {
-            medium
-        }
-    }
-
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 12) {
-                BottleView(height: 92, ml: snap.waterMl, goal: goal)
-                VStack(alignment: .leading, spacing: 2) {
-                    Lbl(text: tr(snap, "SU", "WATER"))
-                    figure(liters(snap.waterMl, lang: snap.lang), " L", size: 28,
-                           color: reached ? Tok.good : Tok.text)
-                    Text("/ \(liters(goal, lang: snap.lang)) L")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Tok.dim)
-                    if reached {
-                        Chip(text: "✓ " + tr(snap, "Tamam", "Done"), color: Tok.good)
-                            .padding(.top, 4)
-                    } else {
-                        Text("%\(percent)")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Tok.faint)
-                            .padding(.top, 4)
-                    }
-                }
-                .padding(.bottom, 4)
-            }
-            Pill(label: tr(snap, "+1 bardak", "+1 glass"), sub: "200 ml", filled: true)
-                .padding(.top, 10)
-        }
-    }
-
-    private var medium: some View {
-        HStack(spacing: 14) {
-            BottleView(height: 140, ml: snap.waterMl, goal: goal)
-            VStack(alignment: .leading, spacing: 0) {
-                Lbl(text: tr(snap, "SU · BUGÜN", "WATER · TODAY"))
-                figure(liters(snap.waterMl, lang: snap.lang),
-                       " / \(liters(goal, lang: snap.lang)) L", size: 28,
-                       color: reached ? Tok.good : Tok.text)
-                Bar(value: Double(snap.waterMl), target: Double(goal), color: fillColor)
-                    .padding(.top, 7)
-                Text("%\(percent) · " + tr(snap, "Cam şişe, her bölme 750 ml", "Glass bottle, 750 ml per segment"))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Tok.faint)
-                    .padding(.top, 4)
-                Spacer(minLength: 6)
-                HStack(spacing: 6) {
-                    Pill(label: "+200 ml", filled: true, size: 12.5, height: 32)
-                    Pill(label: "+500 ml", filled: false, size: 12.5, height: 32)
-                    Pill(label: "+1 L", filled: false, size: 12.5, height: 32)
-                }
-            }
-        }
-    }
-}
+// MARK: - 1. Su şişesi
 
 struct WaterWidget: Widget {
-    let kind = "KiloWater"
-
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: SnapProvider()) { entry in
-            Group {
-                if entry.snap.isUsable {
-                    WaterView(snap: entry.snap)
-                } else {
-                    NoDataView(lang: entry.snap.lang)
+        home("KiloWater", "Su şişesi", "İçtikçe dolan şişe; düğmelerle su ekle", .systemSmall) { entry in
+            let snap = entry.snap
+            HStack(spacing: 8) {
+                WaterBottle(fraction: snap.waterFraction)
+                    .frame(maxHeight: .infinity)
+                VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Lbl(text: tr(snap, "SU", "WATER"))
+                        figure(liters(snap.waterMl, lang: snap.lang), " L", size: 24)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Text("/ \(liters(snap.waterGoalMl, lang: snap.lang)) L").dimmed()
+                    }
+                    Spacer(minLength: 0)
+                    WaterButton(ml: 200, snap: snap)
+                    WaterButton(ml: 500, snap: snap)
                 }
             }
-            .padding(15)
-            .containerBackground(Tok.card, for: .widget)
         }
-        .configurationDisplayName("Su")
-        .description("Bugünkü su miktarı")
-        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - 2. Mini
+
+struct MiniWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "KiloMini", provider: SnapProvider()) { entry in
+            Group {
+                if entry.snap.date.isEmpty {
+                    NoDataView()
+                } else {
+                    MiniView(snap: entry.snap, now: entry.date)
+                }
+            }
+            .padding(14)
+            .containerBackground(for: .widget) {
+                LinearGradient(colors: [Tok.miniTop, Tok.miniBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+        }
+        .configurationDisplayName("Mini")
+        .description("Mini günün nasıl gittiğini söyler")
+        .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
 }
 
-// MARK: - Widget C: Haftalık ilerleme (kilo çizgisi, bugünün antrenmanı)
+struct MiniView: View {
+    let snap: Snapshot
+    let now: Date
 
-struct WeeklyView: View {
-    @Environment(\.widgetFamily) var family
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Spacer()
+                MiniFace(mood: MiniMood.of(snap, at: now))
+                    .frame(width: 66, height: 66)
+            }
+            Spacer(minLength: 0)
+            Text(leftText(snap))
+                .title(16)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+            if snap.waterGoalMl > 0 {
+                Text(snap.waterLeft > 0
+                     ? tr(snap, "Suya \(liters(snap.waterLeft, lang: snap.lang)) L kaldı", "\(liters(snap.waterLeft, lang: snap.lang)) L water to go")
+                     : tr(snap, "Su tamam", "Water done"))
+                    .dimmed()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+    }
+}
+
+// MARK: - 3. Üç halka
+
+struct RingsWidget: Widget {
+    var body: some WidgetConfiguration {
+        home("KiloSummary", "Üç halka", "Kalori, su ve antrenman tek bakışta", .systemSmall) { entry in
+            let snap = entry.snap
+            VStack(spacing: 8) {
+                Rings(rings: [
+                    RingSpec(fraction: snap.kcalFraction, color: Tok.accent),
+                    RingSpec(fraction: snap.waterFraction, color: Tok.water),
+                    RingSpec(fraction: snap.workoutDone ? 1 : 0, color: Tok.violet),
+                ], lineWidth: 9)
+                HStack(spacing: 11) {
+                    Text(percent(snap.kcalFraction, snap)).foregroundStyle(Tok.accent)
+                    Text(percent(snap.waterFraction, snap)).foregroundStyle(Tok.water)
+                    Text(snap.workoutDone ? "✓" : "–").foregroundStyle(Tok.violet)
+                }
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(tr(
+                snap,
+                "Kalori \(percent(snap.kcalFraction, snap)), su \(percent(snap.waterFraction, snap)), antrenman \(snap.workoutDone ? "tamam" : "yapılmadı")",
+                "Calories \(percent(snap.kcalFraction, snap)), water \(percent(snap.waterFraction, snap)), workout \(snap.workoutDone ? "done" : "not done")"
+            ))
+        }
+    }
+}
+
+// MARK: - 4. Kilo trendi
+
+struct TrendWidget: Widget {
+    var body: some WidgetConfiguration {
+        home("KiloTrend", "Kilo trendi", "Günlük oynamalar yerine kilonun yönü", .systemSmall) { entry in
+            TrendView(snap: entry.snap)
+        }
+    }
+}
+
+struct TrendView: View {
     let snap: Snapshot
 
-    private var weights: [Double] { snap.weekWeights }
-    private var currentKg: Double? { snap.weightKg ?? weights.last }
-    /// Son kayıt eksi ilk kayıt (weekWeights son 7 kayıttır, takvim günü değil).
-    private var delta: Double? {
-        guard weights.count >= 2, let first = weights.first, let last = weights.last else { return nil }
-        return last - first
-    }
-    private var workoutName: String {
-        snap.workoutTitle.isEmpty ? tr(snap, "Antrenman yok", "No workout") : snap.workoutTitle
-    }
-    private var workoutStatus: String {
-        if snap.workoutTitle.isEmpty {
-            return tr(snap, "Bugün planlı değil", "Not planned today")
-        }
-        return snap.workoutDone ? tr(snap, "✓ Tamamlandı", "✓ Done") : tr(snap, "Yapılacak", "To do")
-    }
-    private var kgText: String {
-        currentKg.map { formatNumber($0, lang: snap.lang, digits: 1) } ?? "—"
+    private var footer: String {
+        guard let kg = snap.trend.last else { return tr(snap, "İlk kilonu gir", "Log your first weight") }
+        guard snap.targetWeight > 0 else { return "" }
+        let left = abs(kg - snap.targetWeight)
+        if left < 0.05 { return tr(snap, "Hedeftesin", "At your goal") }
+        let n = formatNumber(left, lang: snap.lang, digits: 1)
+        return tr(snap, "Hedefe \(n) kg", "\(n) kg to goal")
     }
 
-    @ViewBuilder
-    private var deltaChip: some View {
-        if let d = delta {
-            Chip(text: signedDelta(d, lang: snap.lang), color: d <= 0 ? Tok.good : Tok.bad)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Lbl(text: "TREND")
+            figure(snap.trend.last.map { formatNumber($0, lang: snap.lang, digits: 1) } ?? "—", " kg", size: 27)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            TrendChart(values: snap.trend)
+                .frame(maxHeight: .infinity)
+            Text(footer).dimmed().lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - 5. Sıradaki öğün
+
+struct NextMealWidget: Widget {
+    var body: some WidgetConfiguration {
+        home("KiloNextMeal", "Sıradaki öğün", "Haftalık programındaki öğünü tek dokunuşla ekle", .systemMedium) { entry in
+            HStack(spacing: 16) {
+                NextMealView(snap: entry.snap, now: entry.date)
+                KcalRing(snap: entry.snap)
+                    .frame(width: 108, height: 108)
+            }
+        }
+    }
+}
+
+struct NextMealView: View {
+    let snap: Snapshot
+    let now: Date
+
+    private var hasPlan: Bool { !(snap.week[String(weekdayIndex(now))] ?? []).isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let meal = snap.nextMeal(at: now) {
+                Lbl(text: tr(snap, "SIRADAKİ", "NEXT") + " · " + timeText(meal.minute))
+                Text(meal.label).title(21).lineLimit(1).minimumScaleFactor(0.7)
+                Text(meal.text).dimmed().lineLimit(2)
+                Spacer(minLength: 4)
+                Button(intent: AddMealIntent(meal: meal.meal, day: snap.date)) {
+                    Text(tr(snap, "Ekle", "Add") + " · \(intText(meal.kcal, lang: snap.lang)) kcal")
+                }
+                .buttonStyle(PillStyle(filled: true, height: 36))
+            } else {
+                Lbl(text: tr(snap, "BUGÜN", "TODAY"))
+                Text(hasPlan ? tr(snap, "Program tamam", "Plan complete") : tr(snap, "Program boş", "No plan yet"))
+                    .title(19)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(hasPlan
+                     ? tr(snap, "Bugünün öğünlerini ekledin", "You added all of today's meals")
+                     : tr(snap, "Diyet ekranından haftalık program oluştur", "Create a weekly plan on the Diet screen"))
+                    .dimmed()
+                    .lineLimit(3)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - 6. Haftam
+
+struct WeekWidget: Widget {
+    var body: some WidgetConfiguration {
+        home("KiloWeekly", "Haftam", "Yedi günün kalorisi ve antrenmanları", .systemMedium) { entry in
+            WeekView(snap: entry.snap, now: entry.date)
+        }
+    }
+}
+
+struct WeekView: View {
+    let snap: Snapshot
+    let now: Date
+
+    private struct Column: Identifiable {
+        let id: Int
+        let name: String
+        let kcal: Int
+        let workout: Bool
+        let today: Bool
+    }
+
+    private var columns: [Column] {
+        let names = snap.lang == "tr"
+            ? ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+            : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let keys = weekKeys(now)
+        return keys.indices.map { i in
+            let today = keys[i] == snap.date
+            let day = snap.days.first { $0.d == keys[i] }
+            return Column(
+                id: i, name: names[i],
+                kcal: today ? snap.kcalEaten : day?.kcal ?? 0,
+                workout: today ? snap.workoutDone : day?.w ?? false,
+                today: today
+            )
         }
     }
 
     var body: some View {
-        if family == .systemLarge {
-            large
-        } else {
-            medium
-        }
-    }
-
-    private var medium: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 0) {
-                Lbl(text: tr(snap, "KİLO · SON 7 GÜN", "WEIGHT · LAST 7 DAYS"))
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    figure(kgText, " kg", size: 25)
-                    deltaChip
-                }
-                WeightChart(values: weights)
-                    .frame(height: 66)
-                    .padding(.top, 8)
-            }
-            Rectangle()
-                .fill(Tok.border)
-                .frame(width: 1)
-            VStack(alignment: .leading, spacing: 2) {
-                Lbl(text: tr(snap, "BUGÜN", "TODAY"))
-                Text(workoutName)
-                    .font(.system(size: 14, weight: .heavy))
-                    .lineLimit(2)
-                Text(workoutStatus)
-                    .font(.caption2)
-                    .foregroundStyle(Tok.dim)
-                Spacer(minLength: 0)
-            }
-            .frame(width: 112, alignment: .leading)
-        }
-    }
-
-    private var large: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let cols = columns
+        // Yarım kalan bugün ortalamaya girmez
+        let logged = cols.filter { !$0.today && $0.kcal > 0 }.map(\.kcal)
+        let scale = Double(max(snap.kcalTarget, cols.map(\.kcal).max() ?? 0, 1))
+        VStack(spacing: 8) {
             HStack {
-                Lbl(text: tr(snap, "HAFTALIK İLERLEME", "WEEKLY PROGRESS"))
+                Lbl(text: tr(snap, "BU HAFTA", "THIS WEEK"))
                 Spacer()
-                Text(tr(snap, "Son 7 gün", "Last 7 days"))
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Tok.faint)
+                if !logged.isEmpty {
+                    Text(tr(snap, "ORT. ", "AVG ") + intText(logged.reduce(0, +) / logged.count, lang: snap.lang) + " KCAL")
+                        .font(.caption2.weight(.heavy))
+                        .foregroundStyle(Tok.accent)
+                }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                figure(kgText, " kg", size: 25)
-                deltaChip
+            HStack(alignment: .bottom, spacing: 9) {
+                ForEach(cols) { col in
+                    VStack(spacing: 4) {
+                        GeometryReader { geo in
+                            ZStack(alignment: .bottom) {
+                                RoundedRectangle(cornerRadius: 8).fill(Tok.track)
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Tok.accent.opacity(col.today ? 1 : 0.6))
+                                    .frame(height: geo.size.height * CGFloat(Double(col.kcal) / scale))
+                            }
+                        }
+                        Text(col.name)
+                            .font(.system(size: 11, weight: col.today ? .heavy : .semibold))
+                            .foregroundStyle(col.today ? Tok.text : Tok.dim)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Circle()
+                            .fill(col.workout ? Tok.violet : Tok.track)
+                            .frame(width: 6, height: 6)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(col.name), \(col.kcal) kcal" + (col.workout ? tr(snap, ", antrenman yapıldı", ", workout done") : ""))
+                }
             }
-            .padding(.top, 3)
-            WeightChart(values: weights)
-                .frame(height: 92)
-                .padding(.top, 8)
-                .padding(.horizontal, 12)
-            tile(tr(snap, "ÖĞÜN · BUGÜN", "MEALS · TODAY")) {
-                figure("\(snap.mealsEaten)/\(snap.mealsTotal)", " " + tr(snap, "öğün", "meals"), size: 15)
-            }
-            .padding(.top, 10)
-            Spacer(minLength: 8)
-            VStack(alignment: .leading, spacing: 2) {
-                Lbl(text: tr(snap, "BUGÜN", "TODAY"))
-                Text(workoutName)
-                    .font(.system(size: 13, weight: .heavy))
-                    .lineLimit(1)
-                Text(workoutStatus)
-                    .font(.caption2)
-                    .foregroundStyle(Tok.dim)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .background(Tok.cardAlt, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
 
-struct WeeklyWidget: Widget {
-    let kind = "KiloWeekly"
+// MARK: - 7. Günün paneli
 
+struct DayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: SnapProvider()) { entry in
-            Group {
-                if entry.snap.isUsable {
-                    WeeklyView(snap: entry.snap)
-                } else {
-                    NoDataView(lang: entry.snap.lang)
+        home("KiloDay", "Günün paneli", "Kalori, makrolar, su, öğün ve antrenman", .systemLarge) { entry in
+            DayView(snap: entry.snap, now: entry.date)
+        }
+    }
+}
+
+struct DayView: View {
+    let snap: Snapshot
+    let now: Date
+
+    var body: some View {
+        VStack(spacing: 11) {
+            HStack(spacing: 16) {
+                KcalRing(snap: snap)
+                    .frame(width: 118, height: 118)
+                VStack(spacing: 10) {
+                    macro("Protein", snap.proteinEaten, snap.proteinTarget, Tok.accent)
+                    macro(tr(snap, "Karb.", "Carbs"), snap.carbsEaten, snap.carbsTarget, Tok.violet)
+                    macro(tr(snap, "Yağ", "Fat"), snap.fatEaten, snap.fatTarget, Tok.warn)
                 }
             }
-            .padding(15)
-            .containerBackground(Tok.card, for: .widget)
+            HStack(spacing: 10) {
+                WaterBottle(fraction: snap.waterFraction)
+                    .frame(maxHeight: .infinity)
+                VStack(alignment: .leading, spacing: 1) {
+                    Lbl(text: tr(snap, "SU", "WATER"))
+                    figure(liters(snap.waterMl, lang: snap.lang), " / \(liters(snap.waterGoalMl, lang: snap.lang)) L", size: 20)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                Spacer(minLength: 0)
+                WaterButton(ml: 200, snap: snap).frame(width: 58)
+                WaterButton(ml: 500, snap: snap).frame(width: 58)
+            }
+            .frame(maxHeight: .infinity)
+            .modifier(TileBox())
+            HStack(spacing: 10) {
+                mealTile
+                workoutTile
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .configurationDisplayName("Haftalık ilerleme")
-        .description("Kilo grafiği ve antrenman")
-        .supportedFamilies([.systemMedium, .systemLarge])
-        .contentMarginsDisabled()
+    }
+
+    private func macro(_ name: String, _ eaten: Int, _ target: Int, _ color: Color) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(name).dimmed()
+                Spacer()
+                Text("\(eaten) / \(target) g").title(11.5)
+            }
+            .lineLimit(1)
+            Bar(value: Double(eaten), target: Double(target), color: color)
+        }
+    }
+
+    @ViewBuilder
+    private var mealTile: some View {
+        if let meal = snap.nextMeal(at: now) {
+            Button(intent: AddMealIntent(meal: meal.meal, day: snap.date)) {
+                tile(
+                    timeText(meal.minute) + " · " + meal.label,
+                    "\(intText(meal.kcal, lang: snap.lang)) kcal",
+                    tr(snap, "Programdan ekle", "Add from plan"),
+                    color: Tok.accent
+                )
+            }
+            .buttonStyle(.plain)
+        } else {
+            tile(tr(snap, "ÖĞÜN", "MEAL"), "—", tr(snap, "Sırada öğün yok", "Nothing planned"), color: Tok.dim)
+        }
+    }
+
+    private var workoutTile: some View {
+        tile(
+            tr(snap, "ANTRENMAN", "WORKOUT"),
+            snap.workoutTitle.isEmpty ? "—" : snap.workoutTitle,
+            snap.workoutTitle.isEmpty ? tr(snap, "Bugün plan yok", "None planned")
+                : snap.workoutDone ? tr(snap, "✓ Tamamlandı", "✓ Done") : tr(snap, "Bugün planlı", "Planned today"),
+            color: Tok.dim
+        )
+    }
+
+    private func tile(_ label: String, _ value: String, _ note: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Lbl(text: label)
+            Text(value).title().lineLimit(1).minimumScaleFactor(0.7)
+            Text(note)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(TileBox())
+    }
+}
+
+// MARK: - 8. Kilit ekranı
+
+struct LockWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "KiloLock", provider: SnapProvider()) { entry in
+            LockView(snap: entry.snap, now: entry.date)
+                .containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName("Kalori")
+        .description("Kalan kalori ve sıradaki öğün")
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+struct LockView: View {
+    @Environment(\.widgetFamily) private var family
+    let snap: Snapshot
+    let now: Date
+
+    var body: some View {
+        if snap.date.isEmpty {
+            Text("Uygulamayı aç")
+        } else if family == .accessoryInline {
+            Text(leftText(snap) + " · " + tr(snap, "Su ", "Water ") + liters(snap.waterMl, lang: snap.lang) + " L")
+        } else if family == .accessoryCircular {
+            Gauge(value: snap.kcalFraction) {
+                Text("kcal")
+            } currentValueLabel: {
+                Text(percent(snap.kcalFraction, snap))
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(leftText(snap)).font(.headline).widgetAccentable()
+                if let meal = snap.nextMeal(at: now) {
+                    Text("\(meal.label) · \(intText(meal.kcal, lang: snap.lang)) kcal").font(.caption)
+                } else {
+                    Text(tr(snap, "Su ", "Water ") + "\(liters(snap.waterMl, lang: snap.lang)) / \(liters(snap.waterGoalMl, lang: snap.lang)) L").font(.caption)
+                }
+                Gauge(value: snap.kcalFraction) { EmptyView() }
+                    .gaugeStyle(.accessoryLinearCapacity)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct LockWaterWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "KiloLockWater", provider: SnapProvider()) { entry in
+            Gauge(value: entry.snap.waterFraction) {
+                Image(systemName: "drop.fill")
+            } currentValueLabel: {
+                Text(liters(entry.snap.waterMl, lang: entry.snap.lang) + " L")
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName("Su")
+        .description("Bugün içilen su")
+        .supportedFamilies([.accessoryCircular])
     }
 }
 
 @main
 struct KiloWidgetBundle: WidgetBundle {
     var body: some Widget {
-        SummaryWidget()
         WaterWidget()
-        WeeklyWidget()
+        MiniWidget()
+        RingsWidget()
+        TrendWidget()
+        NextMealWidget()
+        WeekWidget()
+        DayWidget()
+        LockWidget()
+        LockWaterWidget()
     }
 }

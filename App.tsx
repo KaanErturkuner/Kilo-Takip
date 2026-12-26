@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   IconDiet,
@@ -13,7 +13,7 @@ import Mini, { MiniAvatar } from './src/components/Mini';
 import { AuthProvider, useAuth } from './src/auth';
 import { isLang, t } from './src/i18n';
 import { LangProvider, useLang } from './src/i18n/LangProvider';
-import { buildSnapshot, syncWidget } from './src/widgetSync';
+import { buildSnapshot, syncWidget, takeWidgetActions } from './src/widgetSync';
 import * as Notifications from 'expo-notifications';
 import {
   handleWorkoutAction,
@@ -149,16 +149,42 @@ function Inner() {
 }
 
 function Shell() {
-  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts } = useStore();
+  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions } = useStore();
   const { lang: widgetLang } = useLang();
+  const { user } = useAuth();
+  const owner = user?.id ?? '';
+
+  // Widget düğmeleriyle eklenenler: açılışta ve uygulamaya her dönüşte alınır.
+  // İlk okuma bitmeden özet yazılmaz, yoksa widget o kayıtları iki kez sayar.
+  const [widgetApplied, setWidgetApplied] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!ready || !owner) return;
+    let alive = true;
+    let running = false;
+    const take = async () => {
+      if (running) return;
+      running = true;
+      const ids = await takeWidgetActions(owner, applyWidgetActions);
+      running = false;
+      if (alive) setWidgetApplied(ids);
+    };
+    void take();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void take();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [ready, owner, applyWidgetActions]);
 
   // iOS ana ekran widget'ları için bugünün özetini her değişiklikte yaz.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !widgetApplied) return;
     void syncWidget(
-      buildSnapshot({ settings, plan, dietLogs, water, weights, workouts, lang: widgetLang })
+      buildSnapshot({ settings, plan, dietLogs, water, weights, workouts, lang: widgetLang, owner, applied: widgetApplied })
     );
-  }, [ready, settings, plan, dietLogs, water, weights, workouts, widgetLang]);
+  }, [ready, settings, plan, dietLogs, water, weights, workouts, widgetLang, owner, widgetApplied]);
   const [tab, setTab] = useState<TabKey>('home');
   /** Tariflerim hem menüden hem Diyet'ten açılır; geri, geldiği yere döner. */
   const [recipesFrom, setRecipesFrom] = useState<TabKey>('menu');

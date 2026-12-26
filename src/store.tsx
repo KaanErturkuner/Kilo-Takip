@@ -26,6 +26,7 @@ import {
 import { SEED_ACTIVE_WEIGHT } from './seed';
 import { DEFAULT_REMINDERS } from './notifications';
 import { toKey, uid } from './utils';
+import type { WidgetAction } from './widgetSync';
 import {
   BodyAnalysis,
   DietDay,
@@ -155,6 +156,8 @@ type Store = {
   setMealItems: (date: string, meal: string, items: Food[] | null) => void;
 
   addWater: (ml: number) => void;
+  /** iOS widget düğmeleriyle eklenen kayıtları işler; aynı kayıt ikinci kez gelirse yok sayılır. */
+  applyWidgetActions: (actions: WidgetAction[]) => void;
   /** Geçmiş bir güne su girişi — aylık takvimden kullanılıyor. */
   addWaterOn: (date: string, ml: number) => void;
   removeWater: (id: string) => void;
@@ -675,6 +678,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const applyWidgetActions = useCallback(
+    (actions: WidgetAction[]) => {
+      const drinks = actions.flatMap((a) =>
+        a.kind === 'water' ? [{ id: a.id, date: a.date, at: a.at, ml: a.ml }] : []
+      );
+      if (drinks.length) {
+        setWater((prev) => {
+          const known = new Set(prev.map((x) => x.id));
+          const next = [...prev, ...drinks.filter((x) => !known.has(x.id))].sort(byDateAsc);
+          save(KEYS.water, next);
+          return next;
+        });
+      }
+      for (const a of actions) {
+        if (a.kind !== 'meal') continue;
+        // Bu arada uygulamadan doldurulduysa kişinin girdiği kalır
+        patchDietLog(a.date, a.meal, (prev) =>
+          prev?.items?.length
+            ? prev
+            : { ...(prev ?? { meal: a.meal, state: 'pending' as MealLogState }), items: a.items }
+        );
+      }
+    },
+    [patchDietLog]
+  );
+
   const setMealState = useCallback(
     (date: string, meal: string, state: MealLogState) => {
       const now = new Date();
@@ -1062,6 +1091,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setMealState,
       setMealItems,
       addWater,
+      applyWidgetActions,
       addWaterOn,
       removeWater,
       clearWaterDay,
@@ -1118,6 +1148,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       gymSessions,
       gymDraft,
       addWater,
+      applyWidgetActions,
       addWaterOn,
       removeWater,
       clearWaterDay,
