@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import { Alert } from './alert';
 import { useAuth } from './auth';
 import { t } from './i18n';
@@ -1084,6 +1085,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setLastSyncedAt(new Date().toISOString());
     return true;
   }, [user, enqueue, syncOnce]);
+
+  /** Uygulamaya dönünce başka cihazda (web, ikinci telefon) yazılanlar alınır, bekleyenler gönderilir. */
+  const syncNowRef = useRef(syncNow);
+  useEffect(() => {
+    syncNowRef.current = syncNow;
+  }, [syncNow]);
+  useEffect(() => {
+    if (!user?.id || !cloudReady) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncNowRef.current();
+    });
+    return () => sub.remove();
+  }, [user?.id, cloudReady]);
 
   const value = useMemo<Store>(
     () => ({

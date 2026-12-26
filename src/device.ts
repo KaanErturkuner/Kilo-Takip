@@ -81,7 +81,10 @@ type Message = { id: number; title: string; body: string; kind?: string };
 
 export type CoachActions = {
   sharing: boolean;
-  share: () => void;
+  /** İzin hiç sorulmadı. */
+  askSharing: boolean;
+  share: (on: boolean) => void;
+  sync: () => Promise<boolean>;
   applyProgram: (program: TrainingDay[]) => boolean;
   applyMenu: (menu: WeekMenu) => boolean;
 };
@@ -140,12 +143,16 @@ async function showAssignments(coach: () => CoachActions): Promise<void> {
   }
 }
 
+/** Eşitlenen kaydın ekrana ve `coach()` bilgisine geçmesini bekler. */
+const settled = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 300));
+
 /** Okunmamış mesajları sırayla gösterir; kapatılan mesaj okundu sayılır. */
 export async function showMessages(coach: () => CoachActions): Promise<void> {
   if (showing) return;
   showing = true;
   try {
     const { data } = await supabase.rpc('my_messages');
+    let asked = false;
     for (const m of (data ?? []) as Message[]) {
       const request = m.kind === 'share' && !coach().sharing;
       const choice = await ask(
@@ -157,8 +164,20 @@ export async function showMessages(coach: () => CoachActions): Promise<void> {
       );
       // Kendiliğinden kapandıysa okundu sayılmaz, sonra yeniden gösterilir
       if (choice === null) return;
-      if (choice === 'yes') coach().share();
+      if (request) {
+        coach().share(choice === 'yes');
+        asked = true;
+      }
       await supabase.rpc('read_message', { p_id: m.id });
+    }
+    // Başka cihazda yanıtlanmış olabilir: önce eşitlenir, çevrimdışıyken sorulmaz
+    if (!asked && coach().askSharing && (await coach().sync()) && (await settled()) && coach().askSharing) {
+      const choice = await ask(t('rev.coach.title'), t('rev.coach.shareDesc'), [
+        { text: t('rev.coach.notNow'), value: 'no', style: 'cancel' },
+        { text: t('rev.coach.share'), value: 'yes' },
+      ]);
+      if (choice === null) return;
+      coach().share(choice === 'yes');
     }
     if (coach().sharing) await showAssignments(coach);
   } catch {

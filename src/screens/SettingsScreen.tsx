@@ -246,7 +246,8 @@ export default function SettingsScreen() {
     setName(settings.name);
     setHeight(String(settings.heightCm));
     setTarget(String(settings.targetWeight).replace('.', ','));
-  }, [settings]);
+    // Eşitleme yeni bir ayar nesnesi kurar; değer değişmediyse yazılmakta olan metin silinmesin
+  }, [settings.name, settings.heightCm, settings.targetWeight]);
 
   const saveProfile = () => {
     const h = parseNum(height);

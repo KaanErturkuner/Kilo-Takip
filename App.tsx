@@ -159,7 +159,7 @@ function Inner() {
 }
 
 function Shell() {
-  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions, importWeights, setPlan } = useStore();
+  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions, importWeights, setPlan, syncNow } = useStore();
   const { lang: widgetLang } = useLang();
   const { user } = useAuth();
   const owner = user?.id ?? '';
@@ -223,7 +223,10 @@ function Shell() {
   useEffect(() => {
     coachRef.current = {
       sharing: settings.coachShare === true,
-      share: () => updateSettings({ coachShare: true }),
+      // Bir kez, kurulum ve tanıtım bitince sorulur; yanıt hesapla birlikte gezer
+      askSharing: settings.coachShare === undefined && !!settings.tourDoneAt,
+      share: (on) => updateSettings({ coachShare: on }),
+      sync: syncNow,
       applyProgram: (program) => {
         if (!plan) return false;
         setPlan({ ...plan, program });
