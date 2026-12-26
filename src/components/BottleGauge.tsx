@@ -1,121 +1,88 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { AccessibilityInfo, Animated, Easing, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { IconSparkle } from './Icons';
 import { useSmoothNumber } from './ui';
+import WaterBottle from './WaterBottle';
 import { t } from '../i18n';
 import { colors, themedStyles } from '../themeContext';
 import { bottleFor, mlLabel } from '../water';
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+/** Su kaba dolduktan sonra başlasın (WaterBottle 700 ms'de dolar). */
+const PARTY_DELAY = 600;
+const PARTY_MS = 1500;
+/** Damla renkleri şişedeki suyun kendisinden; temadan bağımsız. */
+const DROP_COLORS = ['#3FA3DC', '#6FD3EA', '#8FDDF3'];
 
-const VB_W = 140;
-const VB_H = 260;
-const TOP = 28;
-const BOTTOM = 250;
-const SPAN = BOTTOM - TOP;
+/** Şişenin çevresine yukarı doğru sıçrayıp düşen damlalar: açı (derece), uzaklık, boy. */
+const DROPS = Array.from({ length: 18 }, (_, i) => {
+  const angle = ((-165 + (i * 150) / 17) * Math.PI) / 180;
+  const reach = 105 + ((i * 37) % 45);
+  return {
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach,
+    size: 7 + ((i * 5) % 7),
+    color: DROP_COLORS[i % DROP_COLORS.length],
+    start: 0.04 + (i % 4) * 0.03,
+  };
+});
 
-/**
- * Kabın iç hacmi — su bu şeklin içine kırpılır. Hedefe göre pet şişe,
- * cam şişe ya da damacana çizilir; böylece 1,5 litrelik hedefle 6
- * litrelik hedef aynı kaba sığmış gibi görünmez.
- */
-const SHAPES: Record<string, { path: string; cap: { x: number; w: number } }> = {
-  // 0–2 L: ince pet şişe
-  pet: {
-    path: `
-      M 56 28 L 84 28 L 84 62
-      C 84 74, 118 86, 118 116
-      L 118 228 C 118 244, 108 250, 98 250
-      L 42 250 C 32 250, 22 244, 22 228
-      L 22 116 C 22 86, 56 74, 56 62 Z
-    `,
-    cap: { x: 52, w: 36 },
-  },
-  // 2–4 L: omuzları köşeli, daha geniş cam şişe
-  glass: {
-    path: `
-      M 60 24 L 80 24 L 80 58
-      L 126 106 L 126 236
-      C 126 246, 118 251, 108 251
-      L 32 251 C 22 251, 14 246, 14 236
-      L 14 106 L 60 58 Z
-    `,
-    cap: { x: 56, w: 28 },
-  },
-  // 4 L üstü: damacana
-  carboy: {
-    path: `
-      M 52 18 L 88 18 L 88 46
-      L 132 80 L 132 240
-      C 132 248, 126 252, 118 252
-      L 22 252 C 14 252, 8 248, 8 240
-      L 8 80 L 52 46 Z
-    `,
-    cap: { x: 48, w: 44 },
-  },
-};
-
-const CONFETTI_COLORS = ['#38BDF8', '#34D399', '#FBBF24', '#F472B6', '#A78BFA'];
-
-/** Hedefe ulaşınca düşen konfeti — kutlama bitince kendini kapatır. */
-function Confetti({ run }: { run: boolean }) {
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        key: i,
-        left: 6 + (i * 88) / 16 + (i % 3) * 4,
-        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-        delay: (i % 6) * 90,
-        size: 6 + (i % 3) * 3,
-      })),
-    []
-  );
-  const t = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!run) return;
-    t.setValue(0);
-    Animated.timing(t, {
-      toValue: 1,
-      duration: 1800,
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }).start();
-  }, [run, t]);
-
-  if (!run) return null;
-
+/** Kutlama: iki halka yayılır, damlalar sıçrayıp düşer. `p` 0 ve 1'de görünmezdir. */
+function Splash({ p }: { p: Animated.Value }) {
   return (
-    <View pointerEvents="none" style={s.confetti}>
-      {pieces.map((p) => (
+    <View pointerEvents="none" style={s.splash}>
+      {[0, 0.16].map((from) => (
         <Animated.View
-          key={p.key}
-          style={{
-            position: 'absolute',
-            left: `${p.left}%`,
-            width: p.size,
-            height: p.size * 1.6,
-            borderRadius: 2,
-            backgroundColor: p.color,
-            opacity: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
-            transform: [
-              {
-                translateY: t.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [-20, 260],
-                }),
-              },
-              {
-                rotate: t.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ['0deg', `${(p.key % 2 ? 1 : -1) * 540}deg`],
-                }),
-              },
-            ],
-          }}
+          key={from}
+          style={[
+            s.ring,
+            {
+              opacity: p.interpolate({
+                inputRange: [from, from + 0.06, from + 0.55],
+                outputRange: [0, 0.55, 0],
+                extrapolate: 'clamp',
+              }),
+              transform: [
+                {
+                  scale: p.interpolate({
+                    inputRange: [from, from + 0.55],
+                    outputRange: [0.55, 1.35],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ],
+            },
+          ]}
         />
       ))}
+      {DROPS.map((d, i) => {
+        const at = [d.start, d.start + 0.2, d.start + 0.4, d.start + 0.8];
+        const move = (outputRange: number[]) =>
+          p.interpolate({ inputRange: at, outputRange, extrapolate: 'clamp' });
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: 'absolute',
+              width: d.size,
+              height: d.size,
+              borderRadius: d.size / 2,
+              backgroundColor: d.color,
+              opacity: p.interpolate({
+                inputRange: [d.start, d.start + 0.04, d.start + 0.5, d.start + 0.8],
+                outputRange: [0, 1, 1, 0],
+                extrapolate: 'clamp',
+              }),
+              transform: [
+                { translateX: move([0, d.x * 0.7, d.x, d.x * 1.15]) },
+                // Tepe noktasından sonra yer çekimiyle düşer
+                { translateY: move([0, d.y * 0.85, d.y, d.y + 130]) },
+                { scale: move([0.4, 1, 1, 0.6]) },
+              ],
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -130,65 +97,60 @@ export default function BottleGauge({
   height?: number;
 }) {
   const level = goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
-  const anim = useRef(new Animated.Value(level)).current;
-  const shake = useRef(new Animated.Value(0)).current;
-  const [party, setParty] = useState(false);
-  const wasFull = useRef(level >= 1);
+  const full = level >= 1;
+  /** Kutlamanın ilerlemesi; 0 ve 1 durağan hâl. */
+  const party = useMemo(() => new Animated.Value(0), []);
+  /** Onay rozeti: hedef doluyken durur, ekran dolu açıldıysa baştan görünür. */
+  const badge = useMemo(() => new Animated.Value(value >= goal && goal > 0 ? 1 : 0), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const wasFull = useRef(full);
+  const [reduced, setReduced] = useState(false);
 
   const bottle = bottleFor(goal);
-  const shape = SHAPES[bottle.kind] ?? SHAPES.pet;
 
-  /**
-   * Su seviyesi hedefine yumuşakça çıkar. Süre uygulamanın geri kalanıyla
-   * aynı ölçüde (`useSmoothValue` 420 ms): daha uzunu, bardak eklendikten
-   * sonra şişenin hâlâ dolmasını bekletiyor ve arayüzü yavaş hissettiriyor.
-   * Gidiş-dönüş ya da zıplama yok — bu bir takip uygulaması.
-   *
-   * `useNativeDriver: false` zorunlu: SVG `y`/`height` özellikleri native
-   * sürücüyü desteklemiyor.
-   */
   useEffect(() => {
-    const a = Animated.timing(anim, {
-      toValue: level,
-      duration: 460,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    a.start();
-    return () => a.stop();
-  }, [level, anim]);
+    let on = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((r) => on && setReduced(r))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, []);
 
-  // Hedef bu ekranda doluyorsa kutla: şişe sallanır, konfeti düşer
+  // Hedef bu ekranda doluyorsa kutla. Geri alınıp yeniden dolarsa yeniden oynar.
   useEffect(() => {
-    const full = level >= 1;
-    if (full && !wasFull.current) {
-      setParty(true);
-      shake.setValue(0);
-      Animated.sequence([
-        Animated.delay(250),
-        Animated.timing(shake, {
-          toValue: 1,
-          duration: 900,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ]).start();
-      const t = setTimeout(() => setParty(false), 2200);
-      wasFull.current = full;
-      return () => clearTimeout(t);
-    }
+    if (full === wasFull.current) return;
     wasFull.current = full;
-  }, [level, shake]);
+    party.setValue(0);
+    if (!full || reduced) {
+      badge.setValue(full ? 1 : 0);
+      return;
+    }
+    badge.setValue(0);
+    // Durdurma yok: yeni bir değişiklik `setValue` ile öncekini keser
+    Animated.parallel([
+      Animated.timing(party, {
+        toValue: 1,
+        delay: PARTY_DELAY,
+        duration: PARTY_MS,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+      Animated.spring(badge, {
+        toValue: 1,
+        delay: PARTY_DELAY + 250,
+        friction: 5,
+        tension: 120,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [full, reduced, party, badge]);
 
-  const waterY = anim.interpolate({ inputRange: [0, 1], outputRange: [TOP + SPAN, TOP] });
-  const waterH = anim.interpolate({ inputRange: [0, 1], outputRange: [0, SPAN] });
-  const wobble = shake.interpolate({
-    inputRange: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1],
-    outputRange: ['0deg', '-7deg', '7deg', '-5deg', '5deg', '-2deg', '0deg'],
-  });
-
-  const width = (height * VB_W) / VB_H;
-  const full = level >= 1;
+  // Şişe hafifçe çöker, zıplar ve yerine oturur
+  const beats = [0, 0.07, 0.2, 0.34, 0.42, 0.5, 1];
+  const hop = party.interpolate({ inputRange: beats, outputRange: [0, 0, -16, 0, -5, 0, 0] });
+  const squashY = party.interpolate({ inputRange: beats, outputRange: [1, 0.95, 1.03, 0.97, 1.01, 1, 1] });
+  const squashX = party.interpolate({ inputRange: beats, outputRange: [1, 1.04, 0.98, 1.03, 1, 1, 1] });
 
   /**
    * Okunan miktar ve yüzde suyla aynı ritimde değişir: su akarken rakamın
@@ -208,53 +170,28 @@ export default function BottleGauge({
 
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width, height }}>
-        <Confetti run={party} />
-        <Animated.View style={{ width, height, transform: [{ rotate: wobble }] }}>
-          <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
-            <Defs>
-              <ClipPath id="bottleClip">
-                <Path d={shape.path} />
-              </ClipPath>
-              <LinearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={full ? colors.good : colors.accent} stopOpacity="0.95" />
-                <Stop
-                  offset="1"
-                  stopColor={full ? colors.good : colors.accentDeep}
-                  stopOpacity="0.75"
-                />
-              </LinearGradient>
-            </Defs>
-
-            {/* Kapak */}
-            <Rect x={shape.cap.x} y={8} width={shape.cap.w} height={20} rx={6} fill={colors.border} />
-
-            {/* Kabın boş kısmı */}
-            <Path d={shape.path} fill={colors.bgElevated} />
-
-            {/* Su */}
-            <G clipPath="url(#bottleClip)">
-              <AnimatedRect x={0} width={VB_W} y={waterY} height={waterH} fill="url(#water)" />
-            </G>
-
-            {/* Ölçek çizgileri */}
-            <G clipPath="url(#bottleClip)" opacity={0.3}>
-              {ticks.map((f, i) => (
-                <Line
-                  key={i}
-                  x1={0}
-                  x2={VB_W}
-                  y1={TOP + SPAN * (1 - f)}
-                  y2={TOP + SPAN * (1 - f)}
-                  stroke={colors.text}
-                  strokeWidth={1}
-                  strokeDasharray="4 6"
-                />
-              ))}
-            </G>
-
-            {/* Dış hat */}
-            <Path d={shape.path} fill="none" stroke={colors.border} strokeWidth={3} />
+      <View style={{ height, alignItems: 'center', justifyContent: 'center' }}>
+        <Splash p={party} />
+        <Animated.View
+          style={{ transform: [{ translateY: hop }, { scaleX: squashX }, { scaleY: squashY }] }}
+        >
+          <WaterBottle
+            frac={level}
+            height={height}
+            kind={bottle.kind === 'carboy' ? 'jug' : 'flask'}
+            ticks={ticks}
+          />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[s.badge, { opacity: badge, transform: [{ scale: badge }] }]}>
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Path
+              d="M5.5 12.6l4.3 4.3 8.7-9.6"
+              fill="none"
+              stroke={colors.bg}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </Svg>
         </Animated.View>
       </View>
@@ -295,5 +232,34 @@ const s = themedStyles((colors) => ({
   pctRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   pct: { color: colors.textDim, fontSize: 13, fontWeight: '700', marginTop: 4 },
   kind: { color: colors.textFaint, fontSize: 11.5, marginTop: 3 },
-  confetti: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 2 },
+  splash: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ring: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 3,
+    borderColor: colors.accent,
+  },
+  badge: {
+    position: 'absolute',
+    right: -6,
+    bottom: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.good,
+    borderWidth: 3,
+    borderColor: colors.card,
+  },
 }));

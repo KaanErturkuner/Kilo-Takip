@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, Pressable, Text, View } from 'react-native';
 import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import BackLink from '../components/BackLink';
 import BottleGauge from '../components/BottleGauge';
+import Gorsel from '../components/Gorsel';
 import { IconFlame, IconPencil } from '../components/Icons';
 import Screen from '../components/Screen';
 import {
@@ -48,12 +49,7 @@ import {
 /* Yerel çizimler                                                      */
 /* ------------------------------------------------------------------ */
 
-/**
- * Icons.tsx ile aynı çizgisel dil: yalnızca kontur, yuvarlak uç ve köşe,
- * renk dışarıdan gelir. Kaplar bilerek aynı 40×40 kadrajda çizildi —
- * bardak kadrajın alt yarısını, damacana neredeyse tamamını doldurur,
- * böylece ölçü farkı yazıyı okumadan görünür.
- */
+/** Icons.tsx ile aynı çizgisel dil: yalnızca kontur, yuvarlak uç ve köşe. */
 const line = (color: string, w = 2) => ({
   stroke: color,
   strokeWidth: w,
@@ -62,47 +58,11 @@ const line = (color: string, w = 2) => ({
   fill: 'none' as const,
 });
 
-/** Bardak — en küçük kap (200 ml). */
-function ArtGlass({ color, size = 36 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path d="M10 9h20l-2.4 22.2a3 3 0 0 1-3 2.8h-9.2a3 3 0 0 1-3-2.8L10 9Z" {...line(color, 2.2)} />
-      <Path d="M11.6 18h16.8" {...line(color, 2.2)} strokeOpacity={0.5} />
-      <Path d="M14.5 23.5c1.2 1.2 2.5 1.2 3.7 0" {...line(color, 2.2)} strokeOpacity={0.6} />
-    </Svg>
-  );
-}
-
-/** Pet şişe — orta kap (500 ml). */
-function ArtBottleSmall({ color, size = 36 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Rect x={16} y={4} width={8} height={4} rx={1.2} {...line(color, 2.2)} />
-      <Path d="M16.5 8v2.5c0 1.2-.8 2.2-1.9 2.7l-1.2.6A4 4 0 0 0 11 17.4V31a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V17.4a4 4 0 0 0-2.4-3.6l-1.2-.6a3 3 0 0 1-1.9-2.7V8" {...line(color, 2.2)} />
-      <Path d="M11 21h18" {...line(color, 2.2)} strokeOpacity={0.45} />
-      <Path d="M11 26h18" {...line(color, 2.2)} strokeOpacity={0.45} />
-    </Svg>
-  );
-}
-
-/** Damacana — en büyük kap (1 litre ve üstü), kulbundan tanınır. */
-function ArtCarboy({ color, size = 36 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Rect x={16} y={4} width={8} height={3.5} rx={1.2} {...line(color, 2.2)} />
-      <Path d="M16 7.5v3L12.5 13A5 5 0 0 0 10 17.3V31a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4V17.3A5 5 0 0 0 27.5 13L24 10.5v-3" {...line(color, 2.2)} />
-      <Path d="M30 19h2a2.5 2.5 0 0 1 2.5 2.5v4A2.5 2.5 0 0 1 32 28h-2" {...line(color, 2.2)} />
-      <Path d="M10.5 20.5h19" {...line(color, 2.2)} strokeOpacity={0.4} />
-      <Path d="M10.5 26.5h19" {...line(color, 2.2)} strokeOpacity={0.4} />
-    </Svg>
-  );
-}
-
-/** Miktara göre kap çizimi — bardak, pet şişe, damacana. */
-function PresetArt({ ml, color, size = 36 }: { ml: number; color: string; size?: number }) {
-  if (ml <= 200) return <ArtGlass color={color} size={size} />;
-  if (ml <= 500) return <ArtBottleSmall color={color} size={size} />;
-  return <ArtCarboy color={color} size={size} />;
+/** Miktara göre kap görseli; boyları farklı, ölçü farkı yazıyı okumadan görünsün. */
+function PresetArt({ ml }: { ml: number }) {
+  if (ml <= 200) return <Gorsel ad="water_glass" size={40} />;
+  if (ml <= 500) return <Gorsel ad="water_flask" size={52} />;
+  return <Gorsel ad="water_jug" size={60} />;
 }
 
 /** Miktarın hangi kaba karşılık geldiğini yazıyla da söyler. */
@@ -356,8 +316,8 @@ export default function WaterScreen({ back }: { back: () => void }) {
             })}
             accessibilityHint={t('water.preset.a11yHint')}
           >
-            <View style={s.presetArt}>
-              <PresetArt ml={p.ml} color={colors.accent} size={40} />
+            <View style={s.vesselArt}>
+              <PresetArt ml={p.ml} />
             </View>
             <TileLabel>{t(p.labelKey)}</TileLabel>
             <TileHint>{t('water.preset.add', { vessel: presetVessel(p.ml) })}</TileHint>
@@ -803,6 +763,7 @@ const s = themedStyles((colors) => ({
   },
   flashText: { color: colors.accent, fontSize: 14, fontWeight: '800' },
   // Kap çizimleri kutucuğun üstünde nefes payı bırakan bir alanda durur
+  vesselArt: { height: 62, alignItems: 'flex-start', justifyContent: 'flex-end', marginBottom: 4 },
   presetArt: { height: 42, alignItems: 'flex-start', justifyContent: 'center', marginBottom: 2 },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   goalChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
+import { Animated, BackHandler, Easing, Pressable, Text, View } from 'react-native';
 import { Badge as BadgeT, tCount, tierLabel } from '../achievements';
 import { t } from '../i18n';
 import { KEYS, load, save } from '../storage';
@@ -9,6 +9,8 @@ import { useTour } from '../tour';
 import { useAchievements } from '../useAchievements';
 import Badge from './Badge';
 import { Button } from './ui';
+
+const SHOW_DELAY = 2400;
 
 /**
  * Yeni rozet kutlaması. Kazanılan ama henüz gösterilmemiş rozet varsa
@@ -50,7 +52,15 @@ export default function BadgeToast({ onOpen }: { onOpen?: () => void }) {
     () => (seen ? badges.filter((b) => !seen.includes(b.key)) : []),
     [badges, seen]
   );
-  const shown = fresh[0];
+  const nextKey = fresh[0]?.key;
+  // Rozeti kazandıran ekranın kendi kutlaması (su şişesi) bitmeden üstünü örtmez
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!nextKey) return;
+    const timer = setTimeout(() => setReadyKey(nextKey), SHOW_DELAY);
+    return () => clearTimeout(timer);
+  }, [nextKey]);
+  const shown = nextKey === readyKey ? fresh[0] : undefined;
 
   const pop = useMemo(() => new Animated.Value(0), []);
   useEffect(() => {
@@ -71,11 +81,28 @@ export default function BadgeToast({ onOpen }: { onOpen?: () => void }) {
     setSeen(keys);
   };
 
+  const visible = !!shown && !touring;
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  // Android geri tuşu pencereyi kapatır
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible]);
+
   if (!shown || touring) return null;
   const more = fresh.length - 1;
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={close}>
+    // `Modal` değil: iOS açık bir pencerenin üstüne ikincisini açmaz ve rozet
+    // görünmeden takılı kalırdı. Katman, açık pencere kapanınca altından görünür.
+    <Animated.View style={[s.layer, { opacity: pop }]} accessibilityViewIsModal>
       <Pressable style={s.backdrop} onPress={close} accessibilityLabel={t('common.close')}>
         <Pressable style={s.card} onPress={() => {}} accessibilityRole="alert">
           <Text style={s.kicker}>{t('home.toast.kicker')}</Text>
@@ -110,11 +137,12 @@ export default function BadgeToast({ onOpen }: { onOpen?: () => void }) {
           </View>
         </Pressable>
       </Pressable>
-    </Modal>
+    </Animated.View>
   );
 }
 
 const s = themedStyles((colors) => ({
+  layer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1000, elevation: 1000 },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(3,7,16,0.7)',
