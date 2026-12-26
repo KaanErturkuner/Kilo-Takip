@@ -1,0 +1,50 @@
+# Web sürümünü derleyip GitHub Pages'e koyar: https://<hesap>.github.io/<repo>/
+# Ayarlar > Pages > Source "GitHub Actions" olmalı. Destek ve gizlilik sayfaları /destek/ altındadır.
+name: Web yayını
+
+on:
+  push:
+    branches: ['claude/revizyon-uygulama']
+    paths: ['src/**', 'assets/**', 'site/**', 'App.tsx', 'index.ts', 'app.json', 'package-lock.json', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Alt adres yalnızca web derlemesinde gerekir; depodaki app.json'a yazılmaz
+      - name: Alt adresi ayarla
+        run: node -e "const f=require('fs'),j=JSON.parse(f.readFileSync('app.json'));j.expo.experiments={...j.expo.experiments,baseUrl:'/'+process.env.GITHUB_REPOSITORY.split('/')[1]};f.writeFileSync('app.json',JSON.stringify(j))"
+      - run: npx expo export --platform web --output-dir dist
+      - run: cp -r site dist/destek
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
