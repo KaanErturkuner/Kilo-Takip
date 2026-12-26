@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from './alert';
 import { t } from './i18n';
 
 /**

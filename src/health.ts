@@ -4,11 +4,13 @@
  * yalnızca istek yapıldığında yüklenir. Native modül yoksa (eski bir build'de)
  * uygulama açılışta çökmez, yalnızca bu özellik "kullanılamıyor" döner.
  *
- * Yalnızca okuma yapılır: günlük adım sayısı. Veri cihazdan dışarı gönderilmez,
- * yalnızca ekranda gösterilir.
+ * Yalnızca okuma yapılır. Adım sayısı yalnızca ekranda gösterilir; tartılar,
+ * kullanıcı bağlarsa kilo kaydı olur ve öbür kayıtlar gibi hesaba yedeklenir.
  */
 
 import { Platform, TurboModuleRegistry } from 'react-native';
+import { dailyWeights } from './healthWeights';
+import type { WeightEntry } from './types';
 
 export type HealthStatus = 'unsupported' | 'denied' | 'ok';
 
@@ -102,5 +104,58 @@ export async function todaySteps(): Promise<number | null> {
     return null;
   } catch {
     return null;
+  }
+}
+
+/** Geriye dönük bakılan gün: tartı uygulaması kaydı geç yazabilir. */
+const WEIGHT_WINDOW_DAYS = 30;
+
+/** Kilo okuma izni ister. iOS reddi gizlediği için 'ok' yalnızca istemin gösterildiğini söyler. */
+export async function requestWeightPermission(): Promise<HealthStatus> {
+  try {
+    if (Platform.OS === 'ios') {
+      if (!iosHealthNativeReady()) return 'unsupported';
+      const hk = await import('@kingstinct/react-native-healthkit');
+      await hk.requestAuthorization({ toRead: ['HKQuantityTypeIdentifierBodyMass'] });
+      return 'ok';
+    }
+    if (Platform.OS === 'android') {
+      const hc = await import('react-native-health-connect');
+      await hc.initialize();
+      const granted = await hc.requestPermission([{ accessType: 'read', recordType: 'Weight' }]);
+      return granted.some((p) => p.recordType === 'Weight') ? 'ok' : 'denied';
+    }
+    return 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+/** Son 30 günün tartıları, gün başına bir kayıt. İzin ya da veri yoksa boş. */
+export async function readHealthWeights(): Promise<WeightEntry[]> {
+  const end = new Date();
+  const start = new Date(end.getTime() - WEIGHT_WINDOW_DAYS * 86_400_000);
+  try {
+    if (Platform.OS === 'ios') {
+      if (!iosHealthNativeReady()) return [];
+      const hk = await import('@kingstinct/react-native-healthkit');
+      const res = await hk.queryQuantitySamples('HKQuantityTypeIdentifierBodyMass', {
+        limit: 0,
+        unit: 'kg',
+        filter: { date: { startDate: start, endDate: end } },
+      });
+      return dailyWeights(res.map((x) => ({ at: new Date(x.startDate), kg: x.quantity })));
+    }
+    if (Platform.OS === 'android') {
+      const hc = await import('react-native-health-connect');
+      await hc.initialize();
+      const res = await hc.readRecords('Weight', {
+        timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
+      });
+      return dailyWeights(res.records.map((r) => ({ at: new Date(r.time), kg: r.weight.inKilograms })));
+    }
+    return [];
+  } catch {
+    return [];
   }
 }

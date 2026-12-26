@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from './alert';
 import { useAuth } from './auth';
 import { t } from './i18n';
 import { KEYS, load, save } from './storage';
@@ -25,7 +25,7 @@ import {
 } from './sync';
 import { SEED_ACTIVE_WEIGHT } from './seed';
 import { DEFAULT_REMINDERS } from './notifications';
-import { toKey, uid } from './utils';
+import { addDays, todayKey, toKey, uid } from './utils';
 import type { WidgetAction } from './widgetSync';
 import {
   BodyAnalysis,
@@ -177,6 +177,10 @@ type Store = {
 
   setWeight: (entry: WeightEntry) => void;
   removeWeight: (date: string) => void;
+  /** Sağlık deposundan alınan tartılar; elle girilen günün üstüne yazmaz. */
+  importWeights: (entries: WeightEntry[]) => void;
+  /** Bütün kayıtların o anki hâli (yedek dosyası için). */
+  getSnapshot: () => Snapshot;
 
   upsertDiet: (diet: DietProgram) => void;
   removeDiet: (id: string) => void;
@@ -306,13 +310,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const importWeights = useCallback((entries: WeightEntry[]) => {
+    setWeights((prev) => {
+      const manual = new Set(prev.filter((w) => w.source !== 'health').map((w) => w.date));
+      const add = entries.filter((x) => !manual.has(x.date));
+      if (!add.length) return prev;
+      const days = new Set(add.map((x) => x.date));
+      const next = [...prev.filter((w) => !days.has(w.date)), ...add].sort(byDateAsc);
+      save(KEYS.weights, next);
+      return next;
+    });
+  }, []);
+
   const removeWeight = useCallback((date: string) => {
+    // Sağlık'tan gelen kayıt silinirse yeniden alınmasın; bilgi hesapla birlikte gezer
+    if (weights.find((w) => w.date === date)?.source === 'health') {
+      setSettings((prev) => {
+        const since = addDays(todayKey(), -31);
+        const healthWeightSkip = [...(prev.healthWeightSkip ?? []).filter((d) => d >= since), date];
+        const next = { ...prev, healthWeightSkip };
+        save(KEYS.settings, next);
+        return next;
+      });
+    }
     setWeights((prev) => {
       const next = prev.filter((w) => w.date !== date);
       save(KEYS.weights, next);
       return next;
     });
-  }, []);
+  }, [weights]);
 
   const upsertDiet = useCallback((diet: DietProgram) => {
     setDiets((prev) => {
@@ -824,6 +850,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
+  const getSnapshot = useCallback(() => snapshotRef.current, []);
 
   const emptySnapshot = useCallback((): Snapshot => makeEmptySnapshot(), []);
 
@@ -1108,6 +1135,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       clearShopping,
       setWeight,
       removeWeight,
+      importWeights,
+      getSnapshot,
       upsertDiet,
       removeDiet,
       upsertAnalysis,
@@ -1171,6 +1200,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       settings,
       setWeight,
       removeWeight,
+      importWeights,
+      getSnapshot,
       upsertDiet,
       removeDiet,
       upsertAnalysis,

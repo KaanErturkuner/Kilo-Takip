@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { ensureAiConsent } from '../aiConsent';
 import { t } from '../i18n';
 import { analyzeLab } from '../miniAnalyze';

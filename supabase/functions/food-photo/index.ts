@@ -160,17 +160,42 @@ function sanitize(raw: unknown): Item[] {
  * Oturum açmış gerçek kullanıcı mı? `verify_jwt` tek başına yetmiyor: uygulamadaki
  * herkese açık anahtar da geçerli sayılıyor ve API kredisini harcayabiliyordu.
  */
-async function hasUser(req: Request): Promise<boolean> {
+async function userId(req: Request): Promise<string | null> {
   const url = Deno.env.get('SUPABASE_URL');
   const authorization = req.headers.get('Authorization') ?? '';
   const apikey = req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  if (!url || !authorization.startsWith('Bearer ')) return false;
+  if (!url || !authorization.startsWith('Bearer ')) return null;
   try {
     const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: authorization, apikey } });
-    if (!res.ok) return false;
-    return typeof (await res.json())?.id === 'string';
+    if (!res.ok) return null;
+    const id = (await res.json())?.id;
+    return typeof id === 'string' ? id : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/**
+ * Günlük kullanım hakkı (supabase/schema.sql, take_ai_quota). Sayacı
+ * yalnızca sunucu artırır; sayaç okunamazsa model çağrılmaz. Servis anahtarını
+ * Supabase bu ortama kendisi koyar.
+ */
+async function takeQuota(user: string, kind: 'chat' | 'photo' | 'analyze'): Promise<Response | null> {
+  const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  try {
+    const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/take_ai_quota`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${service}`,
+        apikey: service,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_user: user, p_kind: kind }),
+    });
+    if (!res.ok) return json(502, { error: 'quota_unavailable' });
+    return (await res.json()) === true ? null : json(403, { error: 'daily_limit' });
+  } catch {
+    return json(502, { error: 'quota_unavailable' });
   }
 }
 
@@ -178,7 +203,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json(405, { error: 'Yalnızca POST' });
 
-  if (!(await hasUser(req))) return json(401, { error: 'no_session' });
+  const user = await userId(req);
+  if (!user) return json(401, { error: 'no_session' });
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return json(503, { error: 'not_configured' });
@@ -231,6 +257,9 @@ Deno.serve(async (req: Request) => {
       { type: 'text', text: 'Bu öğündeki besinleri report_foods aracıyla bildir.' },
     ];
   }
+
+  const denied = await takeQuota(user, name ? 'analyze' : 'photo');
+  if (denied) return denied;
 
   let upstream: Response;
   try {

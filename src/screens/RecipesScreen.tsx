@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import BackLink from '../components/BackLink';
 import FoodPicker from '../components/FoodPicker';
 import PortionSheet from '../components/PortionSheet';

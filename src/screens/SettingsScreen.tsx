@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleProp, Switch, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, Switch, Text, View, ViewStyle } from 'react-native';
+import { Alert } from '../alert';
 import Svg, { Circle, Path } from 'react-native-svg';
 import {
   IconBell,
@@ -32,10 +33,10 @@ import {
 import { useAuth } from '../auth';
 import { useStore } from '../store';
 import { useTour } from '../tour';
-import { shareDailyCsv } from '../csvExport';
+import { shareBackup, shareDailyCsv } from '../csvExport';
 import { alpha } from '../theme';
 import { colors, themedStyles } from '../themeContext';
-import { parseNum } from '../utils';
+import { parseNum, todayKey } from '../utils';
 
 /** Eşitleme durumu → çeviri anahtarı. Metin render sırasında t() ile alınır. */
 const SYNC_LABEL_KEY: Record<string, string> = {
@@ -189,6 +190,7 @@ export default function SettingsScreen() {
     syncStatus,
     syncError,
     syncNow,
+    getSnapshot,
   } = useStore();
   const { user, signOut } = useAuth();
 
@@ -196,6 +198,13 @@ export default function SettingsScreen() {
   const exportCsv = async () => {
     try {
       await shareDailyCsv(weights, dietLogs, t('rev.export.csvTitle'));
+    } catch (e: any) {
+      Alert.alert(t('rev.export.failed'), e?.message ?? '');
+    }
+  };
+  const exportBackup = async () => {
+    try {
+      await shareBackup(getSnapshot(), todayKey(), t('rev.export.backup'));
     } catch (e: any) {
       Alert.alert(t('rev.export.failed'), e?.message ?? '');
     }
@@ -393,6 +402,8 @@ export default function SettingsScreen() {
             <Muted style={{ flex: 1 }}>{t('app.settings.dataNote')}</Muted>
           </View>
           <Button title={t('rev.export.csv')} variant="soft" onPress={exportCsv} style={{ marginTop: 12 }} />
+          <Button title={t('rev.export.backup')} variant="soft" onPress={exportBackup} style={{ marginTop: 8 }} />
+          <Muted style={{ marginTop: 8, fontSize: 11.5 }}>{t('rev.export.backupNote')}</Muted>
           <Muted style={{ marginTop: 10, fontSize: 11.5 }}>{t('rev.attr.offl')}</Muted>
         </MosaicTile>
       </Mosaic>

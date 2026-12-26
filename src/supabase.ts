@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 
 /**
  * Supabase bağlantısı.
@@ -14,16 +15,36 @@ const SUPABASE_ANON_KEY =
 /** Oturumun cihazdaki anahtarı — kütüphanenin varsayılan adıyla aynı, açık oturumlar korunur. */
 export const AUTH_STORAGE_KEY = 'sb-dyfozrwsdrlilffewjci-auth-token';
 
+/** Web sürümünün adresi; e-postadaki onay ve şifre sıfırlama bağlantıları buraya döner. */
+export const WEB_URL = 'https://kaanerturkuner.github.io/Kilo-Takip/';
+
+/**
+ * E-postadaki bağlantıyla mı gelindi (yalnızca web). İstemci adresi okuyup
+ * temizlediği için ondan önce bakılır.
+ */
+export const authLink: 'recovery' | 'expired' | null = (() => {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const hash = window.location.hash;
+  if (/[#&]error(_code)?=/.test(hash)) return 'expired';
+  return /[#&]type=recovery(&|$)/.test(hash) ? 'recovery' : null;
+})();
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
     storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
-    // Mobilde URL üzerinden oturum yakalama yok
-    detectSessionInUrl: false,
+    // Telefonda URL üzerinden oturum yakalama yok; web'de e-posta bağlantıları böyle açılır
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });
 
 /** Bulutta her kullanıcının tüm verisini tutan tablo. */
 export const DATA_TABLE = 'app_data';
+
+/** İşlev hatası, HTTP durumuyla: `functions.invoke` durumu iletiye değil `context` alanına yazar. */
+export function functionErrorText(error: unknown): string {
+  const e = error as { message?: string; context?: { status?: number } } | null;
+  return `${e?.message ?? error} ${e?.context?.status ?? ''}`.trim();
+}

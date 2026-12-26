@@ -30,7 +30,12 @@ export const KEYS = {
   /** Gün raporunun sohbete en son eklendiği gün. */
   miniReportDay: PREFIX + 'mini-report-day',
   /** Kullanıcıya "yeni rozet" olarak gösterilmiş rozetlerin anahtarları. */
-  badgesSeen: PREFIX + 'badges-seen',  /** Bu cihazda en son hangi hesap açıktı — hesap değişince yerel kopya temizlenir. */
+  badgesSeen: PREFIX + 'badges-seen',
+  /** Kilo okuma izni bu cihazda istendi mi; ayar hesapla gezer, izin gezmez. */
+  healthWeightAsked: PREFIX + 'health-weight-asked',
+  /** Tartılarak doğrulanan yemek fotoğrafı tahminleri. */
+  photoChecks: PREFIX + 'photo-checks',
+  /** Bu cihazda en son hangi hesap açıktı — hesap değişince yerel kopya temizlenir. */
   lastUser: PREFIX + 'last-user',
   /** Son eşitlenen hâlin özeti (`SyncBase`): açılışta ve gönderimde birleştirme buna göre yapılır. */
   syncBase: PREFIX + 'sync-base',

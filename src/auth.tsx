@@ -3,7 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from './i18n';
 import { wipe } from './storage';
-import { AUTH_STORAGE_KEY, supabase } from './supabase';
+import { AUTH_STORAGE_KEY, authLink, supabase, WEB_URL } from './supabase';
 
 type AuthValue = {
   /** Oturum bilgisi okunana kadar false — açılışta giriş ekranı yanıp sönmesin diye. */
@@ -14,6 +14,9 @@ type AuthValue = {
   signUp: (email: string, password: string, name: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   sendReset: (email: string) => Promise<string | null>;
+  /** Sıfırlama bağlantısıyla gelindi: önce yeni şifre belirlenir. */
+  recovering: boolean;
+  setNewPassword: (password: string) => Promise<string | null>;
 };
 
 const Ctx = createContext<AuthValue | null>(null);
@@ -24,6 +27,7 @@ function tr(message: string): string {
   if (m.includes('invalid login credentials')) return t('app.auth.invalidCredentials');
   if (m.includes('email not confirmed')) return t('app.auth.emailNotConfirmed');
   if (m.includes('user already registered')) return t('app.auth.alreadyRegistered');
+  if (m.includes('different from the old')) return t('rev.reset.same');
   if (m.includes('password should be at least')) return t('app.auth.passwordShort');
   if (m.includes('unable to validate email') || m.includes('invalid email'))
     return t('app.auth.invalidEmail');
@@ -35,6 +39,7 @@ function tr(message: string): string {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
+  const [recovering, setRecovering] = useState(authLink === 'recovery');
 
   useEffect(() => {
     let alive = true;
@@ -78,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { name: name.trim() } },
+          options: { data: { name: name.trim() }, emailRedirectTo: WEB_URL },
         });
         return error ? tr(error.message) : null;
       },
@@ -96,11 +101,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
 
       async sendReset(email) {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: WEB_URL });
         return error ? tr(error.message) : null;
       },
+
+      recovering,
+
+      async setNewPassword(password) {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) return tr(error.message);
+        setRecovering(false);
+        return null;
+      },
     }),
-    [ready, session]
+    [ready, session, recovering]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

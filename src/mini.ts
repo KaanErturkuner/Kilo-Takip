@@ -24,7 +24,7 @@
  */
 
 import { getLang, getLocale, Lang, t } from './i18n';
-import { supabase } from './supabase';
+import { functionErrorText, supabase } from './supabase';
 
 /**
  * Sohbetteki tek mesaj. `at` (ms) geçmişin 20 dakikalık penceresi için;
@@ -210,7 +210,7 @@ export interface MiniProvider {
 }
 
 /** Mini bağlı değilken arayüzün gösterdiği durum. */
-export type MiniStatus = 'ok' | 'not_configured' | 'offline' | 'rate_limited' | 'error';
+export type MiniStatus = 'ok' | 'not_configured' | 'offline' | 'rate_limited' | 'daily_limit' | 'error';
 
 /** Sağlayıcı hatası — arayüz buna göre farklı metin gösterir. */
 export class MiniError extends Error {
@@ -302,8 +302,9 @@ export class EdgeProvider implements MiniProvider {
     if (error) {
       // Supabase hatayı HTTP durumuyla birlikte sarmalıyor; gövdeyi
       // okuyamadığımız durumlar için metne de bakıyoruz.
-      const raw = String((error as { message?: string }).message ?? error);
+      const raw = functionErrorText(error);
       if (raw.includes('503')) throw new MiniError('not_configured', raw);
+      if (raw.includes('403')) throw new MiniError('daily_limit', raw);
       if (raw.includes('429')) throw new MiniError('rate_limited', raw);
       throw new MiniError('offline', raw);
     }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutChangeEvent, Pressable, Switch, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { ArtScale } from '../components/Art';
@@ -8,6 +8,8 @@ import { IconScale } from '../components/Icons';
 import Screen from '../components/Screen';
 import { Card, Field } from '../components/ui';
 import { formatNumber, getLang, getLocale, t } from '../i18n';
+import { Alert } from '../alert';
+import { healthAvailable, healthStoreName, readHealthWeights, requestWeightPermission } from '../health';
 import { useStore } from '../store';
 import { trendAt, trendSeries } from '../trend';
 import { alpha } from '../theme';
@@ -96,6 +98,38 @@ export default function WeightScreen({ onBack }: { onBack: () => void }) {
     return t('weight.goal.left', { kg: fmt(Math.abs(diff)), goal: fmt(settings.targetWeight) });
   }, [last, settings.targetWeight]);
 
+  const [healthOk, setHealthOk] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void healthAvailable().then((ok) => {
+      if (alive) setHealthOk(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggleHealth = async (on: boolean) => {
+    if (!on) {
+      updateSettings({ healthWeight: false });
+      return;
+    }
+    const store = healthStoreName();
+    const r = await requestWeightPermission();
+    if (r !== 'ok') {
+      Alert.alert(
+        t('rev.healthWeight.title', { store }),
+        r === 'denied' ? t('rev.healthWeight.denied', { store }) : t('native.steps.unsupported')
+      );
+      return;
+    }
+    // Kayıtları App içindeki alıcı ekler; burada yalnızca veri gelip gelmediği söylenir
+    updateSettings({ healthWeight: true });
+    if (!(await readHealthWeights()).length) {
+      Alert.alert(t('rev.healthWeight.title', { store }), t('rev.healthWeight.none', { store }));
+    }
+  };
+
   const reminder = settings.weightReminder ?? 'weekly';
   const reminderOptions: { key: 'off' | 'weekly' | 'daily'; label: string }[] = [
     { key: 'off', label: t('weight.reminder.off') },
@@ -174,6 +208,23 @@ export default function WeightScreen({ onBack }: { onBack: () => void }) {
           draftKg={validKg}
         />
       </Card>
+
+      {healthOk ? (
+        <Card style={gap}>
+          <View style={s.goalRow}>
+            <Text style={[s.goalTitle, { flex: 1 }]}>{t('rev.healthWeight.title', { store: healthStoreName() })}</Text>
+            <Switch
+              value={settings.healthWeight ?? false}
+              onValueChange={toggleHealth}
+              accessibilityRole="switch"
+              accessibilityLabel={t('rev.healthWeight.title', { store: healthStoreName() })}
+              accessibilityState={{ checked: settings.healthWeight ?? false }}
+              trackColor={{ false: colors.border, true: colors.accentDeep }}
+            />
+          </View>
+          <Text style={s.hint}>{t('rev.healthWeight.desc')}</Text>
+        </Card>
+      ) : null}
 
       {/* Hatırlatma */}
       <Card style={gap}>

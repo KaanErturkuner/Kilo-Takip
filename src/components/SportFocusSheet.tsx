@@ -5,7 +5,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Caution,

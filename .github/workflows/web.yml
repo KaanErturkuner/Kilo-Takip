@@ -26,6 +26,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: node scripts/test.cjs
       # Alt adres yalnızca web derlemesinde gerekir; depodaki app.json'a yazılmaz
       - name: Alt adresi ayarla
         run: node -e "const f=require('fs'),j=JSON.parse(f.readFileSync('app.json'));j.expo.experiments={...j.expo.experiments,baseUrl:'/'+process.env.GITHUB_REPOSITORY.split('/')[1]};f.writeFileSync('app.json',JSON.stringify(j))"

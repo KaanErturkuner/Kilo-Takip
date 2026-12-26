@@ -11,6 +11,7 @@ Arayüz dili **Türkçe**. Kod tanımlayıcıları İngilizce, yorumlar Türkçe
 ```bash
 npx tsc --noEmit                    # tip kontrolü — her işin sonunda çalıştır
 npx eslint src/<dosya>              # yalnızca dokunduğun dosyalar için
+node scripts/test.cjs               # hesap ve eşitleme testleri (tests/*.test.ts)
 npx expo start --web                # tarayıcı önizlemesi (.claude/launch.json)
 tools/telefon.ps1                   # Android emülatörünü başlatır
 ```
@@ -35,6 +36,9 @@ eklediklerinin temiz olmasına bak.
 | `scripts/fdc-karsilastir.mjs` | Besin havuzunu USDA FDC ile karşılaştıran rapor betiği (foods.ts'ye yazmaz) |
 | `src/supabase.ts`, `auth.tsx`, `sync.ts`, `storage.ts` | Veri katmanı |
 | `src/keyboard.ts`, `components/KeyboardScroll.tsx` | Klavye altyapısı |
+| `src/alert.tsx` | `Alert` buradan alınır; react-native'inki web'de çalışmaz |
+| `src/errorReport.ts` | Çökme takibi → Supabase `client_errors` tablosu |
+| `modules/rest-activity/` | Yerel native modül: kilit ekranı dinlenme sayacı (iOS) |
 | `src/theme.ts`, `themeContext.tsx` | Renk belirteçleri ve `themedStyles` |
 | `knowledge/` | **Alan gerçeği.** İnsan uzman imzalı. Ajanlar buraya yazmaz |
 | `docs/ajan-kadrosu.md` | Ajan kadrosunun tasarımı |

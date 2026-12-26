@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardScroll from '../components/KeyboardScroll';
 import { Button, Card, Chip, Field, Muted, Row } from '../components/ui';

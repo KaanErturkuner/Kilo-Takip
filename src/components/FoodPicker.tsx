@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { unitLabel } from '../dietLog';
 import { getLocale, t } from '../i18n';

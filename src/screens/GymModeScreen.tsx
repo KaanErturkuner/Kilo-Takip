@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Keyboard, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { AppState, Keyboard, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Alert } from '../alert';
 import { ExerciseInfo } from '../components/ExerciseAnim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardScroll from '../components/KeyboardScroll';
 import { Button, Card, Chip, KeyboardDoneBar, Muted, Row } from '../components/ui';
 import { cancelRestEnd, scheduleRestEnd } from '../notifications';
+import { hideRestActivity, showRestActivity } from '../restActivity';
 import {
   adjustRest,
   createRestTimer,
@@ -257,8 +259,10 @@ export default function GymModeScreen({
   useEffect(() => {
     if (rest.endsAt == null) return;
     scheduleRestEnd(rest.endsAt);
+    showRestActivity(rest.endsAt, t('rest.title'), t('rest.notifTitle'));
     return () => {
       cancelRestEnd();
+      hideRestActivity();
     };
   }, [rest.endsAt]);
 

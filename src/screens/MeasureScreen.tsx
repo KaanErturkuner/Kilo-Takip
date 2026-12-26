@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Alert } from '../alert';
 import BackLink from '../components/BackLink';
 import MarqueeText from '../components/MarqueeText';
 import Screen from '../components/Screen';

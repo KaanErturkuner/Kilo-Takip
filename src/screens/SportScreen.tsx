@@ -11,7 +11,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Alert } from '../alert';
 import BodyFigure from '../components/BodyFigure';
 import HScroll from '../components/HScroll';
 import PressScale from '../components/PressScale';

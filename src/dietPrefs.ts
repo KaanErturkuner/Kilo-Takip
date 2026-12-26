@@ -10,7 +10,7 @@
 
 import type { Restriction } from './foods';
 import { getLang, t } from './i18n';
-import { supabase } from './supabase';
+import { functionErrorText, supabase } from './supabase';
 
 export type PrefMatch = { type: 'restriction'; key: Restriction } | { type: 'food'; id: string };
 
@@ -33,8 +33,9 @@ const FUNCTION = 'mini-analyze';
 
 /** Sunucu hatasını kullanıcıya gösterilecek metne çevirir. */
 function friendly(error: unknown): Error {
-  const raw = String((error as { message?: string })?.message ?? error);
+  const raw = functionErrorText(error);
   if (raw.includes('503')) return new Error(t('common.notConfigured'));
+  if (raw.includes('403')) return new Error(t('rev.ai.dailyLimit'));
   if (raw.includes('429')) return new Error(t('common.busy'));
   return new Error(t('common.offline'));
 }

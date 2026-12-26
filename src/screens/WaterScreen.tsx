@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Keyboard, Modal, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import BackLink from '../components/BackLink';

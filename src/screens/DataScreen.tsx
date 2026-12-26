@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
+import ExerciseProgressCard from '../components/ExerciseProgressCard';
 import ReportRange from '../components/ReportRange';
 import Screen from '../components/Screen';
 import {
@@ -143,6 +145,9 @@ export default function DataScreen({ back }: { back?: () => void }) {
           </View>
         ) : (
           <>
+            <Mosaic style={{ marginTop: 10 }}>
+              <ExerciseProgressCard sessions={gymSessions} />
+            </Mosaic>
             <SectionTitle>{t('body.data.sessions')}</SectionTitle>
             <Mosaic>
               {sessions.map((sess, idx) => {

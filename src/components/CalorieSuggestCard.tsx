@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../alert';
 import { calorieSuggestion } from '../calorieSuggest';
 import { t } from '../i18n';
 import { trendSeries } from '../trend';

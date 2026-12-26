@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import ReportRange from '../components/ReportRange';
 import Screen from '../components/Screen';
 import {

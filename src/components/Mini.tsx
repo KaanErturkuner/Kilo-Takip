@@ -1079,7 +1079,9 @@ function MiniSheet({ onClose, openTab }: { onClose: () => void; openTab?: (tab: 
           {
             role: 'assistant',
             text:
-              status === 'rate_limited'
+              status === 'daily_limit'
+                ? t('rev.ai.dailyLimit')
+                : status === 'rate_limited'
                 ? t('mini.err.rateLimited')
                 : status === 'offline'
                 ? t('mini.err.offline')

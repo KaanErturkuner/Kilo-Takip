@@ -1,9 +1,10 @@
 import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { aliasesOf } from './foodAliases';
 import { FoodDef, visibleFoods } from './foods';
 import { foldCore } from './search';
 import { getLang, t } from './i18n';
-import { supabase } from './supabase';
+import { functionErrorText, supabase } from './supabase';
 
 /** Fotoğraftan çıkan tek besin. `amount` ve `unit` modelin tahmini miktarı. */
 export type PhotoFood = {
@@ -46,7 +47,8 @@ async function readAsset(uri: string, rawMime: string): Promise<{ base64: string
   if (!ALLOWED.includes(mime)) {
     throw new Error(t('diet.photo.err.format'));
   }
-  const buf = await new File(uri).arrayBuffer();
+  // Web'de seçilen dosya blob/data adresidir
+  const buf = Platform.OS === 'web' ? await (await fetch(uri)).arrayBuffer() : await new File(uri).arrayBuffer();
   if (buf.byteLength > MAX_BYTES) {
     throw new Error(t('diet.photo.err.tooLarge'));
   }
@@ -111,8 +113,9 @@ export async function analyzeFoodPhoto(base64: string, mime: string): Promise<Ph
   }>('food-photo', { body: { image: base64, mime, lang: getLang() } });
 
   if (error) {
-    const raw = String((error as { message?: string }).message ?? error);
+    const raw = functionErrorText(error);
     if (raw.includes('503')) throw new Error(t('diet.photo.err.notConfigured'));
+    if (raw.includes('403')) throw new Error(t('rev.ai.dailyLimit'));
     if (raw.includes('429')) throw new Error(t('common.busy'));
     if (raw.includes('413')) throw new Error(t('diet.photo.err.tooLarge'));
     throw new Error(t('diet.photo.err.offline'));

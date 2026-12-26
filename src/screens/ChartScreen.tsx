@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import Svg, { Circle, Path } from 'react-native-svg';
 import BackLink from '../components/BackLink';
 import { IconArrow } from '../components/Icons';

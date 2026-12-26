@@ -6,9 +6,8 @@
  * Neden: cihaz değişiminde veri kaybı en büyük şikâyetlerden biri; kullanıcı
  * kendi kopyasını elinde tutabilmeli.
  */
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { sumItems } from './dietLog';
+import { shareFile } from './shareFile';
 import { DietDay, WeightEntry } from './types';
 
 export const CSV_HEADER = ['tarih', 'kilo_kg', 'kalori', 'protein_g', 'karbonhidrat_g', 'yag_g'];
@@ -50,10 +49,15 @@ export function buildDailyCsv(weights: WeightEntry[], diet: DietDay[]): string {
 
 /** CSV'yi önbelleğe yazar ve sistem paylaşım penceresini açar. */
 export async function shareDailyCsv(weights: WeightEntry[], diet: DietDay[], dialogTitle: string): Promise<void> {
-  const file = new File(Paths.cache, 'kilo-takip-gunluk.csv');
-  file.create({ overwrite: true });
-  file.write(buildDailyCsv(weights, diet));
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle });
-  }
+  await shareFile('kilo-takip-gunluk.csv', buildDailyCsv(weights, diet), {
+    mimeType: 'text/csv',
+    UTI: 'public.comma-separated-values-text',
+    dialogTitle,
+  });
+}
+
+/** Bütün kayıtların yedeği (JSON). Tahlil dosyalarının kendisi değil, kayıtları girer. */
+export async function shareBackup(snapshot: object, date: string, dialogTitle: string): Promise<void> {
+  const body = JSON.stringify({ app: 'kilo-takip', exportedAt: new Date().toISOString(), data: snapshot }, null, 2);
+  await shareFile(`kilo-takip-yedek-${date}.json`, body, { mimeType: 'application/json', UTI: 'public.json', dialogTitle });
 }

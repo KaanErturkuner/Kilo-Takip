@@ -184,3 +184,29 @@ export function setLabel(x: SetEntry): string {
   if (x.weight != null) return x.reps != null ? `${x.weight} kg × ${x.reps}` : `${x.weight} kg`;
   return x.reps != null ? `× ${x.reps}` : '✓';
 }
+
+export type HistoryMetric = 'weight' | 'volume' | 'reps';
+
+/**
+ * Hareketin gün gün gelişimi, eskiden yeniye: o günün en ağır kilosu, toplam
+ * hacmi (kilo × tekrar) ya da tek setteki en çok tekrarı. Sayısı olmayan gün atlanır.
+ */
+export function exerciseHistory(
+  sessions: GymSession[],
+  exercise: string,
+  metric: HistoryMetric
+): { date: string; value: number }[] {
+  const byDay = new Map<string, number>();
+  for (const s of sessions) {
+    for (const x of s.sets) {
+      if (x.exercise !== exercise || x.reps === 0) continue;
+      const v = metric === 'weight' ? x.weight : metric === 'reps' ? x.reps : (x.weight ?? 0) * (x.reps ?? 0);
+      if (!v) continue;
+      const cur = byDay.get(s.date);
+      byDay.set(s.date, metric === 'volume' ? (cur ?? 0) + v : Math.max(cur ?? 0, v));
+    }
+  }
+  return [...byDay.entries()]
+    .map(([date, value]) => ({ date, value }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}

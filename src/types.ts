@@ -3,6 +3,8 @@ export type WeightEntry = {
   date: string;
   kg: number;
   note?: string;
+  /** Apple Sağlık / Health Connect'ten geldiyse; elle girilen kayıtta yok. */
+  source?: 'health';
 };
 
 /** Bir öğünün alternatif menülerinden biri. */
@@ -443,6 +445,10 @@ export type Settings = {
   country?: string;
   /** Apple Sağlık / Health Connect'ten adım okuma izni verildi mi. */
   stepsConnected?: boolean;
+  /** Kilo kayıtları Apple Sağlık / Health Connect'ten alınsın mı. */
+  healthWeight?: boolean;
+  /** Sağlık'tan alınıp kullanıcının sildiği günler; yeniden eklenmez. */
+  healthWeightSkip?: string[];
   /** Tahlil dosyalarını Mini'ye yorumlatmak için verilen açık izin. */
   labAiConsent?: boolean;
   /** Mini, yemek fotoğrafı ve tahlil için yapay zekâ sağlayıcısına gönderim izni. */

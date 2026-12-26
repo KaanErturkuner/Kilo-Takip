@@ -25,6 +25,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Tip kontrolü
         run: npx tsc --noEmit
+      - name: Hesap testleri
+        run: node scripts/test.cjs
       - name: Değişen dosyaların lint'i
         continue-on-error: true
         run: |

@@ -25,10 +25,11 @@ import {
   PhotoSource,
   takePendingSource,
 } from '../foodPhoto';
+import { addPhotoCheck, energyConsistent, loadPhotoChecks, photoAccuracy, PhotoCheck } from '../photoAccuracy';
 import { useStore } from '../store';
 import { themedStyles } from '../themeContext';
 import { Food } from '../types';
-import { todayKey } from '../utils';
+import { signed, todayKey } from '../utils';
 
 type Unit = PhotoFood['unit'];
 
@@ -53,6 +54,8 @@ type Guess = {
   unit: Unit;
   base: Base;
   source: Source;
+  /** Fotoğraftan gelen ilk kalori tahmini; doğruluk ölçümü bununla yapılır. */
+  estKcal: number;
 };
 
 /** Değer kaynağının açıklaması — sözlük anahtarı, render sırasında çevrilir. */
@@ -119,6 +122,20 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
   const [meal, setMeal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** Kişi miktarları tartarak girdi: yalnızca bu öğünler doğruluk ölçümüne girer. */
+  const [weighed, setWeighed] = useState(false);
+  const [checks, setChecks] = useState<PhotoCheck[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void loadPhotoChecks().then((x) => {
+      if (alive) setChecks(x);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const accuracy = photoAccuracy(checks);
+
   /** Satır başına bekleyen tahmin zamanlayıcısı. */
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
 
@@ -162,8 +179,10 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
           unit: f.unit,
           base: baseOfPhoto(f),
           source: 'photo',
+          estKcal: f.kcal,
         }))
       );
+      setWeighed(false);
       setPhase('review');
     } catch (e) {
       setError(e instanceof Error ? e.message : t('diet.photo.genericError'));
@@ -261,6 +280,12 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
       return { name: `${r.name.trim()} ${round1(amount)} ${r.unit}`, ...v };
     });
     setMealItems(todayKey(), meal, [...target.items, ...added]);
+    if (weighed) {
+      const act = added.reduce((sum, x) => sum + x.kcal, 0);
+      const est = chosen.reduce((sum, r) => sum + r.estKcal, 0);
+      void addPhotoCheck({ est, act }).then(setChecks);
+    }
+    setWeighed(false);
     clearTimers();
     setRows([]);
     setMeal(null);
@@ -295,6 +320,11 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
             </Row>
           )}
           {error ? <Text style={s.error}>{error}</Text> : null}
+          <TileHint>
+            {accuracy
+              ? t('rev.photo.accuracy', { n: accuracy.n, off: accuracy.off, bias: signed(accuracy.bias, 0) })
+              : t('rev.photo.accuracyNone')}
+          </TileHint>
         </MosaicTile>
 
         {phase === 'review'
@@ -343,6 +373,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
                       {t('diet.photo.values', { kcal: v.kcal, p: v.p, c: v.c, f: v.f })}
                     </TileHint>
                   ) : null}
+                  {ready && v && !energyConsistent(v) ? <TileHint>{t('rev.photo.inconsistent')}</TileHint> : null}
                 </MosaicTile>
               );
             })
@@ -372,6 +403,16 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
                 })}
               </View>
             )}
+            <Pressable
+              onPress={() => setWeighed((x) => !x)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: weighed }}
+              accessibilityLabel={t('rev.photo.weighed')}
+              style={s.toggleRow}
+            >
+              <View style={[s.box, weighed && s.boxOn]}>{weighed ? <Text style={s.tick}>✓</Text> : null}</View>
+              <Text style={[s.toggleText, { flex: 1 }]}>{t('rev.photo.weighed')}</Text>
+            </Pressable>
             <Button
               title={t('diet.photo.save', { n: chosen.length })}
               onPress={save}

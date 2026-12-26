@@ -538,5 +538,6 @@ struct KiloWidgetBundle: WidgetBundle {
         DayWidget()
         LockWidget()
         LockWaterWidget()
+        RestLiveActivity()
     }
 }

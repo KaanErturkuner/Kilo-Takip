@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardScroll from '../components/KeyboardScroll';
 import { Button, Card, Field, Muted, Row } from '../components/ui';
 import { useAuth } from '../auth';
+import { authLink } from '../supabase';
 import { t } from '../i18n';
 import { radius } from '../theme';
 import { colors, themedStyles } from '../themeContext';
@@ -55,7 +57,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(authLink === 'expired' ? t('rev.reset.expired') : null);
   const [info, setInfo] = useState<string | null>(null);
 
   const submit = async () => {

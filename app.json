@@ -17,7 +17,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.kaanerturkuner.kilotakip",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSupportsLiveActivities": true
       },
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -35,7 +36,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_WEIGHT"
       ]
     },
     "web": {
@@ -61,7 +64,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Günlük adım sayını göstermek için Apple Sağlık verilerini okuyoruz.",
+          "NSHealthShareUsageDescription": "Günlük adım sayını göstermek ve istersen tartı kayıtlarını eklemek için Apple Sağlık verilerini okuyoruz.",
           "NSHealthUpdateUsageDescription": "Uygulama Apple Sağlık'a veri yazmaz."
         }
       ],

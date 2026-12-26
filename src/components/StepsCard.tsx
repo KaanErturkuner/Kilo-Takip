@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, Text, View, ViewStyle } from 'react-native';
+import { Alert } from '../alert';
 import { formatNumber, t } from '../i18n';
 import { healthAvailable, healthStoreName, requestStepsPermission, todaySteps } from '../health';
 import { useStore } from '../store';

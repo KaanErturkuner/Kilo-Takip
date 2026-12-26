@@ -11,15 +11,16 @@ import { Caution } from './exercises';
 import { getLang, t } from './i18n';
 import { readLabFile } from './labs';
 import { macrosFor, restingEnergy, tdee } from './onboarding';
-import { supabase } from './supabase';
+import { functionErrorText, supabase } from './supabase';
 import { LabChange, LabFile, LabReview, Settings, UserPlan } from './types';
 
 const FUNCTION = 'mini-analyze';
 
 /** Sunucu hatasını kullanıcıya gösterilecek metne çevirir. */
 function friendly(error: unknown): Error {
-  const raw = String((error as { message?: string })?.message ?? error);
+  const raw = functionErrorText(error);
   if (raw.includes('503')) return new Error(t('common.notConfigured'));
+  if (raw.includes('403')) return new Error(t('rev.ai.dailyLimit'));
   if (raw.includes('429')) return new Error(t('common.busy'));
   if (raw.includes('413')) return new Error(t('labReview.errTooLarge'));
   return new Error(t('common.offline'));

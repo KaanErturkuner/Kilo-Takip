@@ -312,6 +312,12 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot, base: SyncBase
       const changed = hash(stable(l.get(key))) !== base.hashes[key];
       useLocal = changed || (!r.has(key) && !absentIsDeleted);
     } else useLocal = key in base.hashes; // burada vardı, silindi
+    // Sağlık'tan alınan tartı, başka cihazda elle girilenin yerine geçmez
+    if (useLocal && (JSON.parse(key) as string[])[0] === 'weights') {
+      const mine = l.get(key) as WeightEntry | undefined;
+      const theirs = r.get(key) as WeightEntry | undefined;
+      if (mine?.source === 'health' && theirs && theirs.source !== 'health') useLocal = false;
+    }
     const from = useLocal ? l : r;
     if (from.has(key)) out.set(key, from.get(key));
   }

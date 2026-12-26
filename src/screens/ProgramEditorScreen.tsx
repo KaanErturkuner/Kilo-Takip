@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Keyboard, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert } from '../alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardScroll from '../components/KeyboardScroll';
 import ExercisePicker from '../components/ExercisePicker';

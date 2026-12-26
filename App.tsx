@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -8,6 +8,13 @@ import {
   IconSport,
   IconToday,
 } from './src/components/Icons';
+import { AlertHost } from './src/alert';
+import ErrorBoundary from './src/components/ErrorBoundary';
+import { flushErrors, installErrorHandlers } from './src/errorReport';
+import { newHealthWeights } from './src/healthWeights';
+import { readHealthWeights, requestWeightPermission } from './src/health';
+import { KEYS, load, save } from './src/storage';
+import NewPasswordScreen from './src/screens/NewPasswordScreen';
 import BadgeToast from './src/components/BadgeToast';
 import Mini, { MiniAvatar } from './src/components/Mini';
 import { AuthProvider, useAuth } from './src/auth';
@@ -51,6 +58,8 @@ import { colors, themedStyles, ThemeProvider, useTheme } from './src/themeContex
 import { useAutoUpdate } from './src/updates';
 import { todayKey } from './src/utils';
 import { lastEntryToday, totalFor } from './src/water';
+
+installErrorHandlers();
 
 type TabKey =
   | 'home' | 'chart' | 'water' | 'sport' | 'diet' | 'menu'
@@ -149,7 +158,7 @@ function Inner() {
 }
 
 function Shell() {
-  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions } = useStore();
+  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions, importWeights } = useStore();
   const { lang: widgetLang } = useLang();
   const { user } = useAuth();
   const owner = user?.id ?? '';
@@ -177,6 +186,41 @@ function Shell() {
       sub.remove();
     };
   }, [ready, owner, applyWidgetActions]);
+
+  // Akıllı tartının Sağlık'a yazdığı kilolar: bağlanınca, açılışta ve uygulamaya dönüşte alınır.
+  const weightsRef = useRef(weights);
+  const skipRef = useRef(settings.healthWeightSkip);
+  useEffect(() => {
+    weightsRef.current = weights;
+    skipRef.current = settings.healthWeightSkip;
+  }, [weights, settings.healthWeightSkip]);
+  useEffect(() => {
+    if (!ready || !settings.healthWeight) return;
+    let running = false;
+    const take = async () => {
+      if (running) return;
+      running = true;
+      // Yeni telefonda ayar buluttan açık gelir ama izin henüz istenmemiştir
+      if (!(await load(KEYS.healthWeightAsked, false))) {
+        await save(KEYS.healthWeightAsked, true);
+        await requestWeightPermission();
+      }
+      const incoming = await readHealthWeights();
+      const fresh = newHealthWeights(weightsRef.current, incoming, skipRef.current ?? []);
+      if (fresh.length) importWeights(fresh);
+      running = false;
+    };
+    void take();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void take();
+    });
+    return () => sub.remove();
+  }, [ready, settings.healthWeight, importWeights]);
+
+  // Önceki oturumdan kalan hata kayıtları oturum açılınca gönderilir.
+  useEffect(() => {
+    void flushErrors();
+  }, []);
 
   // iOS ana ekran widget'ları için bugünün özetini her değişiklikte yaz.
   useEffect(() => {
@@ -379,7 +423,7 @@ function TabButton({
  * henüz yazılmadığı için akış baştan başlıyordu.
  */
 function Gate() {
-  const { ready, user } = useAuth();
+  const { ready, user, recovering } = useAuth();
   const { key: themeKey } = useTheme();
   // Dil değişince ağaç yeniden kurulur ki her `t()` çağrısı yeni dille çalışsın.
   // Sağlayıcılar (oturum, depo) bu anahtarın üstünde kaldığı için veri kaybolmaz.
@@ -397,6 +441,14 @@ function Gate() {
     return (
       <View key={key} style={{ flex: 1 }}>
         <LoginScreen />
+      </View>
+    );
+  }
+
+  if (recovering) {
+    return (
+      <View key={key} style={{ flex: 1 }}>
+        <NewPasswordScreen />
       </View>
     );
   }
@@ -423,7 +475,10 @@ function Root() {
     <AuthProvider>
       {/* Saat ve simgeler zeminin tersi olmalı; açık temada koyu */}
       <StatusBar style={palette.scheme === 'light' ? 'dark' : 'light'} />
-      <Gate />
+      <ErrorBoundary>
+        <Gate />
+      </ErrorBoundary>
+      <AlertHost />
     </AuthProvider>
   );
 }
