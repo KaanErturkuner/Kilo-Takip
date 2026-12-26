@@ -56,8 +56,8 @@ test('hareket değiştirme: aynı tipte kişinin set değerleri korunur', () => 
 test('sakatlık etiketi: §7 tablosundaki hareket aileleri etiketsiz kalmaz', () => {
   const rules: [RegExp, Caution][] = [
     [/squat|lunge|leg extension|step up/i, 'knee'],
-    [/deadlift|barbell row|rdl/i, 'lowBack'],
-    [/bench press|\bdips?\b|upright row/i, 'shoulder'],
+    [/deadlift|barbell row|meadows|rdl/i, 'lowBack'],
+    [/bench press|(dumbbell|smith machine) göğüs press|eğimli dumbbell press|\bdips?\b|upright row/i, 'shoulder'],
     [/skull|overhead.*triceps|triceps.*overhead|tepeden/i, 'elbow'],
   ];
   const miss = EXERCISES.flatMap((e) =>

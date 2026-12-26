@@ -130,10 +130,10 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'benchpress', name: 'Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'], note: 'Güvenlik pimi ya da spotter kullan' },
   { id: 'inclinebb', name: 'Eğimli Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
   { id: 'declinebb', name: 'Alt Eğimli Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
-  { id: 'dbpress', name: 'Dumbbell Göğüs Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true },
-  { id: 'incline', name: 'Eğimli Dumbbell Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true },
+  { id: 'dbpress', name: 'Dumbbell Göğüs Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'] },
+  { id: 'incline', name: 'Eğimli Dumbbell Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'] },
   { id: 'machinepress', name: 'Machine Chest Press', muscle: 'chest', equipment: 'machine', pattern: 'push', compound: true, beginner: true },
-  { id: 'smithpress', name: 'Smith Machine Göğüs Press', muscle: 'chest', equipment: 'machine', pattern: 'push', compound: true, beginner: true },
+  { id: 'smithpress', name: 'Smith Machine Göğüs Press', muscle: 'chest', equipment: 'machine', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'] },
   { id: 'fly', name: 'Pec Deck (Fly)', muscle: 'chest', equipment: 'machine', pattern: 'isolation', compound: false, beginner: true },
   { id: 'cablefly', name: 'Cable Fly', muscle: 'chest', equipment: 'cable', pattern: 'isolation', compound: false, beginner: true },
   { id: 'dbfly', name: 'Dumbbell Fly', muscle: 'chest', equipment: 'dumbbell', pattern: 'isolation', compound: false, beginner: true, stress: ['shoulder'] },
@@ -276,7 +276,7 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'kbfloorpress', name: 'Kettlebell Floor Press', muscle: 'chest', equipment: 'kettlebell', pattern: 'push', compound: true, beginner: true },
 
   // ---- Sırt (devam) ------------------------------------------------------
-  { id: 'meadowsrow', name: 'Meadows Row', muscle: 'back', equipment: 'barbell', pattern: 'pull', compound: true, beginner: false, advanced: true },
+  { id: 'meadowsrow', name: 'Meadows Row', muscle: 'back', equipment: 'barbell', pattern: 'pull', compound: true, beginner: false, advanced: true, stress: ['lowBack'] },
   { id: 'seallrow', name: 'Seal Row', muscle: 'back', equipment: 'dumbbell', pattern: 'pull', compound: true, beginner: true, note: 'Bele yük binmez' },
   { id: 'widelat', name: 'Geniş Tutuş Lat Pulldown', muscle: 'back', equipment: 'machine', pattern: 'pull', compound: true, beginner: true },
   { id: 'neutrallat', name: 'Nötr Tutuş Lat Pulldown', muscle: 'back', equipment: 'machine', pattern: 'pull', compound: true, beginner: true },
