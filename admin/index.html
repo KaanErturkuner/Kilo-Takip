@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://dyfozrwsdrlilffewjci.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Kilo Takip — Yönetim</title>
+  <style>
+    :root {
+      --bg:#F4F7FC; --card:#FFFFFF; --cardAlt:#EAF0F9; --border:#D7E0EE;
+      --text:#0D1726; --dim:#4E5F7A; --faint:#8192A8;
+      --accent:#0E7490; --accentSoft:rgba(14,116,144,.12); --onAccent:#FFFFFF;
+      --good:#0F7A52; --warn:#8A5A00;
+      --g1:#0E7490; --g2:#4338CA; --g3:#BE185D;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:#13122A; --card:#1E1C3D; --cardAlt:#27244B; --border:#36325E;
+        --text:#ECEBFA; --dim:#AFAACF; --faint:#7A76A0;
+        --accent:#5BC0BE; --accentSoft:rgba(91,192,190,.16); --onAccent:#13122A;
+        --good:#5CCB91; --warn:#E8B65A;
+        --g1:#5BC0BE; --g2:#7C9CF5; --g3:#E79BC3;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:#13122A; --card:#1E1C3D; --cardAlt:#27244B; --border:#36325E;
+      --text:#ECEBFA; --dim:#AFAACF; --faint:#7A76A0;
+      --accent:#5BC0BE; --accentSoft:rgba(91,192,190,.16); --onAccent:#13122A;
+      --good:#5CCB91; --warn:#E8B65A;
+      --g1:#5BC0BE; --g2:#7C9CF5; --g3:#E79BC3;
+    }
+    :root { --bad:#B42318; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bad:#F28B82; } }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; }
+    .wrap { max-width:1000px; margin:0 auto; padding:20px 16px 56px; }
+    header { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    h1 { font-size:22px; margin:0; flex:1; }
+    h2 { font-size:16px; margin:0 0 12px; }
+    nav { display:flex; gap:6px; margin-bottom:16px; overflow-x:auto; }
+    button { font:inherit; font-weight:700; color:var(--text); background:var(--cardAlt); border:1px solid var(--border); border-radius:10px; padding:8px 14px; cursor:pointer; white-space:nowrap; }
+    button.main, nav button[aria-current="page"] { background:var(--accent); border-color:var(--accent); color:var(--onAccent); }
+    button.bad { color:var(--bad); }
+    button:disabled { opacity:.5; cursor:default; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:12px; }
+    .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:12px; }
+    .tiles .card { margin:0; }
+    .num { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .dim { color:var(--dim); font-size:13.5px; }
+    .error { color:var(--bad); font-weight:600; }
+    .bars { display:flex; align-items:flex-end; gap:3px; height:90px; border-bottom:1px solid var(--border); }
+    .bars div { flex:1; min-height:2px; background:var(--accent); border-radius:3px 3px 0 0; }
+    .row { display:flex; justify-content:space-between; gap:10px; }
+    label { display:block; font-weight:700; font-size:13.5px; margin:0 0 12px; }
+    input, textarea, select { display:block; width:100%; margin-top:5px; font:inherit; font-size:16px; color:var(--text); background:var(--cardAlt); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+    details { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin-bottom:8px; }
+    summary { cursor:pointer; list-style:none; }
+    summary::-webkit-details-marker { display:none; }
+    .name { font-weight:700; overflow-wrap:anywhere; }
+    .tag { font-size:12px; font-weight:700; padding:1px 8px; border-radius:99px; background:var(--accentSoft); color:var(--accent); margin-left:6px; }
+    .tag.bad { background:none; border:1px solid var(--bad); color:var(--bad); }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; color:var(--dim); max-height:260px; overflow:auto; }
+    #login { max-width:380px; margin:12vh auto 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <form id="login" class="card" hidden>
+      <h2>Yönetim girişi</h2>
+      <label>E-posta<input name="email" type="email" autocomplete="username" required></label>
+      <label>Şifre<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="main">Giriş yap</button>
+      <p class="error" role="alert"></p>
+    </form>
+    <div id="panel" hidden>
+      <header><h1>Kilo Takip yönetim</h1><button id="refresh">Yenile</button><button id="out">Çıkış</button></header>
+      <nav>
+        <button data-tab="overview">Özet</button><button data-tab="users">Kullanıcılar</button>
+        <button data-tab="messages">Bildirim</button><button data-tab="errors">Hatalar</button>
+      </nav>
+      <p id="error" class="error" role="alert"></p>
+      <main id="view"></main>
+    </div>
+  </div>
+  <script src="panel.js"></script>
+</body>
+</html>

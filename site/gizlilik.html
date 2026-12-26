@@ -86,6 +86,7 @@
         <div class="item"><b>Laboratuvar sonucu</b><span>Eklediğin dosya telefonunda durur. Analiz istediğinde dosya, analiz için Anthropic'e gönderilir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
         <div class="item"><b>Adım ve tartı verisi</b><span>Apple Sağlık veya Health Connect'ten yalnızca okunur. Adım sayın yalnızca gösterilir; tartı kayıtların, açarsan kilo geçmişine eklenir ve hesabına yedeklenir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
         <div class="item"><b>Hata kayıtları</b><span>Uygulama beklenmedik bir hata verirse hata metni, kod yeri ve sürüm bilgisi hesabınla ilişkili olarak gönderilir; 90 gün saklanır. Kilo, öğün gibi kayıtların eklenmez.</span></div>
+        <div class="item"><b>Cihaz ve kullanım bilgisi</b><span>Cihaz türü, uygulama sürümü, son açılış zamanı ve yapay zekâ kullanım sayın tutulur; bildirim izni verdiysen telefonunun bildirim adresi de saklanır. Yönetici bunları, adını, e-postanı ve kaç kaydın olduğunu görür.</span></div>
         <div class="item"><b>Yemek fotoğrafı</b><span>Besin tahmini için analiz edilir. Kaydı sen onaylarsın.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
         <div class="item"><b>Mini yardımcı</b><span>Yazdığın metin ve ilgili kayıtlar, yanıt üretmek için gönderilir.</span><div class="tags"><span class="tag opt">İsteğe bağlı</span></div></div>
       </div>
@@ -111,6 +112,7 @@
       <div class="data">
         <div class="item"><b>Supabase</b><span>Kimlik doğrulama ve bulut yedeği.</span></div>
         <div class="item"><b>Anthropic</b><span>Fotoğraf analizi ve Mini yanıtları, yalnızca bu özellikleri kullandığında.</span></div>
+        <div class="item"><b>Expo, Apple ve Google</b><span>Bildirimlerin telefonuna ulaştırılması; bildirim adresi ve bildirim metni iletilir.</span></div>
         <div class="item"><b>Apple Sağlık / Health Connect</b><span>Adım ve tartı okuması, yalnızca izin verirsen.</span></div>
       </div>
     </section>
@@ -133,7 +135,7 @@
       <p>Bu politika değişirse bu sayfada güncellenir. Soru ve talepler için <a href="mailto:kaan.erturkuner.00@gmail.com">kaan.erturkuner.00@gmail.com</a>.</p>
       <details>
         <summary>English summary</summary>
-        <p>Kilo Takip stores your account (email, password), weight, meal, workout, water and lab records, and optional step and weight data (read-only, from Apple Health or Health Connect; imported weights are backed up with your other records). If the app hits an unexpected error, the error text, code location and version are sent with your account ID and kept for 90 days. Records stay on your phone and are backed up to Supabase cloud storage linked to your account. Lab files stay on your phone and are never uploaded to cloud storage, but when you ask for a lab analysis the file is sent to Anthropic's API. Food photos and Mini requests also go to Anthropic's API. We do not store these requests; Anthropic's own retention policy applies. We do not sell your data or use it for advertising. Delete your account and all cloud data from the app settings; this is permanent. Contact: kaan.erturkuner.00@gmail.com.</p>
+        <p>Kilo Takip stores your account (email, password), weight, meal, workout, water and lab records, and optional step and weight data (read-only, from Apple Health or Health Connect; imported weights are backed up with your other records). If the app hits an unexpected error, the error text, code location and version are sent with your account ID and kept for 90 days. We also keep your device type, app version, last-open time, AI usage count and, if you allow notifications, your push address (delivered through Expo, Apple and Google); the administrator can see these along with your name, email and number of records. Records stay on your phone and are backed up to Supabase cloud storage linked to your account. Lab files stay on your phone and are never uploaded to cloud storage, but when you ask for a lab analysis the file is sent to Anthropic's API. Food photos and Mini requests also go to Anthropic's API. We do not store these requests; Anthropic's own retention policy applies. We do not sell your data or use it for advertising. Delete your account and all cloud data from the app settings; this is permanent. Contact: kaan.erturkuner.00@gmail.com.</p>
       </details>
     </section>
 

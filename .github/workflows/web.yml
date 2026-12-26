@@ -5,7 +5,7 @@ name: Web yayını
 on:
   push:
     branches: ['main']
-    paths: ['src/**', 'assets/**', 'site/**', 'App.tsx', 'index.ts', 'app.json', 'package-lock.json', '.github/workflows/web.yml']
+    paths: ['src/**', 'assets/**', 'site/**', 'admin/**', 'App.tsx', 'index.ts', 'app.json', 'package-lock.json', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
         run: node -e "const f=require('fs'),j=JSON.parse(f.readFileSync('app.json'));j.expo.experiments={...j.expo.experiments,baseUrl:'/'+process.env.GITHUB_REPOSITORY.split('/')[1]};f.writeFileSync('app.json',JSON.stringify(j))"
       - run: npx expo export --platform web --output-dir dist
       - run: cp -r site dist/destek
+      # Yönetici paneli: sayfa herkese açık, veriyi sunucu yalnızca yöneticiye verir
+      - run: cp -r admin dist/yonetim
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

@@ -72,6 +72,13 @@ alter table public.ai_usage enable row level security;
 revoke all on public.ai_usage from anon, authenticated;
 
 -- Yalnızca edge function'lar (servis rolü) çağırır; istemci sayacı boşuna dolduramaz.
+-- Yapay zekâ özellikleri yönetici tarafından kapatılan hesaplar
+create table if not exists public.ai_blocked (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.ai_blocked enable row level security;
+revoke all on public.ai_blocked from anon, authenticated;
+
 create or replace function public.take_ai_quota(p_user uuid, p_kind text)
 returns boolean
 language plpgsql
@@ -85,6 +92,8 @@ declare
   v_used  int;
 begin
   if v_user is null or v_limit is null then return false; end if;
+  -- Yönetici panelinden kişiye özel kapatılabilir (supabase/admin.sql)
+  if exists (select 1 from public.ai_blocked b where b.user_id = v_user) then return false; end if;
   -- Aynı anda gelen istekler sınırı birlikte aşmasın
   perform pg_advisory_xact_lock(hashtext('ai_usage'));
   delete from public.ai_usage where day < current_date - 31;

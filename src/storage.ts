@@ -35,6 +35,8 @@ export const KEYS = {
   healthWeightAsked: PREFIX + 'health-weight-asked',
   /** Tartılarak doğrulanan yemek fotoğrafı tahminleri. */
   photoChecks: PREFIX + 'photo-checks',
+  /** Bu kurulumun rastgele kimliği (`device.ts`). */
+  deviceId: PREFIX + 'device-id',
   /** Bu cihazda en son hangi hesap açıktı — hesap değişince yerel kopya temizlenir. */
   lastUser: PREFIX + 'last-user',
   /** Son eşitlenen hâlin özeti (`SyncBase`): açılışta ve gönderimde birleştirme buna göre yapılır. */

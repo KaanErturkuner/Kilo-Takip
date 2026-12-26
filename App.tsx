@@ -10,6 +10,7 @@ import {
 } from './src/components/Icons';
 import { AlertHost } from './src/alert';
 import ErrorBoundary from './src/components/ErrorBoundary';
+import { registerDevice, showMessages } from './src/device';
 import { flushErrors, installErrorHandlers } from './src/errorReport';
 import { newHealthWeights } from './src/healthWeights';
 import { readHealthWeights, requestWeightPermission } from './src/health';
@@ -216,6 +217,25 @@ function Shell() {
     });
     return () => sub.remove();
   }, [ready, settings.healthWeight, importWeights]);
+
+  // Yöneticinin gönderdiği mesajlar ve bildirim adresi: açılışta ve uygulamaya dönüşte.
+  useEffect(() => {
+    if (!ready || !owner) return;
+    const run = () => {
+      void registerDevice(owner);
+      void showMessages();
+    };
+    run();
+    // İlk açılışta bildirim izni birkaç saniye sonra verilir
+    const late = setTimeout(() => void registerDevice(owner), 30_000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') run();
+    });
+    return () => {
+      clearTimeout(late);
+      sub.remove();
+    };
+  }, [ready, owner]);
 
   // Önceki oturumdan kalan hata kayıtları oturum açılınca gönderilir.
   useEffect(() => {

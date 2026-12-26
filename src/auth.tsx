@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from './i18n';
 import { wipe } from './storage';
+import { forgetDevice } from './device';
 import { AUTH_STORAGE_KEY, authLink, supabase, WEB_URL } from './supabase';
 
 type AuthValue = {
@@ -89,6 +90,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
 
       async signOut() {
+        // Çıkıştan sonra bu telefona eski hesabın bildirimleri gelmesin
+        await forgetDevice();
         const { error } = await supabase.auth.signOut();
         if (error) {
           // Ağ yokken istemci oturumu silmiyor. Oturum açık kalıp yerel veri silinirse

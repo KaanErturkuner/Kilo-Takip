@@ -26,7 +26,7 @@ export async function ensurePermission(): Promise<boolean> {
   }
 }
 
-async function ensureChannel() {
+export async function ensureChannel() {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
