@@ -137,7 +137,7 @@ function weightChart(ws, target) {
 
 /** Yalnızca gönderilenler kartı yenilenir: öbür düzenleyicideki taslak kaybolmasın. */
 const sentCard = (assigned) => el('div', { id: 'sent', className: 'card' }, el('h2', { textContent: 'Gönderdiklerin' }), assigned.length ? assigned.map((a) => div('row',
-  el('span', { textContent: `${a.kind === 'program' ? 'Program' : 'Diyet listesi'}: ${{ pending: 'yanıt bekliyor', accepted: 'uygulandı', declined: 'reddedildi', replaced: 'yenisi gönderildi' }[a.status]}` }),
+  el('span', { textContent: `${{ program: 'Program', menu: 'Diyet listesi', targets: 'Hedefler', reminders: 'Hatırlatmalar' }[a.kind]}: ${{ pending: 'yanıt bekliyor', blocked: 'güvenlik sınırına takıldı, uygulanmadı', accepted: 'uygulandı', declined: 'reddedildi', replaced: 'yenisi gönderildi' }[a.status]}` }),
   div('dim', when(a.decided_at ?? a.created_at)))) : div('dim', 'Henüz bir şey göndermedin.'));
 async function refreshSent() {
   const p = await rpc('admin_person', { p_user: person.id });
@@ -157,6 +157,77 @@ function sender(kind, read) {
     b.disabled = false;
   } });
   return [el('label', {}, 'Not', note), b];
+}
+
+const field = (label, value, props) => { const n = el('input', { value: value ?? '', ...props }); return [n, el('label', {}, label, n)]; };
+
+function targetsEditor(p) {
+  if (!p.targets) return div('card dim', 'Bu kişi uygulamadaki kurulumu tamamlamadığı için hedefleri değiştirilemez.');
+  const s = p.profile, x = p.targets ?? {}, kg = Number(p.weights.at(-1)?.kg) || null;
+  const num = { type: 'number', min: 0, step: 'any', inputMode: 'decimal' };
+  const f = {
+    kcal: field('Kalori (kcal)', x.kcal, num), protein: field('Protein (g)', x.protein, num), carbs: field('Karbonhidrat (g)', x.carbs, num),
+    fat: field('Yağ (g)', x.fat, num), waterGoalMl: field('Su (ml)', s.waterGoalMl, num), targetWeight: field('Hedef kilo (kg)', s.targetWeight, num),
+  };
+  const v = () => Object.fromEntries(Object.entries(f).map(([k, [n]]) => [k, Number(n.value)]));
+  const info = div('dim');
+  const count = () => { const t = v(); info.textContent = `Makroların toplamı: ${Math.round(t.protein * 4 + t.carbs * 4 + t.fat * 9)} kcal`; };
+  Object.values(f).forEach(([n]) => (n.oninput = count));
+  count();
+  return el('details', {}, el('summary', { className: 'name', textContent: 'Hedefleri değiştir' }),
+    div('grid', Object.values(f).map(([, l]) => l)), info, el('p'),
+    sender('targets', () => {
+      const t = v();
+      if (Object.values(t).some((n) => !(n > 0))) throw new Error('Bütün hedefleri doldur.');
+      if (t.waterGoalMl < 250 || t.waterGoalMl > 10000) throw new Error('Su hedefini ml olarak yaz (250–10000). Örnek: 2500');
+      // Uygulamadaki kurulumla aynı sınır ve yön (OnboardingScreen)
+      if (t.targetWeight !== Number(s.targetWeight)) {
+        if (t.targetWeight < 35 || t.targetWeight > 300) throw new Error('Hedef kilo 35–300 kg arasında olmalı.');
+        if (kg && s.goal === 'lose' && t.targetWeight >= kg) throw new Error('Kişinin amacı kilo vermek; hedef kilo şu anki kilosundan düşük olmalı.');
+        if (kg && ['gain', 'muscle'].includes(s.goal) && t.targetWeight < kg) throw new Error('Kişinin amacı kilo ya da kas almak; hedef kilo şu anki kilosundan düşük olamaz.');
+      }
+      // knowledge/beslenme.md §3, §4, §8. Kişiye özel taban uygulamada ayrıca denetlenir.
+      if (Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal) > t.kcal * 0.15) throw new Error('Makroların toplamı kaloriyi tutmuyor (fark %15’i geçmemeli).');
+      if (t.kcal < 1200) throw new Error('Kalori hedefi 1200’ün altında olamaz.');
+      const minFat = Math.ceil(Math.max((t.kcal * 0.25) / 9, kg ? kg * 0.8 : 0));
+      if (t.fat < minFat - 0.5) throw new Error(`Yağ en az ${minFat} g olmalı.`);
+      return t;
+    }));
+}
+
+const REMINDERS = {
+  weight: { enabled: true, hour: 8, minute: 0 },
+  water: { enabled: true, start: { hour: 8, minute: 0 }, end: { hour: 23, minute: 0 }, intervalHours: 2 },
+  measure: { enabled: false, hour: 9, minute: 0 },
+  meals: { enabled: false, items: [] },
+};
+function remindersEditor(p) {
+  const r = structuredClone({ ...REMINDERS, ...p.reminders });
+  const toggle = (label, o) => { const n = el('input', { type: 'checkbox', checked: !!o.enabled, onchange: () => (o.enabled = n.checked) }); return el('label', { className: 'check' }, n, label); };
+  const time = (label, o) => {
+    const n = el('input', { type: 'time', value: `${String(o.hour).padStart(2, '0')}:${String(o.minute).padStart(2, '0')}`, onchange: () => {
+      if (n.value) [o.hour, o.minute] = n.value.split(':').map(Number);
+    } });
+    n.setAttribute('aria-label', label);
+    return n;
+  };
+  const every = el('select', { onchange: () => (r.water.intervalHours = Number(every.value)) },
+    [...new Set([1, 2, 3, 4, r.water.intervalHours])].sort((a, b) => a - b).map((h) => el('option', { value: h, textContent: `${h} saatte bir` })));
+  every.value = r.water.intervalHours;
+  every.setAttribute('aria-label', 'Su hatırlatma aralığı');
+  const line = (...k) => div('rem', ...k);
+  return el('details', {}, el('summary', { className: 'name', textContent: 'Hatırlatma bildirimlerini ayarla' }),
+    div(p.push ? 'dim' : 'error', p.push ? 'Telefonun bildirim izni açık.' : 'Telefonun bildirim izni kapalı ya da kayıtlı değil. İzni yalnızca kişi kendi telefonunun ayarlarından açabilir.'),
+    line(toggle('Tartı', r.weight), time('Tartı saati', r.weight)),
+    line(toggle('Su', r.water), time('Su başlangıç', r.water.start), time('Su bitiş', r.water.end), every),
+    line(toggle('Vücut ölçüsü', r.measure), time('Ölçü saati', r.measure)),
+    line(toggle('Öğün hatırlatmaları', r.meals)),
+    r.meals.items.map((m) => line(toggle(m.label, m), time(`${m.label} saati`, m))), el('p'),
+    sender('reminders', () => {
+      const min = (x) => x.hour * 60 + x.minute;
+      if (r.water.enabled && min(r.water.end) <= min(r.water.start)) throw new Error('Su hatırlatmasının bitişi başlangıcından sonra olmalı.');
+      return r;
+    }));
 }
 
 function programEditor(start) {
@@ -284,7 +355,7 @@ const views = {
       div('card', el('h2', { textContent: 'Son antrenmanlar' }), p.gym.length ? p.gym.map((g) => el('details', {},
         el('summary', {}, div('row', el('span', { textContent: g.day || 'Antrenman' }), div('dim', `${new Date(g.date).toLocaleDateString('tr-TR')} · ${g.sets.length} set`))),
         g.sets.map((x) => div('row dim', el('span', { textContent: x.exercise }), el('span', { textContent: [x.weight && `${x.weight} kg`, x.reps && `${x.reps} tekrar`].filter(Boolean).join(' × ') }))))) : div('dim', 'Kayıt yok.')),
-      programEditor(p.program), menuEditor(p.menu, p.targets),
+      targetsEditor(p), remindersEditor(p), programEditor(p.program), menuEditor(p.menu, p.targets),
       sentCard(p.assigned),
     ];
   },

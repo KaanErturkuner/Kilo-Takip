@@ -2,12 +2,12 @@ import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 import { Alert } from './alert';
-import { Assignment, readMenu, readProgram } from './coach';
-import { t } from './i18n';
-import { ensureChannel } from './notifications';
+import { Assignment, CoachTargets, readMenu, readProgram, readReminders, readTargets } from './coach';
+import { formatNumber, t } from './i18n';
+import { ensureChannel, reminderMealLabel } from './notifications';
 import { KEYS, load, save } from './storage';
 import { supabase } from './supabase';
-import { TrainingDay, WeekMenu } from './types';
+import { Reminders, TrainingDay, WeekMenu } from './types';
 import { uid } from './utils';
 
 /**
@@ -85,8 +85,16 @@ export type CoachActions = {
   askSharing: boolean;
   share: (on: boolean) => void;
   sync: () => Promise<boolean>;
+  /** Şu anki değerler; kişiye neyin neye değişeceği gösterilir. Planı yoksa null. */
+  targets: CoachTargets | null;
+  reminders: Reminders;
+  /** Hedef uygulamanın beslenme kurallarına uyuyor mu. */
+  targetsAllowed: (targets: CoachTargets) => boolean;
+  /** Plan yoksa false döner. */
   applyProgram: (program: TrainingDay[]) => boolean;
   applyMenu: (menu: WeekMenu) => boolean;
+  applyTargets: (targets: CoachTargets) => boolean;
+  applyReminders: (reminders: Reminders) => boolean;
 };
 
 /** "Sonra" denen gönderiler uygulama yeniden açılana kadar sorulmaz. */
@@ -106,39 +114,116 @@ const ask = (title: string, body: string, choices: Choice[]) =>
     )
   );
 
-/** Koçun gönderdikleri: kişi onaylamadan mevcut program ya da diyet değişmez. */
+type Offer = { title: string; summary: string; effect: string; apply: (c: CoachActions) => boolean };
+
+const targetsText = (x: CoachTargets) =>
+  t('rev.coach.targetsLine', {
+    kcal: x.kcal,
+    p: x.protein,
+    c: x.carbs,
+    f: x.fat,
+    water: x.waterGoalMl,
+    kg: formatNumber(x.targetWeight, 1),
+  });
+
+const hhmm = (x: { hour: number; minute: number }) =>
+  `${String(x.hour).padStart(2, '0')}:${String(x.minute).padStart(2, '0')}`;
+
+function remindersText(r: Reminders): string {
+  const off = t('rev.coach.off');
+  const meals = r.meals.items.filter((m) => m.enabled).map((m) => `${reminderMealLabel(m)} ${hhmm(m)}`);
+  return [
+    `${t('rev.coach.remWeight')}: ${r.weight.enabled ? hhmm(r.weight) : off}`,
+    `${t('rev.coach.remWater')}: ${
+      r.water.enabled
+        ? `${hhmm(r.water.start)}–${hhmm(r.water.end)}, ${t('rev.coach.every', { h: formatNumber(r.water.intervalHours, 1) })}`
+        : off
+    }`,
+    `${t('rev.coach.remMeasure')}: ${r.measure.enabled ? hhmm(r.measure) : off}`,
+    `${t('rev.coach.remMeals')}: ${r.meals.enabled && meals.length ? meals.join(', ') : off}`,
+  ].join('\n');
+}
+
+/** Gönderinin kişiye gösterilecek hâli. Bu sürümün tanımadığı ya da bozuk içerikte null. */
+function offerOf(a: Assignment, coach: CoachActions): Offer | null {
+  const program = a.kind === 'program' ? readProgram(a.payload) : null;
+  if (program) {
+    return {
+      title: t('rev.coach.newProgram'),
+      summary: program.map((d) => `${d.day}: ${d.exercises.length}`).join('\n'),
+      effect: t('rev.coach.replacesProgram'),
+      apply: (c) => c.applyProgram(program),
+    };
+  }
+  const menu = a.kind === 'menu' ? readMenu(a.payload) : null;
+  if (menu) {
+    return {
+      title: t('rev.coach.newMenu'),
+      summary: t('rev.coach.menuDays', { n: Object.keys(menu).length }),
+      effect: t('rev.coach.replacesMenu'),
+      apply: (c) => c.applyMenu(menu),
+    };
+  }
+  const targets = a.kind === 'targets' ? readTargets(a.payload) : null;
+  if (targets) {
+    return {
+      title: t('rev.coach.newTargets'),
+      summary: [
+        coach.targets && `${t('rev.coach.now')}\n${targetsText(coach.targets)}`,
+        `${t('rev.coach.next')}\n${targetsText(targets)}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      effect: t('rev.coach.replacesTargets'),
+      apply: (c) => c.applyTargets(targets),
+    };
+  }
+  const reminders = a.kind === 'reminders' ? readReminders(a.payload, coach.reminders) : null;
+  if (reminders) {
+    return {
+      title: t('rev.coach.newReminders'),
+      summary: remindersText(reminders),
+      effect: t('rev.coach.replacesReminders'),
+      apply: (c) => {
+        // Pencere açıkken ayar değiştiyse güncelinin üstüne yazılır
+        const fresh = readReminders(a.payload, c.reminders);
+        return fresh ? c.applyReminders(fresh) : false;
+      },
+    };
+  }
+  return null;
+}
+
+/** Koçun gönderdikleri: kişi onaylamadan hiçbir kaydı ya da ayarı değişmez. */
 async function showAssignments(coach: () => CoachActions): Promise<void> {
   const { data } = await supabase.rpc('my_assignments');
   for (const a of (data ?? []) as Assignment[]) {
     if (later.has(a.id)) continue;
-    const program = a.kind === 'program' ? readProgram(a.payload) : null;
-    const menu = a.kind === 'menu' ? readMenu(a.payload) : null;
-    // Bu sürümün tanımadığı içerik bekler; sonraki sürüm gösterir
-    if (!program && !menu) continue;
-    const summary = program
-      ? program.map((d) => `${d.day}: ${d.exercises.length}`).join('\n')
-      : t('rev.coach.menuDays', { n: Object.keys(menu ?? {}).length });
-    const choice = await ask(
-      t(program ? 'rev.coach.newProgram' : 'rev.coach.newMenu'),
-      [a.note, summary, t(program ? 'rev.coach.replacesProgram' : 'rev.coach.replacesMenu')].filter(Boolean).join('\n\n'),
-      [
-        { text: t('rev.coach.later'), value: 'later', style: 'cancel' },
-        { text: t('rev.coach.decline'), value: 'no', style: 'destructive' },
-        { text: t('rev.coach.apply'), value: 'yes' },
-      ]
-    );
+    const offer = offerOf(a, coach());
+    if (!offer) continue;
+    const targets = a.kind === 'targets' ? readTargets(a.payload) : null;
+    if (targets && !coach().targetsAllowed(targets)) {
+      if ((await ask(offer.title, t('rev.coach.blocked'), [{ text: t('common.ok'), value: 'ok' }])) === null) return;
+      later.add(a.id);
+      await supabase.rpc('answer_assignment', { p_id: a.id, p_accept: false, p_blocked: true });
+      continue;
+    }
+    const choice = await ask(offer.title, [a.note, offer.summary, offer.effect].filter(Boolean).join('\n\n'), [
+      { text: t('rev.coach.later'), value: 'later', style: 'cancel' },
+      { text: t('rev.coach.decline'), value: 'no', style: 'destructive' },
+      { text: t('rev.coach.apply'), value: 'yes' },
+    ]);
     if (choice === null || !coach().sharing) return;
-    if (choice === 'later') {
-      later.add(a.id);
-      continue;
-    }
-    if (choice === 'yes' && !(program ? coach().applyProgram(program) : coach().applyMenu(menu!))) {
-      later.add(a.id);
-      await ask(t('rev.coach.newProgram'), t('rev.coach.noPlan'), [{ text: t('common.ok'), value: 'ok' }]);
-      continue;
-    }
-    // Yanıt ağa takılırsa aynı oturumda ikinci kez sorulmasın
     later.add(a.id);
+    if (choice === 'later') continue;
+    if (choice === 'yes') {
+      if (!offer.apply(coach())) {
+        await ask(offer.title, t('rev.coach.noPlan'), [{ text: t('common.ok'), value: 'ok' }]);
+        continue;
+      }
+      // Sıradaki gönderi güncellenen kaydın üstüne uygulansın
+      await settled();
+    }
     await supabase.rpc('answer_assignment', { p_id: a.id, p_accept: choice === 'yes' });
   }
 }

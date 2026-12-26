@@ -14,6 +14,10 @@ import { CoachActions, registerDevice, showMessages } from './src/device';
 import { flushErrors, installErrorHandlers } from './src/errorReport';
 import { newHealthWeights } from './src/healthWeights';
 import { readHealthWeights, requestWeightPermission } from './src/health';
+import { targetWeightAllowed } from './src/coach';
+import { targetsAllowed } from './src/miniAnalyze';
+import { DEFAULT_REMINDERS } from './src/notifications';
+import { lastWeightKg } from './src/trend';
 import { KEYS, load, save } from './src/storage';
 import NewPasswordScreen from './src/screens/NewPasswordScreen';
 import BadgeToast from './src/components/BadgeToast';
@@ -234,6 +238,37 @@ function Shell() {
       },
       applyMenu: (weekMenu) => {
         updateSettings({ weekMenu });
+        return true;
+      },
+      targets: plan
+        ? {
+            kcal: plan.targets.kcal,
+            protein: plan.targets.protein,
+            carbs: plan.targets.carbs,
+            fat: plan.targets.fat,
+            waterGoalMl: settings.waterGoalMl,
+            targetWeight: settings.targetWeight,
+          }
+        : null,
+      reminders: settings.reminders ?? DEFAULT_REMINDERS,
+      targetsAllowed: (x) =>
+        // Değişmeyen hedef kilo denetlenmez: kişi hedefine ulaşmış olabilir
+        (x.targetWeight === settings.targetWeight ||
+          targetWeightAllowed(x.targetWeight, settings.goal, lastWeightKg(weights))) &&
+        targetsAllowed(
+          { kind: 'targets', reason: '', state: 'pending', kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat },
+          { settings, plan, weightKg: lastWeightKg(weights) ?? undefined }
+        ),
+      applyTargets: (x) => {
+        if (!plan) return false;
+        const { kcal, protein, carbs, fat } = x;
+        const water = `${String(Math.round(x.waterGoalMl / 100) / 10).replace('.', ',')} L`;
+        setPlan({ ...plan, targets: { ...plan.targets, kcal, protein, carbs, fat, water } });
+        updateSettings({ waterGoalMl: x.waterGoalMl, targetWeight: x.targetWeight });
+        return true;
+      },
+      applyReminders: (reminders) => {
+        updateSettings({ reminders });
         return true;
       },
     };

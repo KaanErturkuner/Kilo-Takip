@@ -37,17 +37,24 @@ create table if not exists public.message_recipients (
 );
 -- 'info' düz mesaj, 'share' koç paylaşımı isteği
 alter table public.messages add column if not exists kind text not null default 'info';
--- Koçun gönderdiği program (program) ya da haftalık diyet listesi (menu)
+-- Koçun gönderdiği program, haftalık diyet listesi (menu), hedefler ya da hatırlatmalar
 create table if not exists public.coach_assignments (
   id         bigint generated always as identity primary key,
   user_id    uuid not null references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
-  kind       text not null check (kind in ('program', 'menu')),
+  kind       text not null,
   payload    jsonb not null,
   note       text,
-  status     text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'replaced')),
+  status     text not null default 'pending',
   decided_at timestamptz
 );
+alter table public.coach_assignments drop constraint if exists coach_assignments_kind_check;
+alter table public.coach_assignments add constraint coach_assignments_kind_check
+  check (kind in ('program', 'menu', 'targets', 'reminders'));
+-- 'blocked': uygulama, hedefi beslenme kurallarına uymadığı için geri çevirdi
+alter table public.coach_assignments drop constraint if exists coach_assignments_status_check;
+alter table public.coach_assignments add constraint coach_assignments_status_check
+  check (status in ('pending', 'accepted', 'declined', 'replaced', 'blocked'));
 alter table public.coach_assignments enable row level security;
 revoke all on public.coach_assignments from anon, authenticated;
 create index if not exists message_recipients_user on public.message_recipients (user_id) where read_at is null;
@@ -128,12 +135,13 @@ create or replace function public.my_assignments()
 returns table (id bigint, kind text, payload jsonb, note text)
 language sql stable security definer set search_path = '' as $$
   select a.id, a.kind, a.payload, a.note from public.coach_assignments a
-  where a.user_id = auth.uid() and a.status = 'pending' order by a.id limit 4;
+  where a.user_id = auth.uid() and a.status = 'pending' order by a.id limit 8;
 $$;
 
-create or replace function public.answer_assignment(p_id bigint, p_accept boolean)
+drop function if exists public.answer_assignment(bigint, boolean);
+create or replace function public.answer_assignment(p_id bigint, p_accept boolean, p_blocked boolean default false)
 returns void language sql security definer set search_path = '' as $$
-  update public.coach_assignments a set status = case when p_accept then 'accepted' else 'declined' end, decided_at = now()
+  update public.coach_assignments a set status = case when p_accept then 'accepted' when p_blocked then 'blocked' else 'declined' end, decided_at = now()
   where a.id = p_id and a.user_id = auth.uid() and a.status = 'pending';
 $$;
 
@@ -223,6 +231,8 @@ begin
     'targets', d -> 'plan' -> 'targets',
     'program', d -> 'plan' -> 'program',
     'menu',    d -> 'settings' -> 'weekMenu',
+    'reminders', d -> 'settings' -> 'reminders',
+    'push',    exists (select 1 from public.user_devices v where v.user_id = p_user and v.token is not null),
     'weights', (select coalesce(jsonb_agg(jsonb_build_object('date', w.date, 'kg', w.kg) order by w.date), '[]')
                 from (select x ->> 'date' as date, x -> 'kg' as kg from jsonb_array_elements(v_weights) x order by 1 desc limit 120) w),
     'diet',    (select coalesce(jsonb_agg(jsonb_build_object('date', w.date, 'items', w.items) order by w.date desc), '[]')
@@ -326,7 +336,7 @@ begin
   return v_id;
 end; $$;
 
--- Program ya da diyet listesi gönderir; kişi uygulamada onaylayınca geçerli olur
+-- Program, diyet listesi, hedef ya da hatırlatma ayarı gönderir; kişi uygulamada onaylayınca geçerli olur
 create or replace function public.admin_assign(p_user uuid, p_kind text, p_payload jsonb, p_note text default null)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
@@ -339,7 +349,8 @@ begin
     where a.user_id = p_user and a.kind = p_kind and a.status = 'pending';
   insert into public.coach_assignments (user_id, kind, payload, note)
     values (p_user, p_kind, p_payload, nullif(left(btrim(coalesce(p_note, '')), 300), '')) returning id into v_id;
-  perform public.admin_send(case p_kind when 'program' then 'Yeni antrenman programın var' else 'Yeni diyet listen var' end,
+  perform public.admin_send(case p_kind when 'program' then 'Yeni antrenman programın var' when 'menu' then 'Yeni diyet listen var'
+      when 'targets' then 'Yeni hedeflerin var' else 'Yeni hatırlatma önerisi' end,
     'İncelemek ve uygulamak için uygulamayı aç.', 'user', p_user);
   return v_id;
 end; $$;
@@ -433,7 +444,7 @@ begin
   end loop;
 end $$;
 grant execute on function
-  public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean), public.read_message(bigint),
+  public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean, boolean), public.read_message(bigint),
   public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
   public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
