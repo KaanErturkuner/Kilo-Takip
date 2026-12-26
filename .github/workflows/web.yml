@@ -4,7 +4,7 @@ name: Web yayını
 
 on:
   push:
-    branches: ['claude/revizyon-uygulama']
+    branches: ['main']
     paths: ['src/**', 'assets/**', 'site/**', 'App.tsx', 'index.ts', 'app.json', 'package-lock.json', '.github/workflows/web.yml']
   workflow_dispatch:
 
