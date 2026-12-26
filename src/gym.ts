@@ -41,6 +41,8 @@ const DAY_KEYS: Record<string, string> = {
   'Üst Vücut': 'sport.day.upper',
   'Alt Vücut': 'sport.day.lower',
   'Tüm Vücut': 'sport.day.full',
+  'Göğüs & Omuz': 'rev.sport.dayPush',
+  'Sırt & Kol': 'rev.sport.dayPull',
   'Göğüs & Kol': 'sport.day.chestArm',
   'Sırt & Core': 'sport.day.backCore',
   'Göğüs & Sırt': 'sport.day.chestBack',
@@ -76,10 +78,37 @@ export function dayTitle(day: string): string {
 export function typeFromDayName(day: string): string {
   const n = dayLabel(day).toLocaleLowerCase('tr-TR');
   if (n.includes('push') && n.includes('pull')) return 'pushpull';
+  if (n.startsWith('göğüs & omuz')) return 'push';
+  if (n.startsWith('sırt & kol')) return 'pull';
   if (n.includes('push') || n.includes('itme')) return 'push';
   if (n.includes('pull') || n.includes('çekme')) return 'pull';
   if (n.includes('leg') || n.includes('bacak') || n.includes('alt')) return 'leg';
   return 'other';
+}
+
+/** Devam edilecek bir taslak mı: hareket eklenmemiş seans yarım kalmış sayılmaz. */
+export function isOpenDraft(d: GymSession | null): d is GymSession {
+  return !!d && d.sets.length > 0;
+}
+
+/** Seansa özel değişikliğin anahtarı; başka güne geçince o güne uygulanmaz. */
+const swapKey = (day: string | undefined, name: string) => `${day ?? ''}|${name}`;
+
+/** Günün hareketinin bu seanstaki adı. */
+export function swappedName(s: GymSession, name: string): string {
+  return s.swaps?.[swapKey(s.programDay, name)] ?? name;
+}
+
+/** Yalnızca bu seansta hareket değiştirir; girilmiş boş satırlar yeni ada taşınır. */
+export function swapInSession(s: GymSession, dayNames: string[], from: string, to: string): GymSession {
+  const original = dayNames.find((n) => swappedName(s, n) === from);
+  const clash = dayNames.some((n) => swappedName(s, n) === to) || s.sets.some((x) => x.exercise === to);
+  if (clash) return s;
+  return {
+    ...s,
+    swaps: original ? { ...s.swaps, [swapKey(s.programDay, original)]: to } : s.swaps,
+    sets: s.sets.map((x) => (x.exercise === from ? { ...x, exercise: to } : x)),
+  };
 }
 
 /** Seçilen program gününün hareketleri; gün seçilmemişse boş döner. */

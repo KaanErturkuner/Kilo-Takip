@@ -129,7 +129,7 @@ export const EXERCISES: ExerciseDef[] = [
   // ---- Göğüs -------------------------------------------------------------
   { id: 'benchpress', name: 'Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'], note: 'Güvenlik pimi ya da spotter kullan' },
   { id: 'inclinebb', name: 'Eğimli Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
-  { id: 'declinebb', name: 'Alt Eğimli Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: false },
+  { id: 'declinebb', name: 'Alt Eğimli Bench Press', muscle: 'chest', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
   { id: 'dbpress', name: 'Dumbbell Göğüs Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true },
   { id: 'incline', name: 'Eğimli Dumbbell Press', muscle: 'chest', equipment: 'dumbbell', pattern: 'push', compound: true, beginner: true },
   { id: 'machinepress', name: 'Machine Chest Press', muscle: 'chest', equipment: 'machine', pattern: 'push', compound: true, beginner: true },
@@ -195,9 +195,9 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'barpushdown', name: 'Bar Pushdown', muscle: 'triceps', equipment: 'cable', pattern: 'isolation', compound: false, beginner: true },
   { id: 'overheadext', name: 'Overhead Triceps Extension', muscle: 'triceps', equipment: 'dumbbell', pattern: 'isolation', compound: false, beginner: true, stress: ['elbow'] },
   { id: 'skullcrusher', name: 'Skull Crusher', muscle: 'triceps', equipment: 'barbell', pattern: 'isolation', compound: false, beginner: false, stress: ['elbow'] },
-  { id: 'closegrip', name: 'Dar Tutuş Bench Press', muscle: 'triceps', equipment: 'barbell', pattern: 'push', compound: true, beginner: false },
+  { id: 'closegrip', name: 'Dar Tutuş Bench Press', muscle: 'triceps', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
   { id: 'dips', name: 'Dips', muscle: 'triceps', equipment: 'bodyweight', pattern: 'push', compound: true, beginner: false, stress: ['shoulder'] },
-  { id: 'benchdip', name: 'Sehpada Dips', muscle: 'triceps', equipment: 'bodyweight', pattern: 'push', compound: true, beginner: true },
+  { id: 'benchdip', name: 'Sehpada Dips', muscle: 'triceps', equipment: 'bodyweight', pattern: 'push', compound: true, beginner: true, stress: ['shoulder'] },
   { id: 'kickback', name: 'Triceps Kickback', muscle: 'triceps', equipment: 'dumbbell', pattern: 'isolation', compound: false, beginner: true },
 
   // ---- Önkol -------------------------------------------------------------
@@ -210,13 +210,13 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'frontsquat', name: 'Front Squat', muscle: 'quad', equipment: 'barbell', pattern: 'squat', compound: true, beginner: false, advanced: true, stress: ['knee', 'wrist'] },
   { id: 'hacksquat', name: 'Hack Squat', muscle: 'quad', equipment: 'machine', pattern: 'squat', compound: true, beginner: true, stress: ['knee'] },
   { id: 'legpress', name: 'Leg Press', muscle: 'quad', equipment: 'machine', pattern: 'squat', compound: true, beginner: true, stress: ['knee'] },
-  { id: 'gobletsquat', name: 'Goblet Squat', muscle: 'quad', equipment: 'dumbbell', pattern: 'squat', compound: true, beginner: true },
-  { id: 'kbgoblet', name: 'Kettlebell Goblet Squat', muscle: 'quad', equipment: 'kettlebell', pattern: 'squat', compound: true, beginner: true },
+  { id: 'gobletsquat', name: 'Goblet Squat', muscle: 'quad', equipment: 'dumbbell', pattern: 'squat', compound: true, beginner: true, stress: ['knee'] },
+  { id: 'kbgoblet', name: 'Kettlebell Goblet Squat', muscle: 'quad', equipment: 'kettlebell', pattern: 'squat', compound: true, beginner: true, stress: ['knee'] },
   { id: 'bulgarian', name: 'Bulgar Split Squat', muscle: 'quad', equipment: 'dumbbell', pattern: 'lunge', compound: true, beginner: false, stress: ['knee'] },
-  { id: 'stepup', name: 'Step Up', muscle: 'quad', equipment: 'dumbbell', pattern: 'lunge', compound: true, beginner: true },
+  { id: 'stepup', name: 'Step Up', muscle: 'quad', equipment: 'dumbbell', pattern: 'lunge', compound: true, beginner: true, stress: ['knee'] },
   { id: 'legext', name: 'Leg Extension', muscle: 'quad', equipment: 'machine', pattern: 'isolation', compound: false, beginner: true, stress: ['knee'] },
-  { id: 'bwsquat', name: 'Vücut Ağırlığı Squat', muscle: 'quad', equipment: 'bodyweight', pattern: 'squat', compound: true, beginner: true },
-  { id: 'wallsit', name: 'Duvar Oturuşu', muscle: 'quad', equipment: 'bodyweight', pattern: 'squat', compound: false, beginner: true },
+  { id: 'bwsquat', name: 'Vücut Ağırlığı Squat', muscle: 'quad', equipment: 'bodyweight', pattern: 'squat', compound: true, beginner: true, stress: ['knee'] },
+  { id: 'wallsit', name: 'Duvar Oturuşu', muscle: 'quad', equipment: 'bodyweight', pattern: 'squat', compound: false, beginner: true, stress: ['knee'] },
 
   // ---- Arka bacak --------------------------------------------------------
   { id: 'rdl', name: 'Romanian Deadlift', muscle: 'ham', equipment: 'barbell', pattern: 'hinge', compound: true, beginner: false, stress: ['lowBack'] },
@@ -304,7 +304,7 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'dragcurl', name: 'Drag Curl', muscle: 'biceps', equipment: 'barbell', pattern: 'isolation', compound: false, beginner: false },
 
   // ---- Triceps (devam) ---------------------------------------------------
-  { id: 'overheadcable', name: 'Tepeden Cable Triceps', muscle: 'triceps', equipment: 'cable', pattern: 'isolation', compound: false, beginner: true },
+  { id: 'overheadcable', name: 'Tepeden Cable Triceps', muscle: 'triceps', equipment: 'cable', pattern: 'isolation', compound: false, beginner: true, stress: ['elbow'] },
   { id: 'ropepushdown', name: 'Halatla Pushdown', muscle: 'triceps', equipment: 'cable', pattern: 'isolation', compound: false, beginner: true },
   { id: 'jmpress', name: 'JM Press', muscle: 'triceps', equipment: 'barbell', pattern: 'push', compound: true, beginner: false, advanced: true, stress: ['elbow'] },
   { id: 'bandpushdown', name: 'Bantla Pushdown', muscle: 'triceps', equipment: 'band', pattern: 'isolation', compound: false, beginner: true },
@@ -320,7 +320,7 @@ export const EXERCISES: ExerciseDef[] = [
   { id: 'sissysquat', name: 'Sissy Squat', muscle: 'quad', equipment: 'bodyweight', pattern: 'squat', compound: false, beginner: false, advanced: true, stress: ['knee'] },
 
   // ---- Arka bacak (devam) ------------------------------------------------
-  { id: 'singlerdl', name: 'Tek Bacak RDL', muscle: 'ham', equipment: 'dumbbell', pattern: 'hinge', compound: true, beginner: false },
+  { id: 'singlerdl', name: 'Tek Bacak RDL', muscle: 'ham', equipment: 'dumbbell', pattern: 'hinge', compound: true, beginner: false, stress: ['lowBack'] },
 
   // ---- Kalça (devam) -----------------------------------------------------
   { id: 'hipthrustmachine', name: 'Hip Thrust Makinesi', muscle: 'glute', equipment: 'machine', pattern: 'hinge', compound: true, beginner: true },
@@ -519,6 +519,17 @@ export function equipmentAllowed(ex: ExerciseDef, place: Place): boolean {
     );
   }
   return ex.equipment === 'bodyweight';
+}
+
+/** `bodyweight` görünen ama bar, paralel, sehpa ya da tekerlek isteyen hareketler. */
+const GEAR = new Set([
+  'pullup', 'chinup', 'invertedrow', 'backext', 'dips', 'benchdip', 'chestdip',
+  'legraise', 'abwheel', 'platepinch', 'deadhang', 'toestobar',
+]);
+
+/** Salon dışında kişide olmayabilecek bir alet istiyor mu (knowledge/antrenman.md §2). */
+export function needsGear(ex: ExerciseDef): boolean {
+  return GEAR.has(ex.id);
 }
 
 /** Seviyeye uygun mu — yeni başlayana ileri teknik hareket verilmez. */

@@ -2,6 +2,9 @@ import {
   Caution,
   cautionAllowed,
   equipmentAllowed,
+  exerciseByName,
+  needsGear,
+  MUSCLE_ORDER,
   ExerciseDef,
   exerciseNote,
   EXERCISES,
@@ -116,9 +119,9 @@ function template(split: SplitKey, days: number): DayTemplate[] {
     case 'ppl':
       return repeat(
         [
-          { name: 'Push', muscles: PUSH },
-          { name: 'Pull', muscles: PULL },
-          { name: 'Leg', muscles: [...LEG, 'core'] },
+          { name: 'Göğüs & Omuz', muscles: PUSH },
+          { name: 'Sırt & Kol', muscles: PULL },
+          { name: 'Bacak & Core', muscles: [...LEG, 'core'] },
         ],
         days
       );
@@ -144,14 +147,20 @@ function template(split: SplitKey, days: number): DayTemplate[] {
     default:
       return repeat(
         [
-          { name: 'Tüm Vücut A', muscles: ['chest', 'back', 'quad', 'shoulder', 'core'] },
-          { name: 'Tüm Vücut B', muscles: ['back', 'ham', 'chest', 'biceps', 'glute'] },
-          { name: 'Tüm Vücut C', muscles: ['quad', 'shoulder', 'back', 'triceps', 'core'] },
-          { name: 'Tüm Vücut D', muscles: ['chest', 'glute', 'back', 'biceps', 'calf'] },
+          { name: 'Tüm Vücut A', muscles: ['chest', 'back', 'quad', 'shoulder', 'core', 'triceps'] },
+          { name: 'Tüm Vücut B', muscles: ['back', 'ham', 'chest', 'biceps', 'glute', 'calf'] },
+          { name: 'Tüm Vücut C', muscles: ['quad', 'shoulder', 'back', 'biceps', 'core', 'calf'] },
+          { name: 'Tüm Vücut D', muscles: ['chest', 'glute', 'back', 'biceps', 'calf', 'trap'] },
         ],
         days
       );
   }
+}
+
+/** Programda doğrudan hareketi olmayan kaslar; önizlemede açıkça söylenir (§9). */
+export function missingMuscles(program: TrainingDay[]): Muscle[] {
+  const worked = new Set(program.flatMap((d) => d.exercises.map((e) => exerciseByName(e.name)?.muscle)));
+  return MUSCLE_ORDER.filter((m) => m !== 'cardio' && !worked.has(m));
 }
 
 /** Hedefe ve seviyeye göre set/tekrar şeması. */
@@ -200,8 +209,11 @@ export function generateProgram(opts: ProgramOptions): TrainingDay[] {
     (e) =>
       e.muscle !== 'cardio' &&
       equipmentAllowed(e, opts.place) &&
+      (opts.place === 'gym' || !needsGear(e)) &&
       levelAllowed(e, opts.level) &&
-      cautionAllowed(e, cautions)
+      cautionAllowed(e, cautions) &&
+      // Aynı adın ikinci kaydı alınmaz: program ve seans hareketi adıyla tanır
+      exerciseByName(e.name) === e
   );
 
   const perDay = EXERCISE_COUNT[opts.minutes ?? DEFAULT_MINUTES] ?? 6;
@@ -217,14 +229,11 @@ export function generateProgram(opts: ProgramOptions): TrainingDay[] {
 
     const take = (m: Muscle, compound: boolean) => {
       if (picked.length >= perDay) return;
-      const candidates = pool.filter((e) => e.muscle === m && e.compound === compound);
+      const candidates = pool.filter((e) => e.muscle === m && e.compound === compound && !picked.includes(e));
       if (!candidates.length) return;
-      const choice =
-        candidates.find((c) => !used.has(c.id)) ?? candidates[di % candidates.length];
-      if (choice && !picked.includes(choice)) {
-        picked.push(choice);
-        used.add(choice.id);
-      }
+      const choice = candidates.find((c) => !used.has(c.id)) ?? candidates[di % candidates.length];
+      picked.push(choice);
+      used.add(choice.id);
     };
 
     // 1) Her kas grubundan bir temel hareket
@@ -238,8 +247,12 @@ export function generateProgram(opts: ProgramOptions): TrainingDay[] {
     const isoOrder = [...order.filter((m) => !covered.has(m)), ...order.filter((m) => covered.has(m))];
     for (const m of isoOrder) take(m, false);
 
-    // 4) Hâlâ yer varsa temel hareketlerden ikinci tur
-    for (const m of order) take(m, true);
+    // 4) Süreye düşen hareket sayısı (§5) dolana ya da havuz bitene kadar tur at
+    for (let before = -1; picked.length < perDay && picked.length !== before; ) {
+      before = picked.length;
+      for (const m of order) take(m, true);
+      for (const m of order) take(m, false);
+    }
 
     const exercises: Exercise[] = picked.map((e) => {
       const sc = scheme(opts.goal, opts.level, e.compound);

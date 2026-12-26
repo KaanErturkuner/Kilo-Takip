@@ -155,6 +155,8 @@ export type GymSession = {
   startedAt: string; // 'HH:mm'
   endedAt?: string; // 'HH:mm'
   sets: SetEntry[];
+  /** Yalnızca bu seansta değiştirilen hareketler: `gün|programdaki ad` → yapılan hareketin adı. */
+  swaps?: Record<string, string>;
   note?: string;
   /** Seans sonunda "ağrı oldu mu" sorusunun cevabı. Eşik ya da puan yok; yalnızca evet/hayır. */
   pain?: boolean;
@@ -381,6 +383,14 @@ export type Reminders = {
 /** Haftalık beslenme programı: gün ("0" pazartesi … "6" pazar) → öğün adı → besinler. */
 export type WeekMenu = Record<string, Record<string, Food[]>>;
 
+/** "Bana program öner" yanıtları; hareket değiştirirken yer ve seviye buradan okunur. */
+export type SportSetup = {
+  place: 'gym' | 'home' | 'bodyweight';
+  days: 2 | 3 | 4 | 5 | 6;
+  minutes: 30 | 45 | 60 | 75 | 90;
+  level: 'beginner' | 'intermediate' | 'advanced';
+};
+
 export type Settings = {
   heightCm: number;
   targetWeight: number;
@@ -415,6 +425,7 @@ export type Settings = {
   themeBg?: string;
   /** Kişinin kurduğu haftalık beslenme programı; her hafta yinelenir. */
   weekMenu?: WeekMenu;
+  sportSetup?: SportSetup;
   /** Uygulama içi tanıtım turu tamamlandıysa tarihi. */
   tourDoneAt?: string;
   /**

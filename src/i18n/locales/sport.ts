@@ -492,7 +492,7 @@ const sport: Bundle = {
     'sport.a1.deleteMsg': '{name} kaydı silinecek.',
     'sport.a1.miniHint': 'Sağ alttaki Mini\'ye de yazabilirsin: "dün 40 dk yürüdüm" yeterli.',
     'sport.plans.active': 'Aktif plan',
-    'sport.plans.none': 'Henüz plan yok. Bir vücut odağı seç ya da pilates ve kalistenik önerilerinden birini al.',
+    'sport.plans.none': 'Henüz programın yok. Birkaç soruyla sana uygun olanı kuralım.',
     'sport.plans.meta': '{n} gün · {place}',
     'sport.plans.level': 'Zorluk',
     'sport.plans.days': 'Günler',

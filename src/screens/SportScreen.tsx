@@ -1,11 +1,10 @@
 /**
- * Spor ekranı: kart sistemi. Her bölüm bir kart kümesi; dokununca bir sayfa açılır.
- * 1. Bu hafta: yapılan antrenman sayısı ve yedi gün.
- * 2. Aktif plan: programı varsa sıradaki gün, gün kısayolları ve düzenleme.
- * 3. Popüler programlar: yatay sıra; öneri sayfası seçili açılır.
- * 4. Vücut odakları: yatay sıra, silüetli kartlar; hareketler odak sayfasında.
- * 5. Serbest spor: yatay sıra, her türün anahtar görseli. Pilates ve kalistenik öneri sunar.
- * 6. Son yapılanlar.
+ * Spor ekranı, yukarıdan aşağı karar sırasıyla:
+ * 1. Bugün: sıradaki antrenman ve tek ana eylem; altında haftanın yedi günü.
+ * 2. Program önerisi ve hazır programlar (pilates, kalistenik).
+ * 3. Diğer sporlar: dokununca süre sorulur.
+ * 4. Vücut odakları: hareketleri gör, programa ekle.
+ * 5. Son yapılanlar.
  *
  * Bölümler sırayla belirir; kartlar basınca hafifçe küçülür. Seri yok, nötr dil.
  */
@@ -16,26 +15,27 @@ import { Alert } from '../alert';
 import BodyFigure from '../components/BodyFigure';
 import HScroll from '../components/HScroll';
 import PressScale from '../components/PressScale';
-import ProgressBar from '../components/ProgressBar';
 import Reveal from '../components/Reveal';
 import Screen from '../components/Screen';
 import SportArt from '../components/SportArt';
 import SportDayDetail from '../components/SportDayDetail';
 import SportFocusSheet from '../components/SportFocusSheet';
+import SportSuggestSheet from '../components/SportSuggestSheet';
 import SportPlanSheet, { PresetArt, placeLabel } from '../components/SportPlanSheet';
 import WorkoutSheet from '../components/WorkoutSheet';
 import { Button, Chip, Field, KeyboardDoneBar, Muted, Row } from '../components/ui';
 import { Caution, exerciseName, Level } from '../exercises';
 import { FOCUS_KEYS, FocusKey, focusLabel, focusMoveCount, focusMuscleLine } from '../focusAreas';
-import { dayTitle, exercisesOf, setLabel, totalVolume } from '../gym';
+import { dayTitle, exercisesOf, isOpenDraft, prescribedSetCount, setLabel, totalVolume } from '../gym';
 import { t } from '../i18n';
 import { GoalKey } from '../onboarding';
 import { DisciplineKey } from '../programGen';
 import { buildPreset, Discipline, Preset, PRESETS, presetsFor } from '../programPresets';
 import { useStore } from '../store';
+import { placeOf, swapExercise } from '../swap';
 import { useTourTarget } from '../tour';
 import { themedStyles } from '../themeContext';
-import { Workout } from '../types';
+import { SportSetup, TrainingDay, Workout } from '../types';
 import { addDays, todayKey, uid, weekStart, WEEKDAYS_SHORT } from '../utils';
 import { typeOf, WORKOUT_TYPES, WorkoutTypeDef } from '../workouts';
 import GymModeScreen from './GymModeScreen';
@@ -60,8 +60,11 @@ const VARIANTS: Record<string, string[]> = {
   pilates: ['mat', 'reformer'],
 };
 
-/** Öneri programı olan türler; dokununca öneri sayfası açılır. */
-const DISCIPLINES: Record<string, Discipline> = { pilates: 'pilates', calisthenics: 'calisthenics' };
+/** İlk açılışta önerinin seçili gelen yanıtları; kişi hepsini değiştirebilir. */
+const DEFAULT_SETUP: SportSetup = { place: 'gym', days: 3, minutes: 60, level: 'beginner' };
+
+/** Günün toplam set sayısı. */
+const setsOf = (d: TrainingDay) => d.exercises.reduce((n, e) => n + prescribedSetCount(e.sets), 0);
 
 /** Kaydın adı: program günü varsa o, yoksa tür adı. */
 const recordName = (w: Workout) => (w.programDay ? dayTitle(w.programDay) : typeOf(w.type).label);
@@ -90,12 +93,13 @@ type Pick = { discipline: Discipline; key?: DisciplineKey };
 
 export default function SportScreen() {
   const programTarget = useTourTarget('sport.program');
-  const { gymSessions, workouts, toggleWorkoutDone, removeWorkout, removeGymSession, upsertWorkouts, settings, plan, setPlan } =
+  const { gymSessions, workouts, toggleWorkoutDone, removeWorkout, removeGymSession, upsertWorkouts, settings, updateSettings, plan, setPlan, gymDraft } =
     useStore();
   const { width: winW } = useWindowDimensions();
   const avail = winW - GUTTER * 2;
-  const popularW = Math.round(avail * 0.78);
+  const popularW = Math.round(avail * 0.62);
   const cardW = Math.round(avail * 0.46);
+  const smallW = Math.round(avail * 0.34);
 
   const today = todayKey();
   const program = useMemo(() => plan?.program ?? [], [plan]);
@@ -111,6 +115,7 @@ export default function SportScreen() {
   const [undo, setUndo] = useState<{ id: string; gym: boolean; text: string } | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [pick, setPick] = useState<Pick | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const [focusArea, setFocusArea] = useState<FocusKey | null>(null);
   const [quick, setQuick] = useState<WorkoutTypeDef | null>(null);
   const [quickMin, setQuickMin] = useState('');
@@ -127,6 +132,8 @@ export default function SportScreen() {
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(ws, i)), [ws]);
   const weekDone = workouts.filter((w) => w.done && w.date >= ws && w.date <= weekEnd).length;
   const weekGoal = settings.weeklySportGoal;
+  const openDraft = isOpenDraft(gymDraft);
+  const doneToday = workouts.some((w) => w.date === today && w.done && w.programDay);
 
   const freeTypes = useMemo(() => WORKOUT_TYPES.filter((wt) => FREE_KEYS.includes(wt.key)), []);
 
@@ -149,7 +156,6 @@ export default function SportScreen() {
   }, [program, workouts]);
 
   const activeDay = dayKey ? program.find((d) => d.day === dayKey) : undefined;
-  const nextIndex = nextDay ? program.indexOf(nextDay) : -1;
 
   const openQuick = (wt: WorkoutTypeDef) => {
     setQuick(wt);
@@ -160,11 +166,10 @@ export default function SportScreen() {
     setQuickVariant(undefined);
   };
 
-  /** Serbest spor kartı: öneri programı varsa öneri sayfası, yoksa süre sorusu. */
-  const pickFree = (wt: WorkoutTypeDef) => {
-    const d = DISCIPLINES[wt.key];
-    if (d) setPick({ discipline: d });
-    else openQuick(wt);
+  /** Yarım kalan seans varsa o açılır; `day` yalnızca yeni seansta kullanılır. */
+  const openGym = (day?: string) => {
+    setGymStart(day);
+    setGymOpen(true);
   };
 
   const saveQuick = () => {
@@ -196,10 +201,20 @@ export default function SportScreen() {
       Alert.alert(t('sport.plans.emptyTitle'), t('sport.plans.empty'));
       return;
     }
+    saveProgram(next, notes, { ...(settings.sportSetup ?? DEFAULT_SETUP), place: p.place, level });
+  };
+
+  /** Hazır ya da önerilen programı yazar; kayıtlı program varsa önce sorar. */
+  const saveProgram = (next: TrainingDay[], notes: string[], setup: SportSetup) => {
+    if (!plan) {
+      Alert.alert(t('sport.setup.needProfileTitle'), t('sport.setup.needProfileMsg'));
+      return;
+    }
     const write = () => {
       setPlan({ ...plan, program: next, cardio: [], notes });
+      updateSettings({ sportSetup: setup });
       setPick(null);
-      Alert.alert(t('sport.plans.savedTitle'), t('sport.plans.savedMsg'));
+      setSuggestOpen(false);
     };
     if (hasProgramData(plan.program)) {
       Alert.alert(t('sport.plans.replaceTitle'), t('sport.plans.replaceMsg'), [
@@ -241,11 +256,70 @@ export default function SportScreen() {
           </View>
         ) : null}
 
-        {/* 1. Bu hafta */}
+        {/* 1. Bugün: sıradaki antrenman ve hafta */}
         <Reveal delay={0}>
-          <View style={s.card}>
-            <Text style={s.kicker}>{t('sport.a1.week')}</Text>
-            <Text style={s.big}>{t('sport.a1.weekCount', { done: weekDone, goal: weekGoal })}</Text>
+          <View style={s.card} {...programTarget}>
+            {program.length > 0 && nextDay ? (
+              <>
+                <View style={s.cardHead}>
+                  <Text style={s.kicker}>{t(doneToday ? 'rev.sport.todayDone' : 'sport.a1.today')}</Text>
+                  <Pressable onPress={() => setEditorOpen(true)} hitSlop={8} accessibilityRole="button">
+                    <Text style={s.link}>{t('sport.a2.edit')}</Text>
+                  </Pressable>
+                </View>
+                <Text style={s.heroTitle}>
+                  {doneToday ? t('sport.a1.next', { name: dayTitle(nextDay.day) }) : dayTitle(nextDay.day)}
+                </Text>
+                <Muted style={s.heroSub}>
+                  {t('rev.sport.summary', { n: nextDay.exercises.length, sets: setsOf(nextDay) })}
+                </Muted>
+                <Button
+                  title={t(openDraft ? 'rev.sport.resume' : 'rev.sport.startToday')}
+                  variant={doneToday && !openDraft ? 'soft' : 'primary'}
+                  onPress={() => openGym(nextDay.day)}
+                  style={s.mt}
+                />
+                <Pressable
+                  onPress={() => setDayKey(nextDay.day)}
+                  hitSlop={6}
+                  style={s.movesLink}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.link}>{t('rev.sport.moves')}</Text>
+                </Pressable>
+                {program.length > 1 ? (
+                  <View style={[s.chips, s.mt]}>
+                    {program.map((d) => (
+                      <Chip
+                        key={d.day}
+                        label={dayTitle(d.day)}
+                        active={d.day === nextDay.day}
+                        onPress={() => setDayKey(d.day)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Text style={s.heroTitle}>{t('rev.sport.suggest')}</Text>
+                <Muted style={s.heroSub}>{t('sport.plans.none')}</Muted>
+                <Button title={t('rev.sport.suggest')} onPress={() => setSuggestOpen(true)} style={s.mt} />
+                <Pressable
+                  onPress={() => setEditorOpen(true)}
+                  hitSlop={6}
+                  style={s.movesLink}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.link}>{t('sport.plans.custom')}</Text>
+                </Pressable>
+              </>
+            )}
+            <View style={s.divider} />
+            <View style={s.weekHead}>
+              <Text style={s.weekTitle}>{t('sport.a1.week')}</Text>
+              <Text style={s.weekTitle}>{t('sport.a1.weekCount', { done: weekDone, goal: weekGoal })}</Text>
+            </View>
             <View style={s.weekRow}>
               {weekDays.map((d, i) => {
                 const done = workouts.find((w) => w.date === d && w.done);
@@ -272,38 +346,23 @@ export default function SportScreen() {
           </View>
         </Reveal>
 
-        {/* 2. Aktif plan veya boş durum */}
-        <Reveal delay={60} style={s.mtBig}>
-          {program.length > 0 && nextDay ? (
-            <View style={s.card} {...programTarget}>
-              <View style={s.cardHead}>
-                <Text style={s.kicker}>{t('sport.plans.active')}</Text>
-                <Pressable onPress={() => setEditorOpen(true)} hitSlop={8} accessibilityRole="button">
-                  <Text style={s.link}>{t('sport.a2.edit')}</Text>
-                </Pressable>
+        {/* 2. Program önerisi ve hazır programlar */}
+        <Reveal delay={60}>
+          {program.length ? (
+            <PressScale
+              onPress={() => setSuggestOpen(true)}
+              style={[s.card, s.suggest]}
+              accessibilityLabel={t('rev.sport.suggestAgain')}
+            >
+              <View style={s.rowBody}>
+                <Text style={s.tileTitle}>{t('rev.sport.suggestAgain')}</Text>
+                <Muted>{t('rev.sport.suggestHint')}</Muted>
               </View>
-              <Text style={s.heroTitle}>{t('sport.a1.next', { name: dayTitle(nextDay.day) })}</Text>
-              <ProgressBar progress={(nextIndex + 1) / program.length} />
-              <Muted style={s.mt}>{t('sport.a2.progress', { n: nextIndex + 1, total: program.length })}</Muted>
-              <Button title={t('sport.a2.continue')} onPress={() => setDayKey(nextDay.day)} style={s.mt} />
-              <View style={[s.chips, s.mt]}>
-                {program.map((d) => (
-                  <Chip key={d.day} label={dayTitle(d.day)} onPress={() => setDayKey(d.day)} />
-                ))}
-              </View>
-            </View>
-          ) : (
-            <View style={s.card}>
-              <Text style={s.kicker}>{t('sport.plans.active')}</Text>
-              <Text style={s.heroTitle}>{t('sport.plans.none')}</Text>
-              <Button title={t('sport.plans.custom')} variant="soft" onPress={() => setEditorOpen(true)} style={s.mt} />
-            </View>
-          )}
-        </Reveal>
-
-        {/* 3. Popüler programlar: yatay sıra */}
-        <Reveal delay={120}>
-          <Text style={s.section}>{t('sport.sec.popular')}</Text>
+              <Text style={s.arrow}>›</Text>
+            </PressScale>
+          ) : null}
+          <Text style={s.section}>{t('rev.sport.ready')}</Text>
+          <View style={s.gap} />
           <HScroll itemWidth={popularW}>
             {PRESETS.map((p) => (
               <PressScale
@@ -317,6 +376,29 @@ export default function SportScreen() {
                 </View>
                 <Text style={s.popName}>{t(`sport.preset.${p.key}`)}</Text>
                 <Muted>{t('sport.plans.meta', { n: p.days, place: placeLabel(p.place) })}</Muted>
+              </PressScale>
+            ))}
+          </HScroll>
+        </Reveal>
+
+        {/* 3. Diğer sporlar: dokununca süre sorulur */}
+        <Reveal delay={120}>
+          <Text style={s.section}>{t('rev.sport.others')}</Text>
+          <Muted style={s.hint}>{t('rev.sport.othersHint')}</Muted>
+          <HScroll itemWidth={smallW}>
+            {freeTypes.map((wt) => (
+              <PressScale
+                key={wt.key}
+                onPress={() => openQuick(wt)}
+                style={[s.card2, { width: smallW }]}
+                accessibilityLabel={t('sport.a1.quickA11y', { name: wt.label })}
+              >
+                <View style={[s.keyStage, { backgroundColor: `${wt.color}22` }]}>
+                  <SportArt kind={wt.key} size={64} />
+                </View>
+                <Text style={s.tileTitle} numberOfLines={1}>
+                  {wt.label}
+                </Text>
               </PressScale>
             ))}
           </HScroll>
@@ -347,32 +429,7 @@ export default function SportScreen() {
           </HScroll>
         </Reveal>
 
-        {/* 5. Serbest spor: yatay sıra, her türün anahtar görseli */}
-        <Reveal delay={240}>
-          <Text style={s.section}>{t('sport.sec.free')}</Text>
-          <Muted style={s.hint}>{t('sport.sec.freeHint')}</Muted>
-          <HScroll itemWidth={cardW}>
-            {freeTypes.map((wt) => {
-              const isDisc = !!DISCIPLINES[wt.key];
-              return (
-                <PressScale
-                  key={wt.key}
-                  onPress={() => pickFree(wt)}
-                  style={[s.card2, { width: cardW }]}
-                  accessibilityLabel={isDisc ? wt.label : t('sport.a1.quickA11y', { name: wt.label })}
-                >
-                  <View style={[s.keyStage, { backgroundColor: `${wt.color}22` }]}>
-                    <SportArt kind={wt.key} size={76} />
-                  </View>
-                  <Text style={s.tileTitle}>{wt.label}</Text>
-                  <Muted>{isDisc ? t('sport.free.suggest') : t('sport.free.tile')}</Muted>
-                </PressScale>
-              );
-            })}
-          </HScroll>
-        </Reveal>
-
-        {/* 6. Son yapılanlar */}
+        {/* 5. Son yapılanlar */}
         {recent.length ? (
           <Reveal delay={300}>
             <Text style={s.section}>{t('sport.a1.recent')}</Text>
@@ -446,10 +503,40 @@ export default function SportScreen() {
             day={activeDay}
             onClose={() => setDayKey(null)}
             onStart={() => {
-              setGymStart(activeDay.day);
               setDayKey(null);
-              setGymOpen(true);
+              openGym(activeDay.day);
             }}
+            startTitle={t(openDraft ? 'rev.sport.resume' : 'rev.sport.startToday')}
+            swapFilter={{ place: settings.sportSetup?.place ?? placeOf(program), level: settings.sportSetup?.level, cautions }}
+            onSwap={(index, def) => {
+              if (!plan) return;
+              setPlan({
+                ...plan,
+                program: program.map((d) =>
+                  d === activeDay
+                    ? {
+                        ...d,
+                        exercises: d.exercises.map((e, i) =>
+                          i === index ? swapExercise(e, def, planGoal, settings.sportSetup?.level) : e
+                        ),
+                      }
+                    : d
+                ),
+              });
+            }}
+          />
+        ) : null}
+      </Modal>
+
+      {/* Bana program öner */}
+      <Modal visible={suggestOpen} animationType="slide" onRequestClose={() => setSuggestOpen(false)}>
+        {suggestOpen ? (
+          <SportSuggestSheet
+            initial={settings.sportSetup ?? DEFAULT_SETUP}
+            goal={planGoal}
+            cautions={cautions}
+            onClose={() => setSuggestOpen(false)}
+            onApply={(next, setup) => saveProgram(next, [], setup)}
           />
         ) : null}
       </Modal>
@@ -585,6 +672,14 @@ const s = themedStyles((colors) => ({
   },
   big: { color: colors.text, fontSize: 19, fontWeight: '800', lineHeight: 25 },
   heroTitle: { color: colors.text, fontSize: 22, fontWeight: '800', lineHeight: 28 },
+  heroSub: { marginTop: 4, lineHeight: 19 },
+  movesLink: { alignSelf: 'center', paddingTop: 12 },
+  divider: { height: 1, backgroundColor: colors.border, marginTop: 16, marginBottom: 14 },
+  weekHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  weekTitle: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  suggest: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
+  arrow: { color: colors.accent, fontSize: 24, fontWeight: '700' },
+  gap: { height: 8 },
   mt: { marginTop: 12 },
   mtBig: { marginTop: 18 },
   section: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 24, marginBottom: 4 },
@@ -600,7 +695,7 @@ const s = themedStyles((colors) => ({
     padding: 14,
   },
   popArt: {
-    height: 128,
+    height: 104,
     borderRadius: 16,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
@@ -625,7 +720,7 @@ const s = themedStyles((colors) => ({
   },
   focusMuscles: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   focusCount: { color: colors.accent, fontSize: 13, fontWeight: '800' },
-  keyStage: { height: 112, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  keyStage: { height: 84, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   dayCell: { alignItems: 'center', gap: 6, flex: 1 },
   dayDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.border },

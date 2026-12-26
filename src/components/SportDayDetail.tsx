@@ -3,15 +3,23 @@
  * Sayılar programdan okunur; burada yeni bir antrenman kuralı üretilmez.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { exerciseName } from '../exercises';
+import { exerciseByName, ExerciseDef, exerciseName } from '../exercises';
 import { dayTitle } from '../gym';
 import { t } from '../i18n';
 import { TrainingDay } from '../types';
+import { alternativesFor, SwapFilter } from '../swap';
+import SwapSheet from './SwapSheet';
 import { Button, Muted } from './ui';
 import { themedStyles } from '../themeContext';
+
+/** Havuzda karşılığı olmayan (elle yazılmış) ve kardiyo satırları değiştirilemez. */
+const canSwap = (name: string) => {
+  const def = exerciseByName(name);
+  return !!def && def.muscle !== 'cardio';
+};
 
 /** "3 x 8-12" gibi metinden ilk tam sayıyı alır; yoksa 0. */
 function firstInt(text: string): number {
@@ -23,11 +31,20 @@ export default function SportDayDetail({
   day,
   onClose,
   onStart,
+  startTitle,
+  swapFilter,
+  onSwap,
 }: {
   day: TrainingDay;
   onClose: () => void;
   onStart: () => void;
+  startTitle: string;
+  swapFilter: SwapFilter;
+  /** Programdaki hareketi kalıcı olarak değiştirir. */
+  onSwap: (index: number, def: ExerciseDef) => void;
 }) {
+  const [swap, setSwap] = useState<number | null>(null);
+  const row = swap === null ? undefined : day.exercises[swap];
   const insets = useSafeAreaInsets();
   const sets = useMemo(() => day.exercises.reduce((n, ex) => n + firstInt(ex.sets), 0), [day]);
 
@@ -60,6 +77,16 @@ export default function SportDayDetail({
                   <Text style={s.name}>{exerciseName(ex.name)}</Text>
                   {ex.sets ? <Muted>{ex.sets}</Muted> : null}
                 </View>
+                {canSwap(ex.name) ? (
+                  <Pressable
+                    onPress={() => setSwap(i)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('rev.sport.swapA11y', { name: exerciseName(ex.name) })}
+                  >
+                    <Text style={s.swap}>{t('rev.sport.swap')}</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ))}
           </View>
@@ -67,8 +94,19 @@ export default function SportDayDetail({
       </ScrollView>
 
       <View style={[s.footer, { paddingBottom: insets.bottom + 14 }]}>
-        <Button title={t('sport.a2.start')} onPress={onStart} />
+        <Button title={startTitle} onPress={onStart} />
       </View>
+
+      <SwapSheet
+        name={row?.name ?? null}
+        options={row ? alternativesFor(row.name, day.exercises.map((e) => e.name), swapFilter) : []}
+        hint={t('rev.sport.swapHintProgram')}
+        onClose={() => setSwap(null)}
+        onPick={(def) => {
+          if (swap !== null) onSwap(swap, def);
+          setSwap(null);
+        }}
+      />
     </View>
   );
 }
@@ -120,6 +158,7 @@ const s = themedStyles((colors) => ({
     padding: 12,
   },
   index: { color: colors.textFaint, fontSize: 14, fontWeight: '800', width: 22, textAlign: 'center' },
+  swap: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 15, fontWeight: '700' },
   footer: {
     position: 'absolute',

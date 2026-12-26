@@ -4,6 +4,7 @@ import { Alert } from '../alert';
 import { ExerciseInfo } from '../components/ExerciseAnim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardScroll from '../components/KeyboardScroll';
+import SwapSheet from '../components/SwapSheet';
 import { Button, Card, Chip, KeyboardDoneBar, Muted, Row } from '../components/ui';
 import { cancelRestEnd, scheduleRestEnd } from '../notifications';
 import { hideRestActivity, showRestActivity } from '../restActivity';
@@ -26,18 +27,22 @@ import {
   dayTitle,
   GYM_TYPES,
   gymType,
+  isOpenDraft,
   knownExercises,
   lastSetsOf,
   prescribedSetCount,
   prescriptionLine,
   setLabel,
+  swapInSession,
+  swappedName,
   typeFromDayName,
 } from '../gym';
 import { isCardioName, parseMinutes, resolveKcal } from '../calories';
 import { lastWeightKg } from '../trend';
-import { exerciseName } from '../exercises';
+import { exerciseByName, exerciseName } from '../exercises';
 import { getLocale, t } from '../i18n';
 import { useStore } from '../store';
+import { alternativesFor, placeOf, swapExercise } from '../swap';
 import { radius } from '../theme';
 import { colors, themedStyles } from '../themeContext';
 import { Exercise, GymSession, SetEntry } from '../types';
@@ -200,7 +205,7 @@ export default function GymModeScreen({
   const programDays = useMemo(() => plan?.program ?? [], [plan]);
   const [session, setSession] = useState<GymSession>(() => {
     // Yarım kalan seans varsa kaldığı yerden; eski taslaklarda mod yok, detaylı say
-    if (gymDraft) return { ...gymDraft, mode: gymDraft.mode ?? 'detail' };
+    if (isOpenDraft(gymDraft)) return { ...gymDraft, mode: gymDraft.mode ?? 'detail' };
     // Seçilen gün varsa onunla, yoksa programın ilk günüyle başla; kullanıcı şeritten değiştirir
     const first = programDays.find((d) => d.day === startDay) ?? programDays[0];
     return {
@@ -225,8 +230,14 @@ export default function GymModeScreen({
   const groups = useMemo(() => groupSets(session.sets), [session.sets]);
   /** Seçilen türün program hareketleri — tek tek eklenir. */
   const program = useMemo(
-    () => dayExercises(programDays, session.programDay),
-    [programDays, session.programDay]
+    () =>
+      dayExercises(programDays, session.programDay).map((e) => {
+        const to = swappedName(session, e.name);
+        const def = to === e.name ? undefined : exerciseByName(to);
+        return def ? swapExercise(e, def, settings.goal ?? 'maintain', settings.sportSetup?.level) : e;
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca gün ve değişiklikler etkiler
+    [programDays, session.programDay, session.swaps, settings.goal, settings.sportSetup]
   );
   const addedNames = useMemo(() => new Set(session.sets.map((x) => x.exercise)), [session.sets]);
 
@@ -244,6 +255,35 @@ export default function GymModeScreen({
   }, [program, groups, addedNames]);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  /** Değiştirilmek istenen hareketin ekrandaki adı. */
+  const [swapFrom, setSwapFrom] = useState<string | null>(null);
+  const alternatives = useMemo(
+    () =>
+      swapFrom
+        ? alternativesFor(swapFrom, items.map((i) => i.name), {
+            place: settings.sportSetup?.place ?? placeOf(programDays),
+            level: settings.sportSetup?.level,
+            cautions: settings.cautions ?? [],
+          })
+        : [],
+    [swapFrom, items, programDays, settings.sportSetup, settings.cautions]
+  );
+  /** Yalnızca bu seansı değiştirir; program aynı kalır. */
+  const applySwap = (to: string) => {
+    const from = swapFrom;
+    setSwapFrom(null);
+    if (!from) return;
+    setSession((cur) =>
+      swapInSession(cur, dayExercises(programDays, cur.programDay).map((e) => e.name), from, to)
+    );
+    setExpanded((prev) => {
+      if (!prev.has(from)) return prev;
+      const next = new Set(prev).add(to);
+      next.delete(from);
+      return next;
+    });
+  };
 
   const open = (name: string) => setExpanded((prev) => new Set(prev).add(name));
 
@@ -778,6 +818,18 @@ export default function GymModeScreen({
                   ) : item.presc?.note ? (
                     <Text style={s.progNote}>{item.presc.note}</Text>
                   ) : null}
+                  {/* Değer girilmiş ya da yapılmış hareket değiştirilmez */}
+                  {!cardio && !filled && !sets.some((x) => x.done || doneSets.has(x.id)) && exerciseByName(item.name) ? (
+                    <Pressable
+                      onPress={() => setSwapFrom(item.name)}
+                      hitSlop={8}
+                      style={s.swapBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('rev.sport.swapA11y', { name: exerciseName(item.name) })}
+                    >
+                      <Text style={s.swapText}>{t('rev.sport.swap')}</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
                 {!quick && (
                   <Text style={[s.progAdd, item.added && { color: colors.textDim }]}>
@@ -966,6 +1018,13 @@ export default function GymModeScreen({
         />
         <Muted style={{ marginTop: 12, textAlign: 'center' }}>{t('sport.gym.autosaveHint')}</Muted>
       </KeyboardScroll>
+      <SwapSheet
+        name={swapFrom}
+        options={alternatives}
+        hint={t('rev.sport.swapHintToday')}
+        onClose={() => setSwapFrom(null)}
+        onPick={(def) => applySwap(def.name)}
+      />
       <KeyboardDoneBar />
     </View>
   );
@@ -982,6 +1041,8 @@ const s = themedStyles((colors) => ({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  swapBtn: { alignSelf: 'flex-start', marginTop: 6 },
+  swapText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.good },
   topTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
