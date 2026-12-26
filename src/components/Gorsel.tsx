@@ -10,6 +10,8 @@ export const GORSELLER = {
   bike: require('../../assets/gorsel/bike.webp'),
   calisthenics: require('../../assets/gorsel/calisthenics.webp'),
   cardio: require('../../assets/gorsel/cardio.webp'),
+  pilates_mat: require('../../assets/gorsel/pilates_mat.webp'),
+  pilates_reformer: require('../../assets/gorsel/pilates_reformer.webp'),
   pilates: require('../../assets/gorsel/pilates.webp'),
   run: require('../../assets/gorsel/run.webp'),
   swim: require('../../assets/gorsel/swim.webp'),

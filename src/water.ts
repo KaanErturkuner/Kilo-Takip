@@ -14,7 +14,7 @@ export const WATER_PRESETS = [
 ];
 
 /** Günlük hedef için hazır seçenekler. */
-export const GOAL_PRESETS = [2000, 3000, 4000];
+export const GOAL_PRESETS = [2000, 3000, 4000, 5000];
 
 export const WATER_GOAL_MIN = 500;
 export const WATER_GOAL_MAX = 8000;

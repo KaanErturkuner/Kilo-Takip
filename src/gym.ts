@@ -37,9 +37,12 @@ export function dayLabel(day: string): string {
  * çevrilir. Kullanıcının kendi verdiği adlar tabloda yoktur, olduğu gibi görünür.
  */
 const DAY_KEYS: Record<string, string> = {
+  // Eski sürümlerin yazdığı adlar; artık kas gruplarıyla gösterilir
   'Üst Vücut': 'sport.day.upper',
   'Alt Vücut': 'sport.day.lower',
   'Tüm Vücut': 'sport.day.full',
+  'Göğüs & Kol': 'sport.day.chestArm',
+  'Sırt & Core': 'sport.day.backCore',
   'Göğüs & Sırt': 'sport.day.chestBack',
   'Omuz & Kol': 'sport.day.shoulderArm',
   'Bacak & Core': 'sport.day.legCore',
@@ -52,14 +55,14 @@ const DAY_KEYS: Record<string, string> = {
 };
 
 /**
- * Ekranda görünecek gün adı: "1. Üst Vücut B" → "Upper Body B".
+ * Ekranda görünecek gün adı: "1. Tüm Vücut B" → "Full Body B".
  * `dayLabel` ham adı verir (eşleştirme ve yeniden numaralama için); bu yalnızca gösterim.
  */
 export function dayTitle(day: string): string {
   const label = dayLabel(day ?? '');
   const direct = DAY_KEYS[label];
   if (direct) return t(direct);
-  // "Tüm Vücut A", "Üst Vücut B" gibi harf ekli adlar
+  // "Tüm Vücut A", "Bacak B" gibi harf ekli adlar
   const m = label.match(/^(.*\S)\s+([A-D])$/);
   if (m && DAY_KEYS[m[1]]) return `${t(DAY_KEYS[m[1]])} ${m[2]}`;
   return label;
@@ -67,7 +70,7 @@ export function dayTitle(day: string): string {
 
 /**
  * Program günü adından rapor türünü çıkarır. Program günleri artık
- * kişiye göre üretildiği için ("Üst Vücut A", "Göğüs & Sırt"…) sabit bir
+ * kişiye göre üretildiği için ("Tüm Vücut A", "Göğüs & Sırt"…) sabit bir
  * eşleme yerine ada bakıyoruz; tutmazsa "Diğer" olarak raporlanır.
  */
 export function typeFromDayName(day: string): string {

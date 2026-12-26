@@ -15,6 +15,7 @@ import { DIFFICULTIES, DisciplineKey } from '../programGen';
 import { buildPreset, Preset } from '../programPresets';
 import { themedStyles } from '../themeContext';
 import { ArtBodyweight, ArtGym, ArtHome } from './Art';
+import Gorsel from './Gorsel';
 import { Button, Chip, Muted } from './ui';
 
 const ART: Record<Place, (p: { size?: number }) => React.JSX.Element> = {
@@ -24,9 +25,16 @@ const ART: Record<Place, (p: { size?: number }) => React.JSX.Element> = {
 };
 
 /** Konumun görseli; öneri kartlarında kullanılır. */
-export function PlaceArt({ place, size = 48 }: { place: Place; size?: number }) {
+function PlaceArt({ place, size = 48 }: { place: Place; size?: number }) {
   const Art = ART[place];
   return <Art size={size} />;
+}
+
+/** Önerinin görseli: pilatesin kendi görselleri var, diğerleri konumunkini kullanır. */
+export function PresetArt({ preset, size = 48 }: { preset: Preset; size?: number }) {
+  if (preset.key === 'pilatesMat') return <Gorsel ad="pilates_mat" size={size} />;
+  if (preset.key === 'pilatesReformer') return <Gorsel ad="pilates_reformer" size={size} />;
+  return <PlaceArt place={preset.place} size={size} />;
 }
 
 /** Konumun kısa adı (Evde / Spor salonu / Vücut ağırlığı). */
@@ -92,7 +100,7 @@ export default function SportPlanSheet({
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
               >
-                <PlaceArt place={p.place} size={44} />
+                <PresetArt preset={p} size={44} />
                 <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <Text style={s.cardName}>{t(`sport.preset.${p.key}`)}</Text>
                   <Muted>{t('sport.plans.meta', { n: p.days, place: placeLabel(p.place) })}</Muted>

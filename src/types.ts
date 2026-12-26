@@ -96,7 +96,7 @@ export type Workout = {
   id: string;
   date: string; // 'YYYY-MM-DD'
   type: string; // WORKOUT_TYPES içindeki anahtar
-  /** Hangi program günü planlandı — kişinin kendi gün adı ("Üst Vücut A"). */
+  /** Hangi program günü planlandı — kişinin kendi gün adı ("Tüm Vücut A"). */
   programDay?: string;
   time?: string; // '18:30'
   duration?: number; // dakika

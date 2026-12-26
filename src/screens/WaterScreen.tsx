@@ -405,7 +405,8 @@ export default function WaterScreen({ back }: { back: () => void }) {
                   active={goal === g}
                   onPress={() => {
                     Keyboard.dismiss();
-                    setGoalText('');
+                    // Kaydedilir ve alana yazılır; kişi isterse oradan ince ayar yapar
+                    setGoalText(String(g));
                     updateSettings({ waterGoalMl: g });
                   }}
                 />

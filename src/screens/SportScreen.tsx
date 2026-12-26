@@ -22,7 +22,7 @@ import Screen from '../components/Screen';
 import SportArt from '../components/SportArt';
 import SportDayDetail from '../components/SportDayDetail';
 import SportFocusSheet from '../components/SportFocusSheet';
-import SportPlanSheet, { PlaceArt, placeLabel } from '../components/SportPlanSheet';
+import SportPlanSheet, { PresetArt, placeLabel } from '../components/SportPlanSheet';
 import WorkoutSheet from '../components/WorkoutSheet';
 import { Button, Chip, Field, KeyboardDoneBar, Muted, Row } from '../components/ui';
 import { Caution, exerciseName, Level } from '../exercises';
@@ -313,7 +313,7 @@ export default function SportScreen() {
                 accessibilityLabel={t(`sport.preset.${p.key}`)}
               >
                 <View style={s.popArt}>
-                  <PlaceArt place={p.place} size={72} />
+                  <PresetArt preset={p} size={84} />
                 </View>
                 <Text style={s.popName}>{t(`sport.preset.${p.key}`)}</Text>
                 <Muted>{t('sport.plans.meta', { n: p.days, place: placeLabel(p.place) })}</Muted>

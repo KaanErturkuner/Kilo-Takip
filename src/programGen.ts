@@ -26,7 +26,7 @@ function withText<T extends object>(base: T, prefix: string): T & { label: strin
   }) as T & { label: string; hint: string };
 }
 
-export type SplitKey = 'full' | 'upperLower' | 'ppl' | 'pplUpperLower' | 'bro' | 'arnold';
+export type SplitKey = 'full' | 'ppl' | 'bro' | 'arnold';
 export type CardioPref = 'none' | 'light' | 'moderate' | 'hiit';
 export type SessionMinutes = 30 | 45 | 60 | 75 | 90;
 
@@ -38,9 +38,7 @@ export const SPLITS: {
 }[] = [
   // Metinler `sport.split.<key>` / `.hint`
   withText({ key: 'full' as SplitKey, days: [2, 3, 4] }, 'sport.split.full'),
-  withText({ key: 'upperLower' as SplitKey, days: [2, 4, 6] }, 'sport.split.upperLower'),
   withText({ key: 'ppl' as SplitKey, days: [3, 6] }, 'sport.split.ppl'),
-  withText({ key: 'pplUpperLower' as SplitKey, days: [5] }, 'sport.split.pplUpperLower'),
   withText({ key: 'arnold' as SplitKey, days: [3, 6] }, 'sport.split.arnold'),
   withText({ key: 'bro' as SplitKey, days: [5, 6] }, 'sport.split.bro'),
 ];
@@ -91,8 +89,6 @@ const DEFAULT_CARDIO: CardioPref = 'none';
 /** Gün adı → o gün çalışılacak kas grupları (öncelik sırasıyla). */
 type DayTemplate = { name: string; muscles: Muscle[] };
 
-const UPPER: Muscle[] = ['chest', 'back', 'shoulder', 'triceps', 'biceps'];
-const LOWER: Muscle[] = ['quad', 'ham', 'glute', 'calf', 'core'];
 const PUSH: Muscle[] = ['chest', 'shoulder', 'triceps'];
 const PULL: Muscle[] = ['back', 'biceps', 'trap'];
 const LEG: Muscle[] = ['quad', 'ham', 'glute', 'calf'];
@@ -117,14 +113,6 @@ function template(split: SplitKey, days: number): DayTemplate[] {
     });
 
   switch (split) {
-    case 'upperLower':
-      return repeat(
-        [
-          { name: 'Üst Vücut', muscles: UPPER },
-          { name: 'Alt Vücut', muscles: LOWER },
-        ],
-        days
-      );
     case 'ppl':
       return repeat(
         [
@@ -134,14 +122,6 @@ function template(split: SplitKey, days: number): DayTemplate[] {
         ],
         days
       );
-    case 'pplUpperLower':
-      return ([
-        { name: 'Push', muscles: PUSH },
-        { name: 'Pull', muscles: PULL },
-        { name: 'Leg', muscles: [...LEG, 'core'] },
-        { name: 'Üst Vücut', muscles: UPPER },
-        { name: 'Alt Vücut', muscles: LOWER },
-      ] as DayTemplate[]).slice(0, days);
     case 'arnold':
       return repeat(
         [
@@ -283,13 +263,13 @@ export function generateProgram(opts: ProgramOptions): TrainingDay[] {
 // ---------------------------------------------------------------------------
 // Program stili sistemi
 //
-// Kurulumda sorulan ad "Program stili" — "bölünme" değil. Üç stil var ve her
+// Kurulumda sorulan ad "Program stili" — "bölünme" değil. İki stil var ve her
 // stil için önizlemede seçilecek alternatif günler üretilir. Kullanıcı her
-// slot için ayrı seçim yapar (ör. Üst 2 + Alt 3), bu yüzden üretici seçilmiş
+// slot için ayrı seçim yapar (ör. Göğüs 2 + Sırt 1), bu yüzden üretici seçilmiş
 // bir program değil seçenek havuzu döndürür.
 // ---------------------------------------------------------------------------
 
-export type ProgramStyle = 'full' | 'upperLower' | 'bodyPart';
+export type ProgramStyle = 'full' | 'bodyPart';
 
 /**
  * Kurulumda gösterilen soru başlığı (Türkçe varsayılan). Ekran geçerli dil
@@ -306,7 +286,6 @@ export const PROGRAM_STYLES: {
 }[] = [
   // Metinler `sport.style.<key>` / `.hint`
   withText({ key: 'full' as ProgramStyle, days: [2, 3, 4] }, 'sport.style.full'),
-  withText({ key: 'upperLower' as ProgramStyle, days: [2, 4, 6] }, 'sport.style.upperLower'),
   withText({ key: 'bodyPart' as ProgramStyle, days: [4] }, 'sport.style.bodyPart'),
 ];
 
@@ -314,7 +293,6 @@ export const PROGRAM_STYLE_LABELS: Record<ProgramStyle, string> = Object.defineP
   {} as Record<ProgramStyle, string>,
   {
     full: { enumerable: true, get: () => t('sport.style.full') },
-    upperLower: { enumerable: true, get: () => t('sport.style.upperLower') },
     bodyPart: { enumerable: true, get: () => t('sport.style.bodyPart') },
   }
 );
@@ -325,7 +303,7 @@ export const DIFFICULTIES: { key: Level; label: string; hint: string }[] = (
 ).map((key) => withText({ key }, `sport.difficulty.${key}`));
 
 /** Önizlemede bağımsız seçim yapılan grup. */
-export type DaySlot = 'gun' | 'ust' | 'alt' | 'chest' | 'back' | 'shoulder' | 'leg';
+export type DaySlot = 'gun' | 'chest' | 'back' | 'shoulder' | 'leg';
 
 /** Önizlemede seçilecek alternatifler. slot = bağımsız seçim yapılan grup. */
 export type DayOption = { slot: DaySlot; label: string; day: TrainingDay };
@@ -395,33 +373,6 @@ export const STYLE_PLANS: Record<ProgramStyle, SlotPlan[]> = {
         { group: 'shoulder', count: 1 },
         { group: 'biceps', count: 1 },
         { group: 'triceps', count: 1 },
-      ],
-    },
-  ],
-  upperLower: [
-    // Üst gün: büyük kaslara 2, küçük kaslara 2.
-    {
-      slot: 'ust',
-      dayName: 'Üst Vücut',
-      labelBase: 'Üst',
-      versions: 3,
-      groups: [
-        { group: 'chest', count: 2 },
-        { group: 'back', count: 2 },
-        { group: 'shoulder', count: 2 },
-        { group: 'biceps', count: 2 },
-        { group: 'triceps', count: 2 },
-      ],
-    },
-    // Alt gün: üst bacak 3, alt bacak 1.
-    {
-      slot: 'alt',
-      dayName: 'Alt Vücut',
-      labelBase: 'Alt',
-      versions: 3,
-      groups: [
-        { group: 'legUpper', count: 3 },
-        { group: 'calf', count: 1 },
       ],
     },
   ],
@@ -613,7 +564,6 @@ export type StyleOptionsInput = {
  * Önizlemede gösterilecek alternatif günleri üretir.
  *
  * `full` → 4 versiyon ("Versiyon 1…4", hepsi tek slot).
- * `upperLower` → 3 üst + 3 alt ("Üst 1", "Alt 1", "Üst 2"…).
  * `bodyPart` → her bölge için 2 seçenek.
  *
  * Her slot bağımsız seçilir; seçimlerden program kurmak için
@@ -729,16 +679,15 @@ const DISCIPLINE_DAYS: Record<DisciplineKey, DisciplineDay[]> = {
   ],
   calisthenicsSplit: [
     {
-      name: 'Üst Vücut',
+      name: 'Göğüs & Kol',
       groups: [
         { group: 'chest', count: 2 },
-        { group: 'back', count: 2 },
         { group: 'shoulder', count: 1 },
         { group: 'triceps', count: 2 },
       ],
     },
-    { name: 'Alt Vücut', groups: [{ group: 'legUpper', count: 3 }, { group: 'calf', count: 1 }] },
-    { name: 'Core', groups: [{ group: 'core', count: 4 }] },
+    { name: 'Sırt & Core', groups: [{ group: 'back', count: 2 }, { group: 'core', count: 4 }] },
+    { name: 'Bacak', groups: [{ group: 'legUpper', count: 3 }, { group: 'calf', count: 1 }] },
   ],
   pilatesMat: [{ name: 'Mat', groups: [{ group: 'core', count: 4 }, { group: 'legUpper', count: 2 }] }],
   pilatesReformer: [
