@@ -33,7 +33,7 @@ jobs:
       - run: npx expo export --platform web --output-dir dist
       - run: cp -r site dist/destek
       # Yönetici paneli: sayfa herkese açık, veriyi sunucu yalnızca yöneticiye verir
-      - run: cp -r admin dist/yonetim
+      - run: cp -r admin dist/yonetim && node scripts/panel-data.cjs > dist/yonetim/data.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

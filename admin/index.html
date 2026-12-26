@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://dyfozrwsdrlilffewjci.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://dyfozrwsdrlilffewjci.supabase.co; base-uri 'none'; form-action 'none'">
   <title>Kilo Takip — Yönetim</title>
   <style>
     :root {
@@ -65,6 +65,14 @@
     .tag.bad { background:none; border:1px solid var(--bad); color:var(--bad); }
     .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
     pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; color:var(--dim); max-height:260px; overflow:auto; }
+    fieldset { border:1px solid var(--border); border-radius:12px; margin:0 0 12px; padding:12px; min-width:0; }
+    legend { font-weight:700; padding:0 6px; }
+    .line { display:grid; gap:6px; margin-bottom:8px; align-items:center; }
+    .line.ex { grid-template-columns:minmax(0,3fr) minmax(0,1.4fr) minmax(0,2fr) auto; }
+    .line.fd { grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto; }
+    .line input { margin:0; padding:8px; }
+    svg { width:100%; height:auto; display:block; }
+    @media (max-width:560px) { .line.ex { grid-template-columns:1fr 1fr auto; } .line.fd { grid-template-columns:1fr 1fr auto; } .line input:first-child { grid-column:1/-1; } }
     #login { max-width:380px; margin:12vh auto 0; }
   </style>
 </head>

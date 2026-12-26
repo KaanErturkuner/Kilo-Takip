@@ -10,7 +10,7 @@ import {
 } from './src/components/Icons';
 import { AlertHost } from './src/alert';
 import ErrorBoundary from './src/components/ErrorBoundary';
-import { registerDevice, showMessages } from './src/device';
+import { CoachActions, registerDevice, showMessages } from './src/device';
 import { flushErrors, installErrorHandlers } from './src/errorReport';
 import { newHealthWeights } from './src/healthWeights';
 import { readHealthWeights, requestWeightPermission } from './src/health';
@@ -159,7 +159,7 @@ function Inner() {
 }
 
 function Shell() {
-  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions, importWeights } = useStore();
+  const { ready, settings, water, updateSettings, plan, dietLogs, weights, workouts, applyWidgetActions, importWeights, setPlan } = useStore();
   const { lang: widgetLang } = useLang();
   const { user } = useAuth();
   const owner = user?.id ?? '';
@@ -218,12 +218,30 @@ function Shell() {
     return () => sub.remove();
   }, [ready, settings.healthWeight, importWeights]);
 
+  // Koç paylaşımı ve koçun gönderdikleri; pencere açıkken güncel kayıt kullanılsın diye ref
+  const coachRef = useRef<CoachActions | null>(null);
+  useEffect(() => {
+    coachRef.current = {
+      sharing: settings.coachShare === true,
+      share: () => updateSettings({ coachShare: true }),
+      applyProgram: (program) => {
+        if (!plan) return false;
+        setPlan({ ...plan, program });
+        return true;
+      },
+      applyMenu: (weekMenu) => {
+        updateSettings({ weekMenu });
+        return true;
+      },
+    };
+  });
+
   // Yöneticinin gönderdiği mesajlar ve bildirim adresi: açılışta ve uygulamaya dönüşte.
   useEffect(() => {
     if (!ready || !owner) return;
     const run = () => {
       void registerDevice(owner);
-      void showMessages();
+      void showMessages(() => coachRef.current!);
     };
     run();
     // İlk açılışta bildirim izni birkaç saniye sonra verilir
@@ -233,7 +251,7 @@ function Shell() {
     });
     // Uygulama açıkken gelen bildirimin mesajı da hemen gösterilir
     const push = Notifications.addNotificationReceivedListener((n) => {
-      if (n.request.content.data?.message) void showMessages();
+      if (n.request.content.data?.message) void showMessages(() => coachRef.current!);
     });
     return () => {
       push.remove();

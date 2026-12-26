@@ -408,6 +408,23 @@ export default function SettingsScreen() {
         </MosaicTile>
       </Mosaic>
 
+      <Section title={t('rev.coach.title')} Icon={IconSport} />
+      <Mosaic>
+        <MosaicTile span="full">
+          <View style={s.noteRow}>
+            <Muted style={{ flex: 1 }}>{t('rev.coach.shareDesc')}</Muted>
+            <Switch
+              value={settings.coachShare === true}
+              onValueChange={(v) => updateSettings({ coachShare: v })}
+              accessibilityRole="switch"
+              accessibilityLabel={t('rev.coach.title')}
+              accessibilityState={{ checked: settings.coachShare === true }}
+              trackColor={{ false: colors.border, true: colors.accentDeep }}
+            />
+          </View>
+        </MosaicTile>
+      </Mosaic>
+
       {/* Yapay zekâ izni: açmak onay penceresini açar, kapatmak gönderimi hemen durdurur */}
       <Section title={t('aiConsent.settingsTitle')} Icon={IconSparkle} />
       <Mosaic>

@@ -4,7 +4,8 @@
 -- Yetki yalnızca burada denetlenir: her admin_* işlevi önce assert_admin çağırır.
 -- Yönetici eklemek için (panelden yapılamaz, bilerek):
 --   insert into public.admins (user_id) values ('<kullanıcı kimliği>');
--- Kilo, öğün, tahlil gibi kayıtların içeriği hiçbir işlevden dönmez; yalnızca sayıları döner.
+-- Kayıt içeriği yalnızca kişi uygulamada koç paylaşımını açtıysa (settings.coachShare)
+-- admin_person ile döner; tahlil ve vücut ölçüsü hiç dönmez. Öbürlerinde yalnızca sayılar vardır.
 
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
@@ -34,6 +35,21 @@ create table if not exists public.message_recipients (
   read_at    timestamptz,
   primary key (message_id, user_id)
 );
+-- 'info' düz mesaj, 'share' koç paylaşımı isteği
+alter table public.messages add column if not exists kind text not null default 'info';
+-- Koçun gönderdiği program (program) ya da haftalık diyet listesi (menu)
+create table if not exists public.coach_assignments (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  kind       text not null check (kind in ('program', 'menu')),
+  payload    jsonb not null,
+  note       text,
+  status     text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'replaced')),
+  decided_at timestamptz
+);
+alter table public.coach_assignments enable row level security;
+revoke all on public.coach_assignments from anon, authenticated;
 create index if not exists message_recipients_user on public.message_recipients (user_id) where read_at is null;
 -- Expo'ya giden her istek (en çok 100 adres) ve sonucu
 create table if not exists public.push_batches (
@@ -87,10 +103,11 @@ returns void language sql security definer set search_path = '' as $$
   delete from public.user_devices d where d.user_id = auth.uid() and d.device = p_device;
 $$;
 
-create or replace function public.my_messages()
-returns table (id bigint, title text, body text)
+drop function if exists public.my_messages();
+create function public.my_messages()
+returns table (id bigint, title text, body text, kind text)
 language sql stable security definer set search_path = '' as $$
-  select m.id, m.title, m.body
+  select m.id, m.title, m.body, m.kind
   from public.message_recipients r join public.messages m on m.id = r.message_id
   where r.user_id = auth.uid() and r.read_at is null and m.created_at > now() - interval '30 days'
   order by m.id limit 5;
@@ -100,6 +117,24 @@ create or replace function public.read_message(p_id bigint)
 returns void language sql security definer set search_path = '' as $$
   update public.message_recipients r set read_at = now()
   where r.user_id = auth.uid() and r.message_id = p_id and r.read_at is null;
+$$;
+
+create or replace function public.shares_with_coach(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select a.data -> 'settings' -> 'coachShare' = 'true'::jsonb from public.app_data a where a.user_id = p_user), false);
+$$;
+
+create or replace function public.my_assignments()
+returns table (id bigint, kind text, payload jsonb, note text)
+language sql stable security definer set search_path = '' as $$
+  select a.id, a.kind, a.payload, a.note from public.coach_assignments a
+  where a.user_id = auth.uid() and a.status = 'pending' order by a.id limit 4;
+$$;
+
+create or replace function public.answer_assignment(p_id bigint, p_accept boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.coach_assignments a set status = case when p_accept then 'accepted' else 'declined' end, decided_at = now()
+  where a.id = p_id and a.user_id = auth.uid() and a.status = 'pending';
 $$;
 
 -- ------------------------------------------------------------ panel tarafı
@@ -152,6 +187,7 @@ begin
            a.seen, a.banned,
            exists (select 1 from public.admins x where x.user_id = u.id) as admin,
            exists (select 1 from public.ai_blocked b where b.user_id = u.id) as ai_blocked,
+           public.shares_with_coach(u.id) as shares,
            (select coalesce(jsonb_agg(jsonb_build_object('platform', d.platform, 'version', d.version,
                      'push', d.token is not null, 'seen', d.last_seen) order by d.last_seen desc), '[]')
               from public.user_devices d where d.user_id = u.id) as devices,
@@ -165,6 +201,42 @@ begin
               where p.user_id = u.id) as counts
     from auth.users u join public.admin_activity a on a.user_id = u.id
     order by a.seen desc limit 1000) t);
+end; $$;
+
+-- Koç paylaşımı açık kişinin ayrıntısı
+create or replace function public.admin_person(p_user uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  d jsonb;
+  -- Bozuk kayıtta dizi olmayan alan boş sayılır
+  v_weights jsonb; v_diet jsonb; v_gym jsonb;
+begin
+  perform public.assert_admin();
+  if not public.shares_with_coach(p_user) then raise exception 'Bu kişi koç paylaşımını açmamış'; end if;
+  select a.data into d from public.app_data a where a.user_id = p_user;
+  v_weights := case when jsonb_typeof(d -> 'weights') = 'array' then d -> 'weights' else '[]' end;
+  v_diet    := case when jsonb_typeof(d -> 'dietLogs') = 'array' then d -> 'dietLogs' else '[]' end;
+  v_gym     := case when jsonb_typeof(d -> 'gymSessions') = 'array' then d -> 'gymSessions' else '[]' end;
+  return jsonb_build_object(
+    'profile', (select coalesce(jsonb_object_agg(s.key, s.value), '{}') from jsonb_each(d -> 'settings') s where s.key in
+       ('goal','pace','targetWeight','heightCm','age','sex','activity','weeklySportGoal','waterGoalMl')),
+    'targets', d -> 'plan' -> 'targets',
+    'program', d -> 'plan' -> 'program',
+    'menu',    d -> 'settings' -> 'weekMenu',
+    'weights', (select coalesce(jsonb_agg(jsonb_build_object('date', w.date, 'kg', w.kg) order by w.date), '[]')
+                from (select x ->> 'date' as date, x -> 'kg' as kg from jsonb_array_elements(v_weights) x order by 1 desc limit 120) w),
+    'diet',    (select coalesce(jsonb_agg(jsonb_build_object('date', w.date, 'items', w.items) order by w.date desc), '[]')
+                from (select x ->> 'date' as date, (select coalesce(jsonb_agg(i), '[]')
+                         from jsonb_path_query(x, 'lax $.meals[*].items[*]') i) as items
+                      from jsonb_array_elements(v_diet) x order by 1 desc limit 14) w),
+    'gym',     (select coalesce(jsonb_agg(jsonb_build_object('date', w.date, 'day', w.day, 'sets', w.sets) order by w.date desc), '[]')
+                from (select x ->> 'date' as date, x ->> 'programDay' as day, (select coalesce(jsonb_agg(jsonb_build_object(
+                         'exercise', i -> 'exercise', 'weight', i -> 'weight', 'reps', i -> 'reps')), '[]')
+                         from jsonb_path_query(x, 'lax $.sets[*]') i) as sets
+                      from jsonb_array_elements(v_gym) x order by 1 desc limit 15) w),
+    'assigned',(select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'kind', a.kind, 'created_at', a.created_at, 'status', a.status,
+                         'decided_at', a.decided_at) order by a.id desc), '[]')
+                from (select * from public.coach_assignments c where c.user_id = p_user order by c.id desc limit 10) a));
 end; $$;
 
 create or replace function public.admin_errors()
@@ -219,7 +291,8 @@ begin
     from public.admin_recipients(p_audience, p_user) r);
 end; $$;
 
-create or replace function public.admin_send(p_title text, p_body text, p_audience text, p_user uuid default null)
+drop function if exists public.admin_send(text, text, text, uuid);
+create or replace function public.admin_send(p_title text, p_body text, p_audience text, p_user uuid default null, p_kind text default 'info')
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   v_id    bigint;
@@ -231,7 +304,8 @@ begin
   if length(v_title) not between 1 and 80 or length(v_body) not between 1 and 500 then
     raise exception 'Başlık 1–80, metin 1–500 karakter olmalı';
   end if;
-  insert into public.messages (title, body, audience) values (v_title, v_body, p_audience) returning id into v_id;
+  insert into public.messages (title, body, audience, kind)
+    values (v_title, v_body, p_audience, case when p_kind = 'share' then 'share' else 'info' end) returning id into v_id;
   insert into public.message_recipients (message_id, user_id) select v_id, r from public.admin_recipients(p_audience, p_user) r;
   if not found then raise exception 'Bu seçime uyan kullanıcı yok'; end if;
 
@@ -249,6 +323,24 @@ begin
                from unnest(v_batch) with ordinality x(token, i)),
       timeout_milliseconds := 20000));
   end loop;
+  return v_id;
+end; $$;
+
+-- Program ya da diyet listesi gönderir; kişi uygulamada onaylayınca geçerli olur
+create or replace function public.admin_assign(p_user uuid, p_kind text, p_payload jsonb, p_note text default null)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare v_id bigint;
+begin
+  perform public.assert_admin();
+  if not public.shares_with_coach(p_user) then raise exception 'Bu kişi koç paylaşımını açmamış'; end if;
+  if p_payload is null or length(p_payload::text) > 200000 then raise exception 'İçerik boş ya da çok uzun'; end if;
+  -- Aynı türde yanıtlanmamış eski gönderinin yerine geçer
+  update public.coach_assignments a set status = 'replaced', decided_at = now()
+    where a.user_id = p_user and a.kind = p_kind and a.status = 'pending';
+  insert into public.coach_assignments (user_id, kind, payload, note)
+    values (p_user, p_kind, p_payload, nullif(left(btrim(coalesce(p_note, '')), 300), '')) returning id into v_id;
+  perform public.admin_send(case p_kind when 'program' then 'Yeni antrenman programın var' else 'Yeni diyet listen var' end,
+    'İncelemek ve uygulamak için uygulamayı aç.', 'user', p_user);
   return v_id;
 end; $$;
 
@@ -336,15 +428,16 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
            and (p.proname like 'admin\_%' or p.proname in
-                ('assert_admin','settle_pushes','register_device','forget_device','my_messages','read_message')) loop
+                ('assert_admin','settle_pushes','shares_with_coach','my_assignments','answer_assignment','register_device','forget_device','my_messages','read_message')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
 grant execute on function
-  public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.read_message(bigint),
+  public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean), public.read_message(bigint),
   public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
-  public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid)
+  public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
+  public.admin_person(uuid), public.admin_assign(uuid, text, jsonb, text)
   to authenticated;
 
 -- Panel açılmasa da teslim sonuçları okunur ve eski adresler temizlenir

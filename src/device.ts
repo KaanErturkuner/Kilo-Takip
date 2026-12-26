@@ -2,10 +2,12 @@ import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 import { Alert } from './alert';
+import { Assignment, readMenu, readProgram } from './coach';
 import { t } from './i18n';
 import { ensureChannel } from './notifications';
 import { KEYS, load, save } from './storage';
 import { supabase } from './supabase';
+import { TrainingDay, WeekMenu } from './types';
 import { uid } from './utils';
 
 /**
@@ -75,25 +77,90 @@ export async function forgetDevice(): Promise<void> {
   }
 }
 
-type Message = { id: number; title: string; body: string };
+type Message = { id: number; title: string; body: string; kind?: string };
+
+export type CoachActions = {
+  sharing: boolean;
+  share: () => void;
+  applyProgram: (program: TrainingDay[]) => boolean;
+  applyMenu: (menu: WeekMenu) => boolean;
+};
+
+/** "Sonra" denen gönderiler uygulama yeniden açılana kadar sorulmaz. */
+const later = new Set<number>();
+
+type Choice = { text: string; value: string; style?: 'cancel' | 'destructive' };
+
+/** Seçilen düğmeyi döndürür; pencere başka bir uyarı yüzünden kapanırsa null. */
+const ask = (title: string, body: string, choices: Choice[]) =>
+  new Promise<string | null>((resolve) =>
+    Alert.alert(
+      title,
+      body,
+      choices.map((c) => ({ text: c.text, style: c.style, onPress: () => resolve(c.value) })),
+      // Android'de başka bir uyarı bunu kapatabilir
+      { cancelable: false, onDismiss: () => resolve(null) }
+    )
+  );
+
+/** Koçun gönderdikleri: kişi onaylamadan mevcut program ya da diyet değişmez. */
+async function showAssignments(coach: () => CoachActions): Promise<void> {
+  const { data } = await supabase.rpc('my_assignments');
+  for (const a of (data ?? []) as Assignment[]) {
+    if (later.has(a.id)) continue;
+    const program = a.kind === 'program' ? readProgram(a.payload) : null;
+    const menu = a.kind === 'menu' ? readMenu(a.payload) : null;
+    // Bu sürümün tanımadığı içerik bekler; sonraki sürüm gösterir
+    if (!program && !menu) continue;
+    const summary = program
+      ? program.map((d) => `${d.day}: ${d.exercises.length}`).join('\n')
+      : t('rev.coach.menuDays', { n: Object.keys(menu ?? {}).length });
+    const choice = await ask(
+      t(program ? 'rev.coach.newProgram' : 'rev.coach.newMenu'),
+      [a.note, summary, t(program ? 'rev.coach.replacesProgram' : 'rev.coach.replacesMenu')].filter(Boolean).join('\n\n'),
+      [
+        { text: t('rev.coach.later'), value: 'later', style: 'cancel' },
+        { text: t('rev.coach.decline'), value: 'no', style: 'destructive' },
+        { text: t('rev.coach.apply'), value: 'yes' },
+      ]
+    );
+    if (choice === null || !coach().sharing) return;
+    if (choice === 'later') {
+      later.add(a.id);
+      continue;
+    }
+    if (choice === 'yes' && !(program ? coach().applyProgram(program) : coach().applyMenu(menu!))) {
+      later.add(a.id);
+      await ask(t('rev.coach.newProgram'), t('rev.coach.noPlan'), [{ text: t('common.ok'), value: 'ok' }]);
+      continue;
+    }
+    // Yanıt ağa takılırsa aynı oturumda ikinci kez sorulmasın
+    later.add(a.id);
+    await supabase.rpc('answer_assignment', { p_id: a.id, p_accept: choice === 'yes' });
+  }
+}
 
 /** Okunmamış mesajları sırayla gösterir; kapatılan mesaj okundu sayılır. */
-export async function showMessages(): Promise<void> {
+export async function showMessages(coach: () => CoachActions): Promise<void> {
   if (showing) return;
   showing = true;
   try {
     const { data } = await supabase.rpc('my_messages');
     for (const m of (data ?? []) as Message[]) {
-      // Android'de başka bir uyarı bunu kapatabilir: okundu sayılmaz, sonra yeniden gösterilir
-      const read = await new Promise<boolean>((resolve) =>
-        Alert.alert(m.title, m.body, [{ text: t('common.ok'), onPress: () => resolve(true) }], {
-          cancelable: false,
-          onDismiss: () => resolve(false),
-        })
+      const request = m.kind === 'share' && !coach().sharing;
+      const choice = await ask(
+        m.title,
+        request ? `${m.body}\n\n${t('rev.coach.shareDesc')}` : m.body,
+        request
+          ? [{ text: t('rev.coach.notNow'), value: 'no', style: 'cancel' }, { text: t('rev.coach.share'), value: 'yes' }]
+          : [{ text: t('common.ok'), value: 'ok' }]
       );
-      if (!read) break;
+      // Kendiliğinden kapandıysa okundu sayılmaz, sonra yeniden gösterilir
+      if (choice === null) return;
+      if (choice === 'yes') coach().share();
       await supabase.rpc('read_message', { p_id: m.id });
     }
+    if (coach().sharing) await showAssignments(coach);
   } catch {
     // ağ yoksa bir sonraki açılışta denenir
   } finally {

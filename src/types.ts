@@ -445,6 +445,8 @@ export type Settings = {
   country?: string;
   /** Apple Sağlık / Health Connect'ten adım okuma izni verildi mi. */
   stepsConnected?: boolean;
+  /** Koç paylaşımı: açıkken yönetici hedef, kilo, öğün ve antrenmanı görür, program gönderebilir. Sunucu bu alana bakar. */
+  coachShare?: boolean;
   /** Kilo kayıtları Apple Sağlık / Health Connect'ten alınsın mı. */
   healthWeight?: boolean;
   /** Sağlık'tan alınıp kullanıcının sildiği günler; yeniden eklenmez. */

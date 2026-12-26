@@ -8,6 +8,7 @@ const $ = (q) => document.querySelector(q);
 // Oturum yalnızca bu sekmede durur, sekme kapanınca biter
 let session = JSON.parse(sessionStorage.getItem(STORE) || 'null');
 let tab = 'overview';
+let person = null; // ayrıntısı açık kişi {id, label}
 let draft = { audience: 'all', user: null, title: '', body: '' };
 
 const el = (tag, props = {}, ...kids) => {
@@ -89,7 +90,205 @@ function bars(title, days, key) {
   return div('card', el('h2', { textContent: title }), chart, div('row dim', el('span', { textContent: '30 gün önce' }), el('span', { textContent: `Toplam ${total}` }), el('span', { textContent: 'Bugün' })));
 }
 
+// Uygulamadaki hareket ve besin havuzu (yayında scripts/panel-data.cjs üretir)
+let pool = null;
+async function loadPool() {
+  if (pool) return pool;
+  try { pool = await (await fetch('data.json')).json(); } catch { return { exercises: [], foods: [] }; }
+  document.body.append(
+    el('datalist', { id: 'exercises' }, pool.exercises.map((n) => el('option', { value: n }))),
+    el('datalist', { id: 'foods' }, pool.foods.map((f) => el('option', { value: f[0] }))));
+  return pool;
+}
+
+const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const MEALS = ['Kahvaltı', 'Öğle', 'Akşam', 'Ara öğün'];
+const GOAL = { lose: 'Kilo vermek', maintain: 'Kiloyu korumak', muscle: 'Kas kazanmak', gain: 'Kilo almak' };
+const r1 = (n) => Math.round(n * 10) / 10;
+const sum = (items, k) => items.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+const input = (value, label, on, props = {}) => {
+  const n = el('input', { value: value ?? '', placeholder: label, ...props });
+  n.setAttribute('aria-label', label);
+  if (props.listId) n.setAttribute('list', props.listId);
+  n.oninput = () => on(n.value);
+  return n;
+};
+const small = (text, onclick, label) => { const b = el('button', { type: 'button', textContent: text, onclick }); if (label) b.setAttribute('aria-label', label); return b; };
+
+function weightChart(ws, target) {
+  if (ws.length < 2) return div('dim', 'Grafik için en az iki tartı gerekiyor.');
+  const NS = 'http://www.w3.org/2000/svg', W = 600, H = 180;
+  const at = ws.map((w) => +new Date(w.date)), kg = ws.map((w) => +w.kg);
+  const all = target ? [...kg, target] : kg;
+  const lo = Math.min(...all) - 0.5, hi = Math.max(...all) + 0.5;
+  const x = (t) => 44 + ((t - at[0]) / (at.at(-1) - at[0] || 1)) * (W - 56);
+  const y = (v) => 10 + ((hi - v) / (hi - lo)) * (H - 34);
+  const node = (tag, a, text) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (text) n.textContent = text; return n; };
+  const svg = node('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Kilo: ${kg[0]} kilodan ${kg.at(-1)} kiloya` });
+  const label = (t, px, py, anchor = 'start') => node('text', { x: px, y: py, fill: 'var(--dim)', 'font-size': 13, 'text-anchor': anchor }, t);
+  if (target) svg.append(node('line', { x1: 44, x2: W - 12, y1: y(target), y2: y(target), stroke: 'var(--good)', 'stroke-dasharray': '6 5' }), label('Hedef', 48, y(target) - 5));
+  svg.append(
+    node('polyline', { points: ws.map((_, i) => `${x(at[i])},${y(kg[i])}`).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }),
+    label(r1(hi - 0.5), 0, 18), label(r1(lo + 0.5), 0, H - 26),
+    label(new Date(at[0]).toLocaleDateString('tr-TR'), 44, H - 4), label(new Date(at.at(-1)).toLocaleDateString('tr-TR'), W - 12, H - 4, 'end'));
+  return svg;
+}
+
+/** Yalnızca gönderilenler kartı yenilenir: öbür düzenleyicideki taslak kaybolmasın. */
+const sentCard = (assigned) => el('div', { id: 'sent', className: 'card' }, el('h2', { textContent: 'Gönderdiklerin' }), assigned.length ? assigned.map((a) => div('row',
+  el('span', { textContent: `${a.kind === 'program' ? 'Program' : 'Diyet listesi'}: ${{ pending: 'yanıt bekliyor', accepted: 'uygulandı', declined: 'reddedildi', replaced: 'yenisi gönderildi' }[a.status]}` }),
+  div('dim', when(a.decided_at ?? a.created_at)))) : div('dim', 'Henüz bir şey göndermedin.'));
+async function refreshSent() {
+  const p = await rpc('admin_person', { p_user: person.id });
+  $('#sent')?.replaceWith(sentCard(p.assigned));
+}
+
+/** Göndermeden önceki ortak kısım: not alanı ve düğme. */
+function sender(kind, read) {
+  const note = input('', 'Not (isteğe bağlı)', () => {}, { maxLength: 300 });
+  const b = el('button', { type: 'button', className: 'main', textContent: 'Gönder', onclick: async () => {
+    let payload;
+    try { payload = read(); } catch (err) { return fail(err); }
+    if (!payload) return fail(new Error('Önce en az bir satır ekle.'));
+    if (!confirm(`${person.label} kişisine gönderilsin mi? Uygulamada onaylayınca eskisinin yerine geçer.`)) return;
+    b.disabled = true;
+    try { await rpc('admin_assign', { p_user: person.id, p_kind: kind, p_payload: payload, p_note: note.value }); note.value = ''; fail(new Error('')); await refreshSent(); } catch (err) { fail(err); }
+    b.disabled = false;
+  } });
+  return [el('label', {}, 'Not', note), b];
+}
+
+function programEditor(start) {
+  const days = (Array.isArray(start) ? start : []).map((d) => ({ ...d, exercises: (d.exercises ?? []).map((e) => ({ ...e })) }));
+  const box = el('div');
+  const draw = () => box.replaceChildren(...days.map((d, i) => el('fieldset', {},
+    el('legend', { textContent: `${i + 1}. antrenman günü` }),
+    div('row', input(d.day, 'Gün adı', (v) => (d.day = v), { maxLength: 60 }), small('Günü sil', () => { days.splice(i, 1); draw(); })),
+    el('p'),
+    d.exercises.map((e, j) => div('line ex',
+      input(e.name, 'Hareket', (v) => (e.name = v), { listId: 'exercises', maxLength: 80 }),
+      e.minutes ? input(e.minutes, 'Dakika', (v) => (e.minutes = v), { maxLength: 10 }) : input(e.sets, 'Set (3 x 8–12)', (v) => (e.sets = v), { maxLength: 40 }),
+      input(e.note, 'Not', (v) => (e.note = v), { maxLength: 300 }),
+      small('✕', () => { d.exercises.splice(j, 1); draw(); }, 'Hareketi sil'))),
+    small('+ Hareket', () => { d.exercises.push({ name: '', sets: '', rpe: '', start: '', note: '' }); draw(); }))));
+  draw();
+  return el('details', {}, el('summary', { className: 'name', textContent: 'Antrenman programı hazırla' }),
+    div('dim', 'Kişinin şu anki programı üzerinden düzenlersin.'), box,
+    div('actions', small('+ Gün', () => { days.push({ day: `${days.length + 1}. gün`, exercises: [], cardio: null }); draw(); })), el('p'),
+    sender('program', () => {
+      const out = days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => (e.name ?? '').trim()) })).filter((d) => d.exercises.length || d.cardio);
+      return out.length ? out : null;
+    }));
+}
+
+function menuEditor(start, target) {
+  const menu = {};
+  for (let d = 0; d < 7; d++) for (const m of MEALS) menu[d] = { ...menu[d], [m]: (start?.[d]?.[m] ?? []).map((f) => ({ ...f })) };
+  let day = 0;
+  const box = el('div');
+  const draw = () => {
+    const all = MEALS.flatMap((m) => menu[day][m]);
+    const total = div('dim');
+    const count = () => {
+      const now = MEALS.flatMap((m) => menu[day][m]);
+      total.textContent = `Gün toplamı: ${Math.round(sum(now, 'kcal'))} kcal · P ${r1(sum(now, 'p'))} · K ${r1(sum(now, 'c'))} · Y ${r1(sum(now, 'f'))}${target ? ` (hedef ${target.kcal} kcal)` : ''}`;
+    };
+    count();
+    const line = (m, f, j) => {
+      const part = /^(.*?)\s+(\d+(?:[.,]\d+)?)\s*(g|ml|adet)$/.exec(f.name ?? '');
+      let base = part ? part[1] : f.name ?? '', amount = part ? Number(part[2].replace(',', '.')) : null, unit = part?.[3] ?? 'g';
+      // Miktar değişince bu değerler ölçeklenir: havuzdaki besin ya da satırın ilk hâli
+      let from = part ? { ...f, amount } : null;
+      const inPool = () => pool?.foods.find((x) => x[0] === base);
+      const kcal = input(f.kcal, 'kcal', (v) => { f.kcal = Number(v) || 0; count(); }, { type: 'number', min: 0, max: 5000 });
+      const scale = () => {
+        if (from && amount) {
+          const k = amount / from.amount;
+          Object.assign(f, { kcal: Math.round(from.kcal * k), p: r1(from.p * k), c: r1(from.c * k), f: r1(from.f * k) });
+          for (const x of ['fiber', 'sugar', 'sodium']) if (typeof from[x] === 'number') f[x] = r1(from[x] * k);
+          kcal.value = f.kcal;
+        }
+        f.name = amount ? `${base} ${amount} ${unit}` : base;
+        count();
+      };
+      const qty = input(amount ?? '', 'Miktar', (v) => { amount = Number(v) || null; scale(); }, { type: 'number', min: 0, step: 'any' });
+      return div('line fd',
+        input(base, 'Besin', (v) => {
+          base = v.trim();
+          for (const x of ['fiber', 'sugar', 'sodium']) delete f[x];
+          const def = inPool();
+          if (def) {
+            // Birim değişmiş olabilir (g → adet): miktar besinin kendi porsiyonundan başlar
+            [, unit, amount] = def;
+            from = { kcal: def[3], p: def[4], c: def[5], f: def[6], amount };
+            qty.value = amount;
+          } else {
+            from = null;
+            Object.assign(f, { kcal: 0, p: 0, c: 0, f: 0 });
+            kcal.value = '';
+          }
+          scale();
+        }, { listId: 'foods', maxLength: 100 }), qty, kcal,
+        small('✕', () => { menu[day][m].splice(j, 1); draw(); }, 'Besini sil'));
+    };
+    box.replaceChildren(
+      el('nav', {}, DAYS.map((n, i) => { const b = small(SHORT[i], () => { day = i; draw(); }, n); if (i === day) b.setAttribute('aria-current', 'page'); return b; })),
+      ...MEALS.map((m) => el('fieldset', {}, el('legend', { textContent: m }), menu[day][m].map((f, j) => line(m, f, j)),
+        small('+ Besin', () => { menu[day][m].push({ name: '', kcal: 0, p: 0, c: 0, f: 0 }); draw(); }))),
+      total,
+      div('actions', small('Bu günü bütün haftaya kopyala', () => {
+        if (!confirm('Öbür günlerin yerine bu gün yazılsın mı?')) return;
+        for (let d = 0; d < 7; d++) if (d !== day) menu[d] = structuredClone(menu[day]);
+        draw();
+      })), el('p'));
+    if (!all.length) box.append(div('dim', 'Bu gün boş.'));
+  };
+  draw();
+  return el('details', {}, el('summary', { className: 'name', textContent: 'Diyet listesi hazırla' }),
+    div('dim', 'Kişinin şu anki haftalık programı üzerinden düzenlersin. Miktar birimi listeden seçilen besine göredir (g, ml, adet).'), box,
+    sender('menu', () => {
+      const out = {};
+      for (let d = 0; d < 7; d++) for (const m of MEALS) {
+        const items = menu[d][m].filter((f) => (f.name ?? '').trim());
+        const odd = items.find((f) => f.kcal > 5000);
+        if (odd) throw new Error(`${DAYS[d]}: "${odd.name}" ${odd.kcal} kcal görünüyor, miktarını kontrol et.`);
+        if (items.length) (out[d] ??= {})[m] = items;
+      }
+      return Object.keys(out).length ? out : null;
+    }));
+}
+
 const views = {
+  async person() {
+    const [p] = await Promise.all([rpc('admin_person', { p_user: person.id }), loadPool()]);
+    const s = p.profile, ws = p.weights, last = ws.at(-1), first = ws[0], target = Number(s.targetWeight) || null;
+    const left = last && target ? r1(last.kg - target) : null;
+    const month = last && ws.filter((w) => new Date(last.date) - new Date(w.date) <= 30 * 864e5)[0];
+    const line = (k, v) => v != null && v !== '' && div('row', el('span', { className: 'dim', textContent: k }), el('span', { textContent: v }));
+    return [
+      div('row', el('h2', { textContent: person.label }), small('← Kullanıcılar', () => go('users'))),
+      div('tiles',
+        tile('Son kilo', last ? `${last.kg} kg` : '—', last && new Date(last.date).toLocaleDateString('tr-TR')),
+        tile('Hedef kilo', target ? `${target} kg` : '—', left == null ? GOAL[s.goal] : left === 0 ? 'Hedefte' : `${Math.abs(left)} kg ${left > 0 ? 'verecek' : 'alacak'}`),
+        tile('Değişim', first && last ? `${last.kg - first.kg > 0 ? '+' : ''}${r1(last.kg - first.kg)} kg` : '—', month && month !== last ? `Son 30 gün: ${r1(last.kg - month.kg)} kg` : null),
+        tile('Günlük hedef', p.targets ? `${p.targets.kcal} kcal` : '—', p.targets && `P ${p.targets.protein} · K ${p.targets.carbs} · Y ${p.targets.fat}`)),
+      div('card', el('h2', { textContent: 'Kilo' }), weightChart(ws, target)),
+      div('card', el('h2', { textContent: 'Profil' }),
+        line('Amaç', GOAL[s.goal]), line('Yaş', s.age), line('Cinsiyet', { male: 'Erkek', female: 'Kadın' }[s.sex]), line('Boy', s.heightCm && `${s.heightCm} cm`),
+        line('Haftalık antrenman hedefi', s.weeklySportGoal), line('Su hedefi', s.waterGoalMl && `${s.waterGoalMl} ml`)),
+      div('card', el('h2', { textContent: 'Son 14 öğün günü' }), p.diet.length ? p.diet.map((d) => el('details', {},
+        el('summary', {}, div('row', el('span', { textContent: new Date(d.date).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' }) }),
+          el('span', { textContent: `${Math.round(sum(d.items, 'kcal'))} kcal · P ${Math.round(sum(d.items, 'p'))}` }))),
+        d.items.map((f) => div('row dim', el('span', { textContent: f.name }), el('span', { textContent: `${f.kcal} kcal` }))))) : div('dim', 'Kayıt yok.')),
+      div('card', el('h2', { textContent: 'Son antrenmanlar' }), p.gym.length ? p.gym.map((g) => el('details', {},
+        el('summary', {}, div('row', el('span', { textContent: g.day || 'Antrenman' }), div('dim', `${new Date(g.date).toLocaleDateString('tr-TR')} · ${g.sets.length} set`))),
+        g.sets.map((x) => div('row dim', el('span', { textContent: x.exercise }), el('span', { textContent: [x.weight && `${x.weight} kg`, x.reps && `${x.reps} tekrar`].filter(Boolean).join(' × ') }))))) : div('dim', 'Kayıt yok.')),
+      programEditor(p.program), menuEditor(p.menu, p.targets),
+      sentCard(p.assigned),
+    ];
+  },
+
   async overview() {
     const o = await rpc('admin_overview');
     const ai = (o.ai.chat || 0) + (o.ai.photo || 0) + (o.ai.analyze || 0);
@@ -124,6 +323,7 @@ const views = {
           el('summary', {}, div('row',
             div('', el('span', { className: 'name', textContent: label }),
               u.admin && el('span', { className: 'tag', textContent: 'Yönetici' }),
+              u.shares && el('span', { className: 'tag', textContent: 'Paylaşıyor' }),
               u.banned && el('span', { className: 'tag bad', textContent: 'Askıda' }),
               u.ai_blocked && el('span', { className: 'tag bad', textContent: 'YZ kapalı' }),
               !u.confirmed && el('span', { className: 'tag bad', textContent: 'Onaysız' }),
@@ -136,6 +336,10 @@ const views = {
             ? u.devices.map((d) => div('dim', `Cihaz: ${{ ios: 'iPhone/iPad', android: 'Android', web: 'Web' }[d.platform]} · ${d.version || 'sürüm yok'} · bildirim ${d.push ? 'açık' : 'yok'} · ${ago(d.seen)}`))
             : div('dim', 'Cihaz kaydı yok (yeni sürümü henüz açmadı).'),
           div('actions',
+            u.shares && el('button', { className: 'main', textContent: 'Ayrıntı ve program', onclick: () => { person = { id: u.id, label }; go('person'); } }),
+            !u.shares && !u.banned && act('Paylaşım izni iste', () => rpc('admin_send', {
+              p_title: 'Koç paylaşımı isteği', p_body: 'Sana program ve diyet listesi hazırlayabilmem için kayıtlarını benimle paylaşır mısın?', p_audience: 'user', p_user: u.id, p_kind: 'share',
+            }), `${label} kişisine hedef ve kayıtlarını paylaşması için istek gönderilsin mi?`),
             !u.banned && el('button', { textContent: 'Bildirim gönder', onclick: () => {
               draft = { ...draft, audience: 'user', user: { id: u.id, label } };
               go('messages');
@@ -195,11 +399,11 @@ const views = {
   },
 };
 
-const fail = (err) => { $('#error').textContent = err.message; };
+const fail = (err) => { $('#error').textContent = err.message; if (err.message) $('#error').scrollIntoView({ block: 'center' }); };
 async function show() {
   const mine = ++turn;
   $('#error').textContent = '';
-  document.querySelectorAll('nav button').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('nav button').forEach((b) => (b.dataset.tab === (tab === 'person' ? 'users' : tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   try {
     const nodes = await views[tab]();
     if (mine !== turn || !session) return;

@@ -42,3 +42,6 @@ yarn-error.*
 /android
 kilo-takip/
 KiloTakip/
+
+# yayında üretilir (scripts/panel-data.cjs)
+/admin/data.json

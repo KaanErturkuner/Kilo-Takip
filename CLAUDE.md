@@ -38,7 +38,8 @@ eklediklerinin temiz olmasına bak.
 | `src/keyboard.ts`, `components/KeyboardScroll.tsx` | Klavye altyapısı |
 | `src/alert.tsx` | `Alert` buradan alınır; react-native'inki web'de çalışmaz |
 | `src/errorReport.ts` | Çökme takibi → Supabase `client_errors` tablosu |
-| `admin/index.html`, `supabase/admin.sql` | Yönetici paneli (`/yonetim/`). Yetki yalnızca SQL'de denetlenir; sağlık kaydı gösterilmez |
+| `admin/index.html`, `supabase/admin.sql` | Yönetici paneli (`/yonetim/`). Yetki yalnızca SQL'de denetlenir; kayıt içeriği yalnızca `settings.coachShare` açıksa döner |
+| `src/coach.ts` | Koçun gönderdiği program/diyet içeriğinin süzülmesi |
 | `src/device.ts` | Bildirim adresi kaydı ve yöneticinin mesajları |
 | `modules/rest-activity/` | Yerel native modül: kilit ekranı dinlenme sayacı (iOS) |
 | `src/theme.ts`, `themeContext.tsx` | Renk belirteçleri ve `themedStyles` |

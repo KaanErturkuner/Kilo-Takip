@@ -145,6 +145,19 @@ const tr: Dict = {
   'rev.photo.accuracy': "Tarttığın {n} öğünde tahmin ortalama %{off} saptı (yön: %{bias}).",
   'rev.photo.accuracyNone': "Tahminin doğruluğunu ölçmek için bir öğünü tartıp gerçek miktarları gir.",
   'rev.photo.inconsistent': "Kalori ile makrolar birbirini tutmuyor; bu satırı kontrol et.",
+  'rev.coach.title': "Koç paylaşımı",
+  'rev.coach.shareDesc': "Açarsan uygulamanın yöneticisi yaşını, cinsiyetini, boyunu, hedeflerini, kilo kayıtlarını, programını, öğün ve antrenman kayıtlarını görür; sana program ve diyet listesi gönderebilir. Tahlil ve vücut ölçülerin paylaşılmaz. Ayarlar’dan istediğin zaman kapatabilirsin.",
+  'rev.coach.share': "Paylaş",
+  'rev.coach.notNow': "Şimdi değil",
+  'rev.coach.newProgram': "Yeni antrenman programın var",
+  'rev.coach.newMenu': "Yeni diyet listen var",
+  'rev.coach.menuDays': "{n} günlük liste",
+  'rev.coach.replacesProgram': "Uygularsan şu anki antrenman programının yerine geçer.",
+  'rev.coach.replacesMenu': "Uygularsan şu anki haftalık beslenme programının yerine geçer.",
+  'rev.coach.later': "Sonra",
+  'rev.coach.decline': "Reddet",
+  'rev.coach.apply': "Uygula",
+  'rev.coach.noPlan': "Önce uygulamadaki kurulumu tamamlayıp hedeflerini oluşturmalısın. Sonra programı uygulayabilirsin.",
 };
 
 const en: Dict = {
@@ -274,6 +287,19 @@ const en: Dict = {
   'rev.photo.accuracy': "Across {n} weighed meals the estimate was off by {off}% on average (direction: {bias}%).",
   'rev.photo.accuracyNone': "To measure accuracy, weigh a meal and enter the real amounts.",
   'rev.photo.inconsistent': "Calories and macros don't add up; check this row.",
+  'rev.coach.title': "Coach sharing",
+  'rev.coach.shareDesc': "If you turn this on, the app's administrator can see your age, sex, height, goals, weight records, program, meals and workouts, and can send you a training program or meal plan. Lab results and body measurements are not shared. You can turn it off anytime in Settings.",
+  'rev.coach.share': "Share",
+  'rev.coach.notNow': "Not now",
+  'rev.coach.newProgram': "You have a new training program",
+  'rev.coach.newMenu': "You have a new meal plan",
+  'rev.coach.menuDays': "Plan for {n} days",
+  'rev.coach.replacesProgram': "Applying it replaces your current training program.",
+  'rev.coach.replacesMenu': "Applying it replaces your current weekly meal plan.",
+  'rev.coach.later': "Later",
+  'rev.coach.decline': "Decline",
+  'rev.coach.apply': "Apply",
+  'rev.coach.noPlan': "Finish setting up your goals in the app first. Then you can apply the program.",
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };
