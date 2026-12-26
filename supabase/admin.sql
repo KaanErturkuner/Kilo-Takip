@@ -244,7 +244,7 @@ begin
   loop
     insert into public.push_batches (message_id, tokens, n, req) values (v_id, v_batch, cardinality(v_batch), net.http_post(
       url := 'https://exp.host/--/api/v2/push/send',
-      body := (select jsonb_agg(jsonb_build_object('to', x.token, 'title', v_title, 'body', v_body, 'sound', 'default',
+      body := (select jsonb_agg(jsonb_build_object('to', x.token, 'title', v_title, 'body', v_body, 'sound', 'default', 'priority', 'high',
                  'channelId', 'kilo-takip', 'data', jsonb_build_object('message', v_id)) order by x.i)
                from unnest(v_batch) with ordinality x(token, i)),
       timeout_milliseconds := 20000));

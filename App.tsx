@@ -231,7 +231,12 @@ function Shell() {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') run();
     });
+    // Uygulama açıkken gelen bildirimin mesajı da hemen gösterilir
+    const push = Notifications.addNotificationReceivedListener((n) => {
+      if (n.request.content.data?.message) void showMessages();
+    });
     return () => {
+      push.remove();
       clearTimeout(late);
       sub.remove();
     };
