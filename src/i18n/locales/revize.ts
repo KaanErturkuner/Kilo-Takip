@@ -200,6 +200,7 @@ const tr: Dict = {
   'rev.sport.swapHintToday': "Aynı kası çalıştıran hareketler. Yalnızca bugünkü antrenman değişir, programın aynı kalır.",
   'rev.sport.dayPush': "Göğüs & Omuz",
   'rev.sport.dayPull': "Sırt & Kol",
+  'rev.photo.saved': "{meal}: {n} besin eklendi.",
 };
 
 const en: Dict = {
@@ -384,6 +385,7 @@ const en: Dict = {
   'rev.sport.swapHintToday': "Exercises for the same muscle. Only today's workout changes; your program stays the same.",
   'rev.sport.dayPush': "Chest & Shoulders",
   'rev.sport.dayPull': "Back & Arms",
+  'rev.photo.saved': "{meal}: {n} added.",
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };

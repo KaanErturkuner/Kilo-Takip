@@ -143,6 +143,13 @@ export function dayMealsWithSlots(logs: DietDay[], date: string, reminders?: Rem
   return [...meals, ...empty].sort((a, b) => a.time.hour * 60 + a.time.minute - (b.time.hour * 60 + b.time.minute));
 }
 
+/** Şu anki saate düşen öğün: saati gelmiş son öğün, yoksa günün ilki. `meals` saate göre sıralı olmalı. */
+export function mealAt(meals: MealView[], now = new Date()): string | null {
+  const min = now.getHours() * 60 + now.getMinutes();
+  const past = meals.filter((m) => m.time.hour * 60 + m.time.minute <= min);
+  return (past[past.length - 1] ?? meals[0])?.name ?? null;
+}
+
 export type DayTotals = {
   /** Programın o gün için öngördüğü toplam. */
   planned: number;

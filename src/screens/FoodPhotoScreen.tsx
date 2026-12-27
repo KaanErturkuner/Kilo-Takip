@@ -12,7 +12,7 @@ import {
   TileHint,
   TileLabel,
 } from '../components/ui';
-import { dayMeals, mealLabel, unitLabel } from '../dietLog';
+import { dayMealsWithSlots, mealAt, mealLabel, unitLabel } from '../dietLog';
 import { ensureAiConsent } from '../aiConsent';
 import { t } from '../i18n';
 import {
@@ -115,12 +115,15 @@ function usable(r: Guess): boolean {
 
 export default function FoodPhotoScreen({ back }: { back: () => void }) {
   const { dietLogs, setMealItems, settings, updateSettings } = useStore();
-  const meals = dayMeals(dietLogs, todayKey());
+  // Boş günde de dört sabit öğün gelir: menü kurmadan kayıt yapılabilir
+  const meals = dayMealsWithSlots(dietLogs, todayKey(), settings.reminders);
 
   const [phase, setPhase] = useState<'idle' | 'busy' | 'review'>('idle');
   const [rows, setRows] = useState<Guess[]>([]);
   const [meal, setMeal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Son kaydın onayı; yeni fotoğrafta silinir. */
+  const [saved, setSaved] = useState<string | null>(null);
 
   /** Kişi miktarları tartarak girdi: yalnızca bu öğünler doğruluk ölçümüne girer. */
   const [weighed, setWeighed] = useState(false);
@@ -153,6 +156,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
 
   const run = async (source: PhotoSource) => {
     setError(null);
+    setSaved(null);
     try {
       const picked = source === 'camera' ? await captureFoodPhoto() : await pickFoodPhoto();
       if (!picked) return;
@@ -183,6 +187,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
         }))
       );
       setWeighed(false);
+      setMeal(mealAt(meals));
       setPhase('review');
     } catch (e) {
       setError(e instanceof Error ? e.message : t('diet.photo.genericError'));
@@ -288,6 +293,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
     setWeighed(false);
     clearTimers();
     setRows([]);
+    setSaved(t('rev.photo.saved', { n: added.length, meal: mealLabel(meal) }));
     setMeal(null);
     setPhase('idle');
   };
@@ -320,6 +326,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
             </Row>
           )}
           {error ? <Text style={s.error}>{error}</Text> : null}
+          {saved ? <Text style={s.saved}>{saved}</Text> : null}
           <TileHint>
             {accuracy
               ? t('rev.photo.accuracy', { n: accuracy.n, off: accuracy.off, bias: signed(accuracy.bias, 0) })
@@ -382,27 +389,23 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
         {phase === 'review' ? (
           <MosaicTile span="full">
             <TileLabel>{t('diet.photo.whichMeal')}</TileLabel>
-            {meals.length === 0 ? (
-              <Muted>{t('diet.photo.noMenu')}</Muted>
-            ) : (
-              <View style={s.chips}>
-                {meals.map((m) => {
-                  const on = meal === m.name;
-                  return (
-                    <Pressable
-                      key={m.name}
-                      onPress={() => setMeal(m.name)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={t('diet.photo.addToA11y', { meal: mealLabel(m.name) })}
-                      style={[s.chip, on && s.chipOn]}
-                    >
-                      <Text style={[s.chipText, on && s.chipTextOn]}>{mealLabel(m.name)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
+            <View style={s.chips}>
+              {meals.map((m) => {
+                const on = meal === m.name;
+                return (
+                  <Pressable
+                    key={m.name}
+                    onPress={() => setMeal(m.name)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={t('diet.photo.addToA11y', { meal: mealLabel(m.name) })}
+                    style={[s.chip, on && s.chipOn]}
+                  >
+                    <Text style={[s.chipText, on && s.chipTextOn]}>{mealLabel(m.name)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Pressable
               onPress={() => setWeighed((x) => !x)}
               accessibilityRole="checkbox"
@@ -427,6 +430,7 @@ export default function FoodPhotoScreen({ back }: { back: () => void }) {
 
 const s = themedStyles((colors) => ({
   error: { color: colors.bad, fontSize: 13, fontWeight: '600' },
+  saved: { color: colors.good, fontSize: 14, fontWeight: '700' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: {
     width: 22,
