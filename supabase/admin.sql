@@ -133,6 +133,9 @@ language sql stable security definer set search_path = '' as $$
   select m.id, m.title, m.body, m.kind
   from public.message_recipients r join public.messages m on m.id = r.message_id
   where r.user_id = auth.uid() and r.read_at is null and m.created_at > now() - interval '30 days'
+    -- Tekrar gönderilen mesajın eski kopyası ayrıca gösterilmez
+    and not exists (select 1 from public.message_recipients r2 join public.messages m2 on m2.id = r2.message_id
+                    where r2.user_id = r.user_id and m2.id > m.id and m2.title = m.title and m2.body = m.body)
   order by m.id limit 5;
 $$;
 
@@ -488,13 +491,31 @@ begin
     or (m.audience = 'user' and not exists (select 1 from public.message_recipients r where r.message_id = m.id));
 end; $$;
 
+-- Metni yerinde değiştirir: henüz okumamış olanlar yeni metni görür, telefona düşmüş bildirim değişmez
+create or replace function public.admin_edit_message(p_id bigint, p_title text, p_body text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_title text := btrim(coalesce(p_title, ''));
+  v_body  text := btrim(coalesce(p_body, ''));
+begin
+  perform public.assert_admin();
+  if length(v_title) not between 1 and 80 or length(v_body) not between 1 and 500 then
+    raise exception 'Başlık 1–80, metin 1–500 karakter olmalı';
+  end if;
+  update public.messages m set title = v_title, body = v_body where m.id = p_id;
+  if not found then raise exception 'Bildirim bulunamadı'; end if;
+end; $$;
+
 create or replace function public.admin_messages()
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform public.assert_admin();
   perform public.settle_pushes();
   return (select coalesce(jsonb_agg(to_jsonb(t) order by t.id desc), '[]') from (
-    select m.id, m.created_at, m.title, m.body, m.audience,
+    select m.id, m.created_at, m.title, m.body, m.audience, m.kind,
+           case when m.audience = 'user' then (
+             select jsonb_build_object('id', u.id, 'label', coalesce(nullif(left(u.raw_user_meta_data ->> 'name', 80), ''), u.email))
+             from public.message_recipients r join auth.users u on u.id = r.user_id where r.message_id = m.id limit 1) end as "user",
            (select count(*) from public.message_recipients r where r.message_id = m.id) as people,
            (select count(*) from public.message_recipients r where r.message_id = m.id and r.read_at is not null) as read,
            (select coalesce(sum(p.n), 0) from public.push_batches p where p.message_id = m.id) as push,
@@ -524,7 +545,7 @@ end $$;
 grant execute on function
   public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean, boolean), public.read_message(bigint),
   public.send_feedback(text, text, jsonb, jsonb), public.admin_feedback(), public.admin_feedback_images(bigint), public.admin_feedback_done(bigint, boolean),
-  public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(),
+  public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(), public.admin_edit_message(bigint, text, text),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
   public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
   public.admin_person(uuid), public.admin_assign(uuid, text, jsonb, text)
