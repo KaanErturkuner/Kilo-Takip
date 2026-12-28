@@ -362,28 +362,32 @@ begin
   update auth.users u set banned_until = case when p_banned then now() + interval '100 years' end where u.id = p_user;
 end; $$;
 
-create or replace function public.admin_recipients(p_audience text, p_user uuid)
+drop function if exists public.admin_recipients(text, uuid);
+create or replace function public.admin_recipients(p_audience text, p_user uuid, p_users uuid[])
 returns setof uuid language sql stable security definer set search_path = '' as $$
   select a.user_id from public.admin_activity a
   where not a.banned and case p_audience
     when 'all'       then true
     when 'active7'   then a.seen >  now() - interval '7 days'
     when 'inactive7' then a.seen <= now() - interval '7 days'
-    when 'user'      then a.user_id = p_user
+    when 'user'      then a.user_id = p_user or a.user_id = any(p_users)
     else false end;
 $$;
 
-create or replace function public.admin_audience(p_audience text, p_user uuid default null)
+drop function if exists public.admin_audience(text, uuid);
+create or replace function public.admin_audience(p_audience text, p_user uuid default null, p_users uuid[] default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.assert_admin();
   return (select jsonb_build_object('people', count(*), 'push', count(*) filter (where exists
       (select 1 from public.user_devices d where d.user_id = r and d.token is not null)))
-    from public.admin_recipients(p_audience, p_user) r);
+    from public.admin_recipients(p_audience, p_user, p_users) r);
 end; $$;
 
 drop function if exists public.admin_send(text, text, text, uuid);
-create or replace function public.admin_send(p_title text, p_body text, p_audience text, p_user uuid default null, p_kind text default 'info')
+drop function if exists public.admin_send(text, text, text, uuid, text);
+create or replace function public.admin_send(p_title text, p_body text, p_audience text, p_user uuid default null, p_kind text default 'info',
+  p_users uuid[] default null)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   v_id    bigint;
@@ -397,7 +401,7 @@ begin
   end if;
   insert into public.messages (title, body, audience, kind)
     values (v_title, v_body, p_audience, case when p_kind = 'share' then 'share' else 'info' end) returning id into v_id;
-  insert into public.message_recipients (message_id, user_id) select v_id, r from public.admin_recipients(p_audience, p_user) r;
+  insert into public.message_recipients (message_id, user_id) select v_id, r from public.admin_recipients(p_audience, p_user, p_users) r;
   if not found then raise exception 'Bu seçime uyan kullanıcı yok'; end if;
 
   for v_batch in
@@ -524,8 +528,8 @@ begin
   return (select coalesce(jsonb_agg(to_jsonb(t) order by t.id desc), '[]') from (
     select m.id, m.created_at, m.title, m.body, m.audience, m.kind,
            case when m.audience = 'user' then (
-             select jsonb_build_object('id', u.id, 'label', coalesce(nullif(left(u.raw_user_meta_data ->> 'name', 80), ''), u.email))
-             from public.message_recipients r join auth.users u on u.id = r.user_id where r.message_id = m.id limit 1) end as "user",
+             select jsonb_agg(jsonb_build_object('id', u.id, 'label', coalesce(nullif(left(u.raw_user_meta_data ->> 'name', 80), ''), u.email)))
+             from public.message_recipients r join auth.users u on u.id = r.user_id where r.message_id = m.id) end as users,
            (select count(*) from public.message_recipients r where r.message_id = m.id) as people,
            (select count(*) from public.message_recipients r where r.message_id = m.id and r.read_at is not null) as read,
            (select coalesce(sum(p.n), 0) from public.push_batches p where p.message_id = m.id) as push,
@@ -557,7 +561,7 @@ grant execute on function
   public.send_feedback(text, text, jsonb, jsonb), public.admin_feedback(), public.admin_feedback_images(bigint), public.admin_feedback_done(bigint, boolean),
   public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(), public.admin_edit_message(bigint, text, text), public.admin_message_people(bigint),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
-  public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
+  public.admin_audience(text, uuid, uuid[]), public.admin_send(text, text, text, uuid, text, uuid[]),
   public.admin_person(uuid), public.admin_assign(uuid, text, jsonb, text)
   to authenticated;
 

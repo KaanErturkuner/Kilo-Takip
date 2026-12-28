@@ -9,7 +9,7 @@ const $ = (q) => document.querySelector(q);
 let session = JSON.parse(sessionStorage.getItem(STORE) || 'null');
 let tab = 'overview';
 let person = null; // ayrıntısı açık kişi {id, label}
-let draft = { audience: 'all', user: null, title: '', body: '' };
+let draft = { audience: 'all', users: [], title: '', body: '' };
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -413,7 +413,7 @@ const views = {
               p_title: 'Koç paylaşımı isteği', p_body: 'Sana program ve diyet listesi hazırlayabilmem için kayıtlarını benimle paylaşır mısın?', p_audience: 'user', p_user: u.id, p_kind: 'share',
             }), `${label} kişisine hedef ve kayıtlarını paylaşması için istek gönderilsin mi?`),
             !u.banned && el('button', { textContent: 'Bildirim gönder', onclick: () => {
-              draft = { ...draft, kind: undefined, audience: 'user', user: { id: u.id, label } };
+              draft = { ...draft, kind: undefined, audience: 'user', users: [{ id: u.id, label }] };
               go('messages');
             } }),
             act(u.ai_blocked ? 'Yapay zekâyı aç' : 'Yapay zekâyı kapat', () => rpc('admin_set_ai', { p_user: u.id, p_blocked: !u.ai_blocked })),
@@ -444,10 +444,35 @@ const views = {
         div('actions', save, el('button', { type: 'button', textContent: 'Vazgeç', onclick: () => { form.replaceWith(text); actions.hidden = false; } })));
       text.replaceWith(form);
     };
-    const sent = await rpc('admin_messages');
-    const names = { all: 'Herkes', active7: 'Son 7 günde aktif olanlar', inactive7: '7 gündür girmeyenler', user: draft.user && `Yalnızca: ${draft.user.label}` };
-    const audience = el('select', { onchange: () => (draft.audience = audience.value) },
-      Object.entries(names).filter(([, n]) => n).map(([v, n]) => el('option', { value: v, textContent: n })));
+    const [sent, all] = await Promise.all([rpc('admin_messages'), rpc('admin_users')]);
+    const people = all.filter((u) => !u.banned);
+    // Silinen ya da askıya alınan kişi seçili kalmaz
+    draft.users = draft.users.filter((x) => people.some((u) => u.id === x.id));
+    const count = div('dim');
+    const box = div('pick');
+    const drawCount = () => { count.textContent = draft.users.length ? `Seçilen (${draft.users.length}): ${draft.users.map((x) => x.label).join(', ')}` : 'Henüz kimseyi seçmedin.'; };
+    const drawPeople = (q) => {
+      drawCount();
+      const f = q.trim().toLocaleLowerCase('tr');
+      const rows = people.filter((u) => `${u.name ?? ''} ${u.email ?? ''}`.toLocaleLowerCase('tr').includes(f));
+      box.replaceChildren(...(rows.length ? rows.map((u) => {
+        const label = u.name || u.email;
+        const check = el('input', { type: 'checkbox', checked: draft.users.some((x) => x.id === u.id), onchange: () => {
+          draft.users = draft.users.filter((x) => x.id !== u.id);
+          if (check.checked) draft.users.push({ id: u.id, label });
+          drawCount();
+        } });
+        return el('label', { className: 'check' }, check, el('span', {}, label,
+          div('dim', [u.name && u.email, !u.devices.some((d) => d.push) && 'telefon bildirimi yok'].filter(Boolean).join(' · '))));
+      }) : [div('dim', 'Aramaya uyan kişi yok.')]));
+    };
+    const search = el('input', { type: 'search', placeholder: 'Ad ya da e-posta', oninput: () => drawPeople(search.value) });
+    const picker = div('', el('label', {}, 'Kişiler', search), box, count);
+    picker.hidden = draft.audience !== 'user';
+    drawPeople('');
+    const names = { all: 'Herkes', active7: 'Son 7 günde aktif olanlar', inactive7: '7 gündür girmeyenler', user: 'Kişi seç' };
+    const audience = el('select', { onchange: () => { draft.audience = audience.value; picker.hidden = draft.audience !== 'user'; } },
+      Object.entries(names).map(([v, n]) => el('option', { value: v, textContent: n })));
     audience.value = draft.audience;
     const title = el('input', { maxLength: 80, required: true, value: draft.title, oninput: () => (draft.title = title.value) });
     const body = el('textarea', { rows: 3, maxLength: 500, required: true, value: draft.body, oninput: () => (draft.body = body.value) });
@@ -456,27 +481,29 @@ const views = {
       e.preventDefault();
       button.disabled = true;
       try {
-        const to = { p_audience: draft.audience, p_user: draft.audience === 'user' ? draft.user.id : null };
+        const picked = draft.audience === 'user' ? draft.users : null;
+        if (picked && !picked.length) throw new Error('Bildirimin gideceği en az bir kişi seç.');
+        const to = { p_audience: draft.audience, p_users: picked && picked.map((x) => x.id) };
         const share = draft.audience === 'user' && draft.kind === 'share';
         const n = await rpc('admin_audience', to);
         if (!n.people) throw new Error('Bu seçime uyan kullanıcı yok.');
-        if (!confirm(`${names[draft.audience]}\n${n.people} kişi (${n.push} kişinin telefonuna bildirim düşer, diğerleri uygulamayı açınca görür).\n\n${draft.title}\n${draft.body}\n\n${share ? 'Bu bir veri paylaşım isteği: kişiye Paylaş / Şimdi değil diye sorulur.\n\n' : ''}Gönderilsin mi?`)) return;
+        if (!confirm(`${picked ? picked.slice(0, 10).map((x) => x.label).join(', ') + (picked.length > 10 ? ` ve ${picked.length - 10} kişi daha` : '') : names[draft.audience]}\n${n.people} kişi (${n.push} kişinin telefonuna bildirim düşer, diğerleri uygulamayı açınca görür).\n\n${draft.title}\n${draft.body}\n\n${share ? 'Bu bir veri paylaşım isteği: kişiye Paylaş / Şimdi değil diye sorulur.\n\n' : ''}Gönderilsin mi?`)) return;
         await rpc('admin_send', { p_title: draft.title, p_body: draft.body, ...to, p_kind: share ? 'share' : 'info' });
-        draft = { audience: 'all', user: null, title: '', body: '' };
+        draft = { audience: 'all', users: [], title: '', body: '' };
         await show();
         // Teslim sonucu birkaç saniyede gelir
         setTimeout(() => tab === 'messages' && !draft.title && !draft.body && !document.querySelector('.edit') && session && show(), 6000);
       } catch (err) { fail(err); } finally { button.disabled = false; }
     } },
       el('h2', { textContent: 'Yeni bildirim' }),
-      el('label', {}, 'Kime', audience), el('label', {}, 'Başlık', title), el('label', {}, 'Metin', body), button);
+      el('label', {}, 'Kime', audience), picker, el('label', {}, 'Başlık', title), el('label', {}, 'Metin', body), button);
     const card = (m) => {
       const text = div('', el('div', { className: 'name', textContent: m.title }), div('body', m.body));
       const actions = div('actions',
         el('button', { textContent: 'Düzenle', onclick: () => edit(m, text, actions) }),
         el('button', { textContent: 'Tekrar gönder', onclick: async () => {
           if ((draft.title || draft.body) && !confirm('Yukarıda yazdığın metnin yerine bu bildirim konsun mu?')) return;
-          draft = { audience: m.audience, user: m.user, title: m.title, body: m.body, kind: m.kind };
+          draft = { audience: m.audience, users: m.users ?? [], title: m.title, body: m.body, kind: m.kind };
           await show();
           scrollTo(0, 0);
         } }));
@@ -495,7 +522,7 @@ const views = {
       } });
       actions.prepend(who);
       return div('card', div('dim', when(m.created_at)), text,
-        div('dim', `${{ all: 'Herkes', active7: 'Aktifler', inactive7: 'Girmeyenler', user: 'Tek kişi' }[m.audience]} · ${m.people} kişi · ${m.read} okudu · ${m.push} telefona gönderildi, ${m.delivered} iletildi`),
+        div('dim', `${{ all: 'Herkes', active7: 'Aktifler', inactive7: 'Girmeyenler', user: m.users?.length === 1 ? m.users[0].label : 'Seçilen kişiler' }[m.audience]} · ${m.people} kişi · ${m.read} okudu · ${m.push} telefona gönderildi, ${m.delivered} iletildi`),
         m.problems.length > 0 && div('error', `Sorun: ${m.problems.join(', ')}`), actions, people);
     };
     return [form, el('h2', { textContent: 'Gönderilenler' }),
@@ -520,7 +547,7 @@ const views = {
       const done = el('button', { textContent: f.done ? 'Yeniden aç' : 'Tamamlandı' });
       done.onclick = act(done, async () => { await rpc('admin_feedback_done', { p_id: f.id, p_done: !f.done }); await show(); });
       const reply = el('button', { textContent: 'Yanıtla', onclick: () => {
-        draft = { audience: 'user', user: { id: f.user_id, label: f.name || f.email }, title: 'Bildirimin hakkında', body: '' };
+        draft = { audience: 'user', users: [{ id: f.user_id, label: f.name || f.email }], title: 'Bildirimin hakkında', body: '' };
         go('messages');
       } });
       return div('card',
