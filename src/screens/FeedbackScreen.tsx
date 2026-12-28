@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { themedStyles } from '../themeContext';
 
 /** İstek ve hata kutusu: tür, metin ve en çok üç ekran görüntüsü. */
-export default function FeedbackScreen({ back }: { back: () => void }) {
+export default function FeedbackScreen({ back, backLabel }: { back: () => void; backLabel?: string }) {
   const [kind, setKind] = useState<FeedbackKind>('request');
   const [text, setText] = useState('');
   const [shots, setShots] = useState<Shot[]>([]);
@@ -47,7 +47,7 @@ export default function FeedbackScreen({ back }: { back: () => void }) {
   };
 
   return (
-    <Screen title={t('rev.fb.title')} subtitle={t('rev.fb.subtitle')} right={<BackLink onPress={back} />} doneBar>
+    <Screen title={t('rev.fb.title')} subtitle={t('rev.fb.subtitle')} right={<BackLink onPress={back} label={backLabel} />} doneBar>
       <Card style={s.card}>
         {sent ? (
           <>

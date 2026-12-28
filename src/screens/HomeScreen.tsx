@@ -5,6 +5,7 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { ArtTrend } from '../components/Art';
 import { GradientBar } from '../components/Gradient';
 import {
+  IconAlert,
   IconCalendar,
   IconChart,
   IconCheck,
@@ -418,6 +419,18 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
       <Screen
         title={settings.name ? t('home.greetingName', { name: settings.name }) : t('home.greeting')}
         subtitle={longDate(today)}
+        right={
+          <Pressable
+            onPress={() => goTo('feedback')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('rev.fb.menu')}
+            style={({ pressed }) => [s.report, pressed && { opacity: 0.7 }]}
+          >
+            <IconAlert color={colors.accent} size={16} />
+            <Text style={s.reportText}>{t('rev.fb.short')}</Text>
+          </Pressable>
+        }
       >
         <GradientBar height={3} radius={2} style={{ marginBottom: 8, width: 64 }} />
 
@@ -807,6 +820,16 @@ const s = themedStyles((colors) => ({
   },
   waterBtnText: { color: colors.accent, fontSize: 13.5, fontWeight: '700' },
   spanFull: { width: '100%' },
+  report: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: colors.accentSoft,
+  },
+  reportText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   weightWrap: { width: '100%', marginTop: 12 },
   invite: { marginTop: 12 },
 

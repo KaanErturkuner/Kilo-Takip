@@ -315,6 +315,7 @@ function Shell() {
   const [tab, setTab] = useState<TabKey>('home');
   /** Tariflerim hem menüden hem Diyet'ten açılır; geri, geldiği yere döner. */
   const [recipesFrom, setRecipesFrom] = useState<TabKey>('menu');
+  const [feedbackFrom, setFeedbackFrom] = useState<TabKey>('menu');
   const openRecipes = (from: TabKey) => {
     setRecipesFrom(from);
     setTab('recipes');
@@ -359,7 +360,12 @@ function Shell() {
     );
   }
 
-  const goTo = (t: string) => (t === 'recipes' ? openRecipes('menu') : setTab(t as TabKey));
+  const goTo = (t: string) => {
+    if (t === 'recipes') return openRecipes('menu');
+    // Bugün ekranından açılan bildirim kutusu yine oraya döner
+    if (t === 'feedback') setFeedbackFrom(tab === 'home' ? 'home' : 'menu');
+    setTab(t as TabKey);
+  };
   const backToMenu = () => setTab('menu');
   const backToHome = () => setTab('home');
   const backToRecords = () => setTab('dataHub');
@@ -405,7 +411,12 @@ function Shell() {
           />
         )}
         {tab === 'foodPhoto' && <FoodPhotoScreen back={backToMenu} />}
-        {tab === 'feedback' && <FeedbackScreen back={backToMenu} />}
+        {tab === 'feedback' && (
+          <FeedbackScreen
+            back={() => setTab(feedbackFrom)}
+            backLabel={feedbackFrom === 'home' ? t('app.tab.home') : undefined}
+          />
+        )}
         {tab === 'achievements' && <AchievementsScreen back={backToMenu} />}
         {tab === 'labs' && <LabsScreen back={backToRecords} />}
         {tab === 'rules' && <RulesScreen back={backToRecords} goTo={goTo} />}
