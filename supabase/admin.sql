@@ -491,6 +491,16 @@ begin
     or (m.audience = 'user' and not exists (select 1 from public.message_recipients r where r.message_id = m.id));
 end; $$;
 
+-- Bir bildirimin alıcıları: önce okuyanlar (son okuyan üstte), sonra okumayanlar
+create or replace function public.admin_message_people(p_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return (select coalesce(jsonb_agg(jsonb_build_object('email', u.email, 'name', left(u.raw_user_meta_data ->> 'name', 80), 'read_at', r.read_at)
+                                    order by r.read_at desc nulls last, u.email), '[]')
+          from public.message_recipients r join auth.users u on u.id = r.user_id where r.message_id = p_id);
+end; $$;
+
 -- Metni yerinde değiştirir: henüz okumamış olanlar yeni metni görür, telefona düşmüş bildirim değişmez
 create or replace function public.admin_edit_message(p_id bigint, p_title text, p_body text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -545,7 +555,7 @@ end $$;
 grant execute on function
   public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean, boolean), public.read_message(bigint),
   public.send_feedback(text, text, jsonb, jsonb), public.admin_feedback(), public.admin_feedback_images(bigint), public.admin_feedback_done(bigint, boolean),
-  public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(), public.admin_edit_message(bigint, text, text),
+  public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(), public.admin_edit_message(bigint, text, text), public.admin_message_people(bigint),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
   public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
   public.admin_person(uuid), public.admin_assign(uuid, text, jsonb, text)

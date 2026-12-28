@@ -480,9 +480,23 @@ const views = {
           await show();
           scrollTo(0, 0);
         } }));
+      const people = div('');
+      const who = el('button', { textContent: 'Kimler okudu?', onclick: async () => {
+        if (people.firstChild) { people.replaceChildren(); who.textContent = 'Kimler okudu?'; return; }
+        who.disabled = true;
+        try {
+          const list = await rpc('admin_message_people', { p_id: m.id });
+          const group = (label, rows) => [el('h2', { textContent: `${label} (${rows.length})` }),
+            ...rows.map((x) => div('row', el('div', {}, el('div', { textContent: x.name || x.email }), x.name && div('dim', x.email)),
+              x.read_at && div('dim', when(x.read_at))))];
+          people.replaceChildren(...group('Okuyanlar', list.filter((x) => x.read_at)), ...group('Okumayanlar', list.filter((x) => !x.read_at)));
+          who.textContent = 'Listeyi kapat';
+        } catch (err) { fail(err); } finally { who.disabled = false; }
+      } });
+      actions.prepend(who);
       return div('card', div('dim', when(m.created_at)), text,
         div('dim', `${{ all: 'Herkes', active7: 'Aktifler', inactive7: 'Girmeyenler', user: 'Tek kişi' }[m.audience]} · ${m.people} kişi · ${m.read} okudu · ${m.push} telefona gönderildi, ${m.delivered} iletildi`),
-        m.problems.length > 0 && div('error', `Sorun: ${m.problems.join(', ')}`), actions);
+        m.problems.length > 0 && div('error', `Sorun: ${m.problems.join(', ')}`), actions, people);
     };
     return [form, el('h2', { textContent: 'Gönderilenler' }),
       sent.length ? sent.map(card) : div('dim', 'Henüz bildirim göndermedin.')];
