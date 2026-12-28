@@ -457,10 +457,11 @@ const views = {
       button.disabled = true;
       try {
         const to = { p_audience: draft.audience, p_user: draft.audience === 'user' ? draft.user.id : null };
+        const share = draft.audience === 'user' && draft.kind === 'share';
         const n = await rpc('admin_audience', to);
         if (!n.people) throw new Error('Bu seçime uyan kullanıcı yok.');
-        if (!confirm(`${names[draft.audience]}\n${n.people} kişi (${n.push} kişinin telefonuna bildirim düşer, diğerleri uygulamayı açınca görür).\n\n${draft.title}\n${draft.body}\n\nGönderilsin mi?`)) return;
-        await rpc('admin_send', { p_title: draft.title, p_body: draft.body, ...to, p_kind: draft.audience === 'user' && draft.kind === 'share' ? 'share' : 'info' });
+        if (!confirm(`${names[draft.audience]}\n${n.people} kişi (${n.push} kişinin telefonuna bildirim düşer, diğerleri uygulamayı açınca görür).\n\n${draft.title}\n${draft.body}\n\n${share ? 'Bu bir veri paylaşım isteği: kişiye Paylaş / Şimdi değil diye sorulur.\n\n' : ''}Gönderilsin mi?`)) return;
+        await rpc('admin_send', { p_title: draft.title, p_body: draft.body, ...to, p_kind: share ? 'share' : 'info' });
         draft = { audience: 'all', user: null, title: '', body: '' };
         await show();
         // Teslim sonucu birkaç saniyede gelir
