@@ -57,6 +57,22 @@ alter table public.coach_assignments add constraint coach_assignments_status_che
   check (status in ('pending', 'accepted', 'declined', 'replaced', 'blocked'));
 alter table public.coach_assignments enable row level security;
 revoke all on public.coach_assignments from anon, authenticated;
+-- İstek ve hata kutusu. Görüntüler base64 olarak satırda durur: hesap silinince onlar da silinir.
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  kind       text not null check (kind in ('request', 'bug', 'other')),
+  body       text not null,
+  images     jsonb not null default '[]'::jsonb,
+  shots      smallint not null default 0,
+  size       integer not null default 0,
+  info       jsonb not null default '{}'::jsonb,
+  done       boolean not null default false
+);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+create index if not exists feedback_user on public.feedback (user_id, created_at);
 create index if not exists message_recipients_user on public.message_recipients (user_id) where read_at is null;
 -- Expo'ya giden her istek (en çok 100 adres) ve sonucu
 create table if not exists public.push_batches (
@@ -145,6 +161,42 @@ returns void language sql security definer set search_path = '' as $$
   where a.id = p_id and a.user_id = auth.uid() and a.status = 'pending';
 $$;
 
+-- Kişi başına günde en çok 10 bildirim, 90 gün saklanır; en çok 3 görüntü, her biri yaklaşık 2,2 MB.
+-- Görüntüler kişi başına 20, toplamda 150 MB'ı aşamaz: veritabanı dolarsa herkesin eşitlemesi durur
+create or replace function public.send_feedback(p_kind text, p_body text, p_images jsonb default '[]', p_info jsonb default '{}')
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_user uuid := auth.uid();
+  v_body text := btrim(coalesce(p_body, ''));
+  v_images jsonb := coalesce(p_images, '[]');
+  v_size integer;
+begin
+  if v_user is null then raise exception 'oturum yok'; end if;
+  if length(v_body) not between 1 and 2000 then raise exception 'metin'; end if;
+  if jsonb_typeof(v_images) <> 'array' then raise exception 'görüntü'; end if;
+  if jsonb_array_length(v_images) > 3 or exists (
+    select 1 from jsonb_array_elements(v_images) i
+    where coalesce(i ->> 'mime', '') not in ('image/jpeg', 'image/png', 'image/webp', 'image/gif')
+       or length(coalesce(i ->> 'data', '')) not between 1 and 3000000
+       or i ->> 'data' !~ '^[A-Za-z0-9+/]+=*$') then
+    raise exception 'görüntü';
+  end if;
+  -- Eşzamanlı istekler sınırları aşamasın
+  perform pg_advisory_xact_lock(hashtext('feedback'));
+  if (select count(*) from public.feedback f where f.user_id = v_user and f.created_at > now() - interval '1 day') >= 10 then
+    raise exception 'limit';
+  end if;
+  select coalesce(sum(length(i ->> 'data')), 0) into v_size from jsonb_array_elements(v_images) i;
+  if v_size > 0 and ((select coalesce(sum(f.size), 0) from public.feedback f) + v_size > 150000000
+      or (select coalesce(sum(f.size), 0) from public.feedback f where f.user_id = v_user) + v_size > 20000000) then
+    raise exception 'dolu';
+  end if;
+  insert into public.feedback (user_id, kind, body, shots, size, images, info)
+  values (v_user, p_kind, v_body, jsonb_array_length(v_images), v_size,
+          (select coalesce(jsonb_agg(jsonb_build_object('mime', i -> 'mime', 'data', i -> 'data')), '[]') from jsonb_array_elements(v_images) i),
+          case when length(p_info::text) <= 1000 then p_info else '{}'::jsonb end);
+end; $$;
+
 -- ------------------------------------------------------------ panel tarafı
 
 create or replace function public.assert_admin()
@@ -178,6 +230,7 @@ begin
     'ai',       (select coalesce(jsonb_object_agg(x.kind, x.n), '{}') from
                   (select u.kind, sum(u.n) n from public.ai_usage u where u.day = current_date group by u.kind) x),
     'errors1',  (select count(*) from public.client_errors e where e.created_at > now() - interval '1 day'),
+    'feedback', (select count(*) from public.feedback f where not f.done),
     'days',     (select jsonb_agg(jsonb_build_object(
                     'day', d::date,
                     'signups', (select count(*) from auth.users u where u.created_at::date = d::date),
@@ -257,6 +310,31 @@ begin
     select e.message, count(*) n, count(distinct e.user_id) people, max(e.created_at) as last,
            (array_agg(e.stack order by e.id desc))[1] as stack, (array_agg(e.info order by e.id desc))[1] as info
     from public.client_errors e group by e.message order by max(e.created_at) desc limit 100) t);
+end; $$;
+
+-- Görüntüler büyük: listede yalnızca sayısı döner, admin_feedback_images ile tek tek açılır
+create or replace function public.admin_feedback()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return (select coalesce(jsonb_agg(to_jsonb(t) order by t.done, t.id desc), '[]') from (
+    select f.id, f.user_id, u.email, left(u.raw_user_meta_data ->> 'name', 80) as name, f.created_at, f.kind, f.body, f.info, f.done,
+           f.shots as images
+    from public.feedback f join auth.users u on u.id = f.user_id order by f.done, f.id desc limit 300) t);
+end; $$;
+
+create or replace function public.admin_feedback_images(p_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return (select f.images from public.feedback f where f.id = p_id);
+end; $$;
+
+create or replace function public.admin_feedback_done(p_id bigint, p_done boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  update public.feedback f set done = p_done where f.id = p_id;
 end; $$;
 
 create or replace function public.admin_set_ai(p_user uuid, p_blocked boolean)
@@ -439,12 +517,13 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
            and (p.proname like 'admin\_%' or p.proname in
-                ('assert_admin','settle_pushes','shares_with_coach','my_assignments','answer_assignment','register_device','forget_device','my_messages','read_message')) loop
+                ('assert_admin','settle_pushes','shares_with_coach','my_assignments','answer_assignment','register_device','forget_device','my_messages','read_message','send_feedback')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
 grant execute on function
   public.register_device(text, text, text, text), public.forget_device(text), public.my_messages(), public.my_assignments(), public.answer_assignment(bigint, boolean, boolean), public.read_message(bigint),
+  public.send_feedback(text, text, jsonb, jsonb), public.admin_feedback(), public.admin_feedback_images(bigint), public.admin_feedback_done(bigint, boolean),
   public.admin_overview(), public.admin_users(), public.admin_errors(), public.admin_messages(),
   public.admin_set_ai(uuid, boolean), public.admin_set_ban(uuid, boolean),
   public.admin_audience(text, uuid), public.admin_send(text, text, text, uuid, text),
@@ -453,3 +532,5 @@ grant execute on function
 
 -- Panel açılmasa da teslim sonuçları okunur ve eski adresler temizlenir
 select cron.schedule('settle-pushes', '*/15 * * * *', 'select public.settle_pushes()');
+-- Gizlilik metnindeki söz: bildirimler 90 gün sonra silinir
+select cron.schedule('purge-feedback', '20 3 * * *', $$delete from public.feedback where created_at < now() - interval '90 days'$$);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { IconBell, IconCart, IconFolder, IconScale, IconSettings, IconSparkle, IconStar } from '../components/Icons';
+import { IconAlert, IconBell, IconCart, IconFolder, IconScale, IconSettings, IconSparkle, IconStar } from '../components/Icons';
 import Screen from '../components/Screen';
 import { Mosaic, MosaicTile, TileHint, TileLabel, TileSpan } from '../components/ui';
 import { t } from '../i18n';
@@ -31,6 +31,7 @@ const ITEMS: { key: string; Icon: typeof IconFolder; labelKey: string; hintKey: 
     span: 'half',
   },
   { key: 'settings', Icon: IconSettings, labelKey: 'app.menu.settings', hintKey: 'app.menu.settingsHint', span: 'half' },
+  { key: 'feedback', Icon: IconAlert, labelKey: 'rev.fb.menu', hintKey: 'rev.fb.menuHint', span: 'full' },
 ];
 
 export default function MenuScreen({ goTo }: { goTo: (k: string) => void }) {

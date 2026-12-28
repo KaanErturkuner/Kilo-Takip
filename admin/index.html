@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://dyfozrwsdrlilffewjci.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://dyfozrwsdrlilffewjci.supabase.co; base-uri 'none'; form-action 'none'">
   <title>Kilo Takip — Yönetim</title>
   <style>
     :root {
@@ -76,6 +76,9 @@
     .line.ex { grid-template-columns:minmax(0,3fr) minmax(0,1.4fr) minmax(0,2fr) auto; }
     .line.fd { grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto; }
     .line input { margin:0; padding:8px; }
+    .shots { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .shots img { max-width:min(100%,280px); max-height:520px; border-radius:10px; border:1px solid var(--border); }
+    .body { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:6px; }
     svg { width:100%; height:auto; display:block; }
     @media (max-width:560px) { .line.ex { grid-template-columns:1fr 1fr auto; } .line.fd { grid-template-columns:1fr 1fr auto; } .line input:first-child { grid-column:1/-1; } }
     #login { max-width:380px; margin:12vh auto 0; }
@@ -94,7 +97,8 @@
       <header><h1>Kilo Takip yönetim</h1><button id="refresh">Yenile</button><button id="out">Çıkış</button></header>
       <nav>
         <button data-tab="overview">Özet</button><button data-tab="users">Kullanıcılar</button>
-        <button data-tab="messages">Bildirim</button><button data-tab="errors">Hatalar</button>
+        <button data-tab="feedback">İstek / Hata</button><button data-tab="messages">Bildirim</button>
+        <button data-tab="errors">Çökmeler</button>
       </nav>
       <p id="error" class="error" role="alert"></p>
       <main id="view"></main>

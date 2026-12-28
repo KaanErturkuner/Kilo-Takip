@@ -370,7 +370,8 @@ const views = {
         tile('Haftalık aktif', o.active7, `Aylık: ${o.active30}`),
         tile('Bildirim alabilen', o.pushUsers, 'Telefonu kayıtlı kişi'),
         tile('Yapay zekâ bugün', `${ai} / 600`, `Sohbet ${o.ai.chat || 0} · foto ${o.ai.photo || 0} · analiz ${o.ai.analyze || 0}`),
-        tile('Hata', o.errors1, 'Son 24 saat')),
+        tile('İstek / Hata', o.feedback ?? 0, 'Bekleyen'),
+        tile('Çökme', o.errors1, 'Son 24 saat')),
       bars('Yeni kayıtlar', o.days, 'signups'),
       bars('Yapay zekâ kullanımı', o.days, 'ai'),
     ];
@@ -458,6 +459,36 @@ const views = {
         div('', m.body),
         div('dim', `${{ all: 'Herkes', active7: 'Aktifler', inactive7: 'Girmeyenler', user: 'Tek kişi' }[m.audience]} · ${m.people} kişi · ${m.read} okudu · ${m.push} telefona gönderildi, ${m.delivered} iletildi`),
         m.problems.length > 0 && div('error', `Sorun: ${m.problems.join(', ')}`))) : div('dim', 'Henüz bildirim göndermedin.')];
+  },
+
+  async feedback() {
+    const list = await rpc('admin_feedback');
+    if (!list.length) return [div('card dim', 'Henüz istek ya da hata bildirimi yok.')];
+    return list.map((f) => {
+      const shots = div('shots');
+      const act = (button, work) => async () => {
+        button.disabled = true;
+        try { await work(); } catch (err) { fail(err); button.disabled = false; }
+      };
+      const open = f.images > 0 && el('button', { textContent: `Ekran görüntüsü (${f.images})` });
+      if (open) open.onclick = act(open, async () => {
+        const images = (await rpc('admin_feedback_images', { p_id: f.id })) ?? [];
+        shots.replaceChildren(...images.map((x, i) => el('img', { src: `data:${x.mime};base64,${x.data}`, alt: `Ekran görüntüsü ${i + 1}` })));
+        open.hidden = true;
+      });
+      const done = el('button', { textContent: f.done ? 'Yeniden aç' : 'Tamamlandı' });
+      done.onclick = act(done, async () => { await rpc('admin_feedback_done', { p_id: f.id, p_done: !f.done }); await show(); });
+      const reply = el('button', { textContent: 'Yanıtla', onclick: () => {
+        draft = { audience: 'user', user: { id: f.user_id, label: f.name || f.email }, title: 'Bildirimin hakkında', body: '' };
+        go('messages');
+      } });
+      return div('card',
+        div('row', el('div', {}, el('span', { className: 'name', textContent: f.name || f.email }),
+          el('span', { className: f.kind === 'bug' ? 'tag bad' : 'tag', textContent: { request: 'İstek', bug: 'Hata', other: 'Diğer' }[f.kind] }),
+          f.done && el('span', { className: 'tag', textContent: 'Tamamlandı' })), div('dim', when(f.created_at))),
+        div('dim', `${f.name ? `${f.email} · ` : ''}${[f.info?.os, f.info?.osVersion].filter(Boolean).join(' ')}`),
+        div('body', f.body), shots, div('actions', open, reply, done));
+    });
   },
 
   async errors() {

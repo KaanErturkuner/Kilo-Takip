@@ -56,6 +56,16 @@ async function readAsset(uri: string, rawMime: string): Promise<{ base64: string
 }
 
 /**
+ * Seçilen görsel. Telefonda paket base64'ü küçültülmüş JPEG olarak verir; dosyanın
+ * kendisi iPhone'da HEIC ya da sıkıştırılmamış PNG kalabildiği için okunmaz.
+ */
+async function readPicked(a: { uri: string; mimeType?: string; base64?: string | null }) {
+  if (!a.base64?.startsWith('/9j/')) return readAsset(a.uri, a.mimeType ?? 'image/jpeg');
+  if (a.base64.length * 0.75 > MAX_BYTES) throw new Error(t('diet.photo.err.tooLarge'));
+  return { base64: a.base64, mime: 'image/jpeg' };
+}
+
+/**
  * Galeriden bir fotoğraf seçtirir. Kütüphane izni verilmezse açıklayıcı hata
  * atar; seçim iptalinde null. expo-image-picker dinamik yüklenir (bkz. captureFoodPhoto).
  */
@@ -65,10 +75,25 @@ export async function pickFoodPhoto(): Promise<{ base64: string; mime: string } 
   if (!perm.granted) {
     throw new Error(t('diet.photo.err.galleryPerm'));
   }
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, base64: Platform.OS !== 'web' });
   if (res.canceled || !res.assets?.length) return null;
-  const asset = res.assets[0];
-  return readAsset(asset.uri, asset.mimeType ?? 'image/jpeg');
+  return readPicked(res.assets[0]);
+}
+
+/** Galeriden en çok `limit` görsel seçtirir (istek ve hata bildirimi). İptalde boş liste. */
+export async function pickImages(limit: number): Promise<{ base64: string; mime: string }[]> {
+  const ImagePicker = await import('expo-image-picker');
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) throw new Error(t('diet.photo.err.galleryPerm'));
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.5,
+    allowsMultipleSelection: limit > 1,
+    selectionLimit: limit,
+    base64: Platform.OS !== 'web',
+  });
+  if (res.canceled) return [];
+  return Promise.all(res.assets.slice(0, limit).map(readPicked));
 }
 
 /**

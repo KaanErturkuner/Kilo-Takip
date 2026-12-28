@@ -50,6 +50,7 @@ import RulesScreen from './src/screens/RulesScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import RecipesScreen from './src/screens/RecipesScreen';
 import ShoppingScreen from './src/screens/ShoppingScreen';
+import FeedbackScreen from './src/screens/FeedbackScreen';
 import FoodPhotoScreen from './src/screens/FoodPhotoScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import SportScreen from './src/screens/SportScreen';
@@ -70,7 +71,7 @@ type TabKey =
   | 'home' | 'chart' | 'water' | 'sport' | 'diet' | 'menu'
   // Menü (☰) altındaki az kullanılan ekranlar:
   | 'dataHub' | 'data' | 'measureData' | 'notifications' | 'body' | 'measures'
-  | 'shopping' | 'labs' | 'rules' | 'settings' | 'recipes' | 'weekMenu' | 'foodPhoto' | 'achievements' | 'weight';
+  | 'shopping' | 'labs' | 'rules' | 'settings' | 'recipes' | 'weekMenu' | 'foodPhoto' | 'feedback' | 'achievements' | 'weight';
 
 /** Bugün ekranından kartla açılan ekranlar — alt çubukta "Bugün" yanar. */
 const HOME_SCREENS: TabKey[] = ['chart', 'water', 'body'];
@@ -84,6 +85,7 @@ const MENU_SCREENS: TabKey[] = [
   'shopping',
   'recipes',
   'foodPhoto',
+  'feedback',
   'achievements',
   'labs',
   'rules',
@@ -403,6 +405,7 @@ function Shell() {
           />
         )}
         {tab === 'foodPhoto' && <FoodPhotoScreen back={backToMenu} />}
+        {tab === 'feedback' && <FeedbackScreen back={backToMenu} />}
         {tab === 'achievements' && <AchievementsScreen back={backToMenu} />}
         {tab === 'labs' && <LabsScreen back={backToRecords} />}
         {tab === 'rules' && <RulesScreen back={backToRecords} goTo={goTo} />}
