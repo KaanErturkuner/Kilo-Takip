@@ -224,6 +224,7 @@ const tr: Dict = {
   'rev.fb.limit': "Bugünlük bildirim sınırına ulaştın. Yarın yeniden yazabilirsin.",
   'rev.fb.privacy': "Mesajın ve görüntüler adın ve e-postanla birlikte yöneticiye gider, 90 gün sonra silinir. Görüntüde paylaşmak istemediğin bir bilgi varsa ekleme.",
   'rev.fb.full': "Görüntü alanı şu an dolu. Mesajını görüntüsüz gönderebilirsin.",
+  'rev.steps.none': "{date} için adım verisi yok",
 };
 
 const en: Dict = {
@@ -432,6 +433,7 @@ const en: Dict = {
   'rev.fb.limit': "You have reached the daily limit. You can write again tomorrow.",
   'rev.fb.privacy': "Your message and images go to the administrator with your name and email and are deleted after 90 days. Leave out images with anything you do not want to share.",
   'rev.fb.full': "Image storage is full right now. You can send your message without images.",
+  'rev.steps.none': "No step data for {date}",
 };
 
 const revize: Bundle = { tr, en, de: en, es: en, ar: en, zh: en, ja: en };

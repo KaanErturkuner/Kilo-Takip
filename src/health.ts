@@ -11,6 +11,7 @@
 import { Platform, TurboModuleRegistry } from 'react-native';
 import { dailyWeights } from './healthWeights';
 import type { WeightEntry } from './types';
+import { todayKey } from './utils';
 
 export type HealthStatus = 'unsupported' | 'denied' | 'ok';
 
@@ -64,7 +65,7 @@ export async function requestStepsPermission(): Promise<HealthStatus> {
       const hk = await import('@kingstinct/react-native-healthkit');
       await hk.requestAuthorization({ toRead: ['HKQuantityTypeIdentifierStepCount'] });
       // Apple, okuma iznini gizler; veri gelmiyorsa 'denied' gibi davranıyoruz.
-      const today = await todaySteps();
+      const today = await stepsOn(todayKey());
       return today == null ? 'denied' : 'ok';
     }
     if (Platform.OS === 'android') {
@@ -79,11 +80,15 @@ export async function requestStepsPermission(): Promise<HealthStatus> {
   }
 }
 
-/** Bugünkü toplam adım sayısı; veri yoksa ya da izin yoksa null. */
-export async function todaySteps(): Promise<number | null> {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date();
+/** Verilen günün (YYYY-AA-GG) toplam adım sayısı; veri ya da izin yoksa null. */
+export async function stepsOn(date: string): Promise<number | null> {
+  const [y, m, d] = date.split('-').map(Number);
+  const start = new Date(y, m - 1, d);
+  const now = new Date();
+  if (start > now) return null;
+  // Gün uzunluğu yaz saatinde değişebilir: bitiş, ertesi günün yerel başlangıcı
+  const nextDay = new Date(y, m - 1, d + 1);
+  const end = nextDay < now ? nextDay : now;
   try {
     if (Platform.OS === 'ios') {
       if (!iosHealthNativeReady()) return null;
@@ -96,9 +101,11 @@ export async function todaySteps(): Promise<number | null> {
     }
     if (Platform.OS === 'android') {
       const hc = await import('react-native-health-connect');
+      await hc.initialize();
       const res = await hc.readRecords('Steps', {
         timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
       });
+      if (!res.records.length) return null;
       return res.records.reduce((sum, r) => sum + (r.count ?? 0), 0);
     }
     return null;

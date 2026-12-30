@@ -601,7 +601,7 @@ export default function HomeScreen({ goTo }: { goTo: (tab: string) => void }) {
           </MosaicTile>
         )}
 
-        <StepsCard style={s.stepsCard} />
+        <StepsCard date={selected} style={s.stepsCard} />
 
         {/* Seçili günün programı. Plan ekleme bu bölümün işi, başlıkta duruyor. */}
         <Section
