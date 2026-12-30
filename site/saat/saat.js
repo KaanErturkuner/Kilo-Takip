@@ -1,0 +1,445 @@
+/**
+ * Apple Watch uygulamasının tarayıcıda denenen taslağı. Hesaba bağlanmaz; durum
+ * yalnızca bu tarayıcıda tutulur. Program ve çizimler data.json'dan gelir
+ * (scripts/saat-data.cjs üretir).
+ */
+const $ = (id) => document.getElementById(id);
+const screen = $('screen');
+const SIZES = { '41 mm': [176, 215], '45 mm': [198, 242], '49 mm': [205, 251] };
+const REST = 60; // uygulamanın varsayılanı (src/restTimer.ts)
+const KG_STEP = 2.5;
+const GOAL = { water: 2500, kcal: 2200, eaten: 1340 };
+const KEY = 'saat-deneme';
+
+const today = () => new Date().toLocaleDateString('sv');
+const fresh = () => ({ day: today(), water: 750, lastAdd: 0, program: 0, size: '45 mm', kg: {}, session: null, doneDay: null, lastDay: null });
+let S = fresh();
+try {
+  S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) };
+} catch { /* bozuk ya da kapalı depo: baştan başlar */ }
+/** Gün değiştiyse su ve "bugün yapıldı" işareti sıfırlanır; sıradaki antrenman korunur. */
+const rollDay = () => {
+  if (S.day === today()) return false;
+  Object.assign(S, { day: today(), water: 0, lastAdd: 0, doneDay: null });
+  return true;
+};
+rollDay();
+if (!SIZES[S.size]) S.size = '45 mm';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* depo kapalı */ } };
+
+let DATA = null;
+/** view: home | days | count | work | rest | summary. x, y: sayfa konumu. */
+let ui = { view: 'home', x: 0, y: 0, focus: null };
+let summary = null;
+let countEnd = 0;
+
+/* ---------------------------------------------------------------- yardımcılar */
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.flat(Infinity).filter((k) => k || k === 0));
+  return n;
+};
+const div = (className, ...kids) => el('div', { className }, ...kids);
+const btn = (className, label, onclick, a11y) => {
+  const b = el('button', { className, onclick }, label);
+  if (a11y) b.setAttribute('aria-label', a11y);
+  return b;
+};
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs, ...kids) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  n.append(...kids);
+  return n;
+};
+const mmss = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+const num = (x) => x.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const buzz = (pattern) => {
+  navigator.vibrate?.(pattern);
+  screen.classList.remove('buzz');
+  void screen.offsetWidth;
+  screen.classList.add('buzz');
+};
+
+/** Oranı gösteren halka; `width` 100'lük tuvaldeki kalınlık. */
+function ring(frac, color, r, width) {
+  const c = 2 * Math.PI * r;
+  const base = { cx: 50, cy: 50, r, fill: 'none', 'stroke-width': width, stroke: color };
+  return [
+    svg('circle', { ...base, 'stroke-opacity': 0.22 }),
+    svg('circle', { ...base, class: 'arc', 'stroke-linecap': 'round', transform: 'rotate(-90 50 50)', 'stroke-dasharray': `${Math.min(1, frac) * c} ${c}` }),
+  ];
+}
+
+/** Hareket çizimi: iki duruş arasında yumuşak gidip gelir. */
+let anim = null;
+function drawing(id) {
+  const d = DATA.drawings[id];
+  if (!d) return null;
+  const parts = d.lines.map(([at, width, accent, opacity]) => {
+    const names = at.length === 4 ? ['x1', 'y1', 'x2', 'y2'] : ['cx', 'cy', 'r'];
+    const n = svg(at.length === 4 ? 'line' : 'circle', {
+      fill: 'none', stroke: accent ? 'var(--teal)' : '#F3F2FB', 'stroke-width': width, 'stroke-opacity': opacity, 'stroke-linecap': 'round',
+    });
+    return (w) => { at.forEach(([a, b], i) => n.setAttribute(names[i], a + (b - a) * w)); return n; };
+  });
+  // Kadraj, iki duruşun kapladığı alana göre daralır: küçük ekranda çizim büyür
+  const box = [[], []];
+  for (const [at, width] of d.lines) {
+    const pad = (at.length === 3 ? at[2][0] : 0) + width / 2 + 1;
+    at.slice(0, at.length === 3 ? 2 : 4).forEach((v, i) => box[i % 2].push(v[0] - pad, v[1] - pad, v[0] + pad, v[1] + pad));
+  }
+  const [x0, y0, x1, y1] = [Math.min(...box[0]), Math.min(...box[1]), Math.max(...box[0]), Math.max(...box[1])];
+  const root = svg('svg', { class: 'draw', viewBox: `${x0} ${y0} ${x1 - x0} ${y1 - y0}`, 'aria-hidden': 'true' }, ...parts.map((f) => f(0)));
+  anim = { root, ms: d.ms, step: (w) => parts.forEach((f) => f(w)) };
+  return root;
+}
+
+/* ---------------------------------------------------------------- antrenman durumu */
+const program = () => DATA.programs[S.program] ?? DATA.programs[0];
+const exercises = () => S.session.exercises;
+const current = () => exercises()[S.session.i];
+const isDone = (e) => e.log.length >= e.sets;
+const elapsed = () => {
+  const s = S.session;
+  return (s.pausedAt ?? Date.now()) - s.start - s.paused;
+};
+/** Örnek nabız: dinlenirken düşer, sette yükselir. Gerçek uygulamada saatten gelir. */
+const pulse = () => Math.round((S.session.restEnd ? 104 : 126) + 7 * Math.sin(Date.now() / 5200) + 3 * Math.sin(Date.now() / 1700));
+const burned = () => Math.round((elapsed() / 60000) * 5.5);
+const topReps = (reps) => Number(reps.match(/\d+/g)?.at(-1) ?? 10);
+
+function start(day) {
+  S.session = {
+    name: day.name,
+    start: Date.now(), paused: 0, pausedAt: null, restEnd: null, i: 0,
+    exercises: day.exercises.map((e) => ({ ...e, kg: S.kg[e.name] ?? 20, rep: topReps(e.reps), log: [] })),
+  };
+  save();
+  go('work', 1, 0);
+}
+function begin(day) {
+  ui = { view: 'count', x: 0, y: 0, focus: null, day };
+  countEnd = Date.now() + 3000;
+  render();
+}
+function finishSet() {
+  const e = current();
+  e.log.push({ kg: e.body ? 0 : e.kg, rep: e.rep });
+  if (!e.body) S.kg[e.name] = e.kg;
+  buzz(60);
+  if (exercises().every(isDone)) return finish();
+  if (isDone(e)) S.session.i = nextIndex();
+  S.session.restEnd = Date.now() + REST * 1000;
+  save();
+  go('rest');
+}
+/** Sıradaki bitmemiş hareket: önce sonrakiler, sonra baştakiler. */
+function nextIndex() {
+  const list = exercises();
+  for (let k = 1; k <= list.length; k++) {
+    const i = (S.session.i + k) % list.length;
+    if (!isDone(list[i])) return i;
+  }
+  return S.session.i;
+}
+function endRest() {
+  S.session.restEnd = null;
+  save();
+  go('work', 1, 0);
+}
+function pause() {
+  const s = S.session;
+  if (s.pausedAt) {
+    const gap = Date.now() - s.pausedAt;
+    s.paused += gap;
+    s.pausedAt = null;
+  } else s.pausedAt = Date.now();
+  save();
+  render();
+}
+function finish() {
+  const logs = exercises().flatMap((e) => e.log);
+  summary = { time: elapsed(), sets: logs.length, volume: logs.reduce((n, l) => n + l.kg * l.rep, 0), kcal: burned() };
+  rollDay();
+  if (logs.length) S.doneDay = S.lastDay = S.session.name;
+  S.session = null;
+  save();
+  buzz([80, 60, 80]);
+  go('summary');
+}
+const addWater = (ml) => {
+  rollDay();
+  S.lastAdd = ml > 0 ? ml : 0;
+  S.water = Math.max(0, S.water + ml);
+  save();
+  buzz(30);
+  render();
+};
+
+/* ---------------------------------------------------------------- ekranlar */
+const VIEWS = {
+  home: () => [[homeToday(), homeWater(), homeWorkout()]],
+  days: () => [[days()]],
+  count: () => [[count()]],
+  work: () => [[controls()], [setPage(), metrics()], [list()]],
+  rest: () => [[rest()]],
+  summary: () => [[summaryPage()]],
+};
+
+function homeToday() {
+  const sport = S.doneDay ? 1 : 0;
+  const rings = svg('svg', { class: 'draw', viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    ...ring(GOAL.eaten / GOAL.kcal, 'var(--teal)', 44, 9), ...ring(S.water / GOAL.water, 'var(--blue)', 33, 9), ...ring(sport, 'var(--good)', 22, 9));
+  const line = (color, label, value) => el('div', { className: 'small' }, el('span', { style: `color:${color};font-weight:700` }, value), ` ${label}`);
+  return div('page', div('row grow', rings),
+    div('', line('var(--teal)', 'kcal kaldı', num(GOAL.kcal - GOAL.eaten)), line('var(--blue)', `/ ${num(GOAL.water / 1000)} L su`, num(S.water / 1000)),
+      line('var(--good)', '', S.doneDay ? 'Antrenman yapıldı' : 'Antrenman bekliyor')));
+}
+function homeWater() {
+  return div('page', div('grow center', el('div', { className: 'small' }, 'Bugün içilen su'),
+    el('div', { className: 'big', style: 'color:var(--blue)' }, `${num(S.water / 1000)} L`),
+    el('div', { className: 'small' }, `Hedef ${num(GOAL.water / 1000)} L`),
+    S.lastAdd ? btn('small undo', `${S.lastAdd} ml geri al`, () => addWater(-S.lastAdd)) : null),
+  div('row', btn('cta', '+200', () => addWater(200), '200 mililitre ekle'), btn('cta', '+500', () => addWater(500), '500 mililitre ekle')));
+}
+function homeWorkout() {
+  const list = program().days;
+  const next = list[(list.findIndex((d) => d.name === S.lastDay) + 1) % list.length];
+  return div('page', div('grow center', el('div', { className: 'small' }, S.session ? 'Süren antrenman' : 'Sıradaki'),
+    el('div', { className: 'title' }, S.session?.name ?? next.name),
+    el('div', { className: 'small' }, S.session ? 'Kaldığın yerden sürer' : `${program().name} · ${next.exercises.length} hareket`)),
+  S.session ? btn('cta', 'Sürdür', () => go(S.session.restEnd ? 'rest' : 'work', S.session.restEnd ? 0 : 1, 0)) : btn('cta', 'Başla', () => begin(next)),
+  S.session ? null : el('div', { style: 'height:.6rem' }),
+  S.session ? null : btn('tile', 'Başka antrenman', () => go('days')));
+}
+function days() {
+  return div('page scroll',
+    DATA.programs.map((p, i) => [el('div', { className: 'small' }, p.name),
+      p.days.map((d) => btn('tile', [d.name, el('div', { className: 'small' }, `${d.exercises.length} hareket`)], () => { S.program = i; begin(d); }))]),
+    btn('tile', '‹ Geri', () => go('home', 0, 2)));
+}
+function count() {
+  return div('page center', el('div', { className: 'big', id: 'count', style: 'font-size:9rem;color:var(--teal)' }, '3'));
+}
+function controls() {
+  const s = S.session;
+  const cell = (icon, label, color, on) => div('cell', Object.assign(btn('round', icon, on, label), { style: `background:${color}33;color:${color}` }), label);
+  return div('page', div('grid',
+    cell('✕', 'Bitir', '#F2777A', finish),
+    cell(s.pausedAt ? '▶' : 'II', s.pausedAt ? 'Sürdür' : 'Duraklat', '#E8B65A', pause),
+    cell('»', 'Atla', '#5BC0BE', () => { s.i = nextIndex(); save(); go('work', 1, 0); }),
+    cell('+', 'Su 200 ml', '#6FA8FF', () => { addWater(200); go('work', 1, 0); })));
+}
+function setPage() {
+  const e = current();
+  const focus = (k) => () => { ui.focus = ui.focus === k ? null : k; render(); };
+  const val = (k, value, label) => {
+    const b = btn(`val${ui.focus === k ? ' on' : ''}`, [String(value), el('small', {}, label)], focus(k));
+    b.setAttribute('aria-pressed', String(ui.focus === k));
+    return b;
+  };
+  return div('page', div('stage', drawing(e.id), div('vals', e.body ? null : val('kg', num(e.kg), 'kg'), val('rep', e.rep, 'tekrar'))),
+    el('div', { className: 'title', style: e.name.length > 20 ? 'font-size:1.35rem' : '' }, e.name),
+    el('div', { className: 'small', style: 'margin-bottom:.6rem' }, isDone(e) ? 'Tamamlandı' : `Set ${e.log.length + 1}/${e.sets} · hedef ${e.reps}`),
+    S.session.pausedAt ? btn('cta', 'Sürdür', pause)
+      : isDone(e) ? btn('cta', 'Sıradaki hareket', () => { S.session.i = nextIndex(); save(); render(); }) : btn('cta', 'Set bitti', finishSet));
+}
+function metrics() {
+  const line = (id, unit, color) => div('metric', el('span', { id, style: `color:${color}` }), el('small', {}, unit));
+  return div('page', div('grow center', div('', line('m-time', '', 'var(--warn)'), line('m-hr', 'nabız', 'var(--bad)'), line('m-kcal', 'kcal', '#F3F2FB'), line('m-sets', 'set', 'var(--good)'))));
+}
+function list() {
+  return div('page scroll', exercises().map((e, i) => btn(`tile${i === S.session.i ? ' now' : ''}`,
+    [e.name, el('div', { className: `small${isDone(e) ? ' done' : ''}` }, isDone(e) ? '✓ Tamamlandı' : `${e.log.length}/${e.sets} set`)],
+    () => { S.session.i = i; save(); go('work', 1, 0); })));
+}
+function rest() {
+  const e = current();
+  const circle = svg('svg', { class: 'draw', id: 'rest-ring', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, ...ring(1, 'var(--teal)', 44, 7),
+    svg('text', { id: 'rest-left', x: 50, y: 59, 'text-anchor': 'middle', fill: '#fff', 'font-size': 26, 'font-weight': 700 }));
+  const shift = (d) => () => { S.session.restEnd = Math.max(Date.now(), S.session.restEnd + d * 1000); save(); tick(); };
+  return div('page', circle, el('div', { className: 'small', style: 'text-align:center;margin:.4rem 0 .6rem' }, `Sırada: ${e.name} · ${e.log.length + 1}/${e.sets}`),
+    div('row', btn('tile', '−15', shift(-15), '15 saniye azalt'), btn('cta', 'Geç', endRest), btn('tile', '+15', shift(15), '15 saniye ekle')));
+}
+function summaryPage() {
+  const row = (label, value, color) => div('', el('div', { className: 'small' }, label), el('div', { className: 'title', style: `color:${color};font-size:2.2rem` }, value));
+  return div('page scroll', el('div', { className: 'title' }, 'Antrenman bitti'),
+    row('Süre', mmss(summary.time), 'var(--warn)'), row('Set', String(summary.sets), 'var(--good)'),
+    summary.volume ? row('Kaldırılan toplam', `${num(summary.volume)} kg`, 'var(--teal)') : null, row('Yakılan (örnek)', `${summary.kcal} kcal`, 'var(--bad)'),
+    btn('cta', 'Tamam', () => go('home', 0, 0)));
+}
+
+/* ---------------------------------------------------------------- çizim ve gezinme */
+let cols = [];
+function go(view, x = 0, y = 0) {
+  ui = { view, x, y, focus: null };
+  render();
+}
+function place() {
+  cols.forEach((col, x) => col.forEach((p, y) => {
+    const here = x === ui.x && y === (x === ui.x ? ui.y : 0);
+    p.style.transform = `translate(${(x - ui.x) * 100}%, ${x === ui.x ? (y - ui.y) * 100 : y * 100}%)`;
+    p.inert = !here;
+  }));
+  const dots = (cls, n, at) => (n > 1 ? el('div', { className: `dots ${cls}` }, ...Array.from({ length: n }, (_, i) => el('i', { className: i === at ? 'on' : '' }))) : null);
+  screen.querySelectorAll('.dots').forEach((d) => d.remove());
+  screen.append(...[dots('x', cols.length, ui.x), dots('y', cols[ui.x].length, ui.y)].filter(Boolean));
+}
+function render() {
+  const scroll = cols[ui.x]?.[ui.y]?.scrollTop;
+  const same = screen.dataset.view === ui.view;
+  anim = null;
+  cols = VIEWS[ui.view]();
+  screen.dataset.view = ui.view;
+  screen.replaceChildren(div('top', el('span', { id: 'left' }), el('span', { id: 'clock' })), ...cols.flat());
+  place();
+  if (same && scroll) cols[ui.x][ui.y].scrollTop = scroll;
+  tick();
+}
+function move(dx, dy) {
+  const x = Math.min(cols.length - 1, Math.max(0, ui.x + dx));
+  const y = dx ? 0 : Math.min(cols[x].length - 1, Math.max(0, ui.y + dy));
+  if (x === ui.x && y === ui.y) return;
+  const refocus = ui.focus;
+  ui = { ...ui, x, y, focus: null };
+  if (refocus) render(); else place();
+}
+/** Döner düğme: seçili değer varsa onu, yoksa listeyi ya da sayfayı çevirir. */
+let turned = 0;
+function turn(steps) {
+  if (ui.focus && S.session) {
+    const e = current();
+    if (ui.focus === 'kg') e.kg = Math.min(500, Math.max(0, e.kg + steps * KG_STEP));
+    else e.rep = Math.min(100, Math.max(1, e.rep + steps));
+    navigator.vibrate?.(8);
+    save();
+    return render();
+  }
+  const page = cols[ui.x][ui.y];
+  if (page.classList.contains('scroll')) return void (page.scrollTop -= steps * 24);
+  turned += steps;
+  if (Math.abs(turned) >= 3) { move(0, turned > 0 ? -1 : 1); turned = 0; }
+}
+
+/** Her saniye değişen yazılar; ekranı yeniden kurmaz. */
+function tick() {
+  const set = (id, text) => { const n = $(id); if (n && n.textContent !== text) n.textContent = text; };
+  const now = Date.now();
+  if (rollDay()) {
+    save();
+    if (ui.view === 'home') return render();
+  }
+  set('clock', new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+  const low = screen.classList.contains('low');
+  const s = S.session;
+  set('left', ui.view === 'home' ? ['Bugün', 'Su', 'Spor'][ui.y] : ui.view === 'days' ? 'Antrenman' : ui.view === 'work' ? (s.pausedAt ? 'Durdu' : low ? `${Math.floor(elapsed() / 60000)} dk` : mmss(elapsed())) : ui.view === 'rest' ? 'Dinlen' : '');
+  if (ui.view === 'count') {
+    if (now >= countEnd) return start(ui.day);
+    set('count', String(Math.ceil((countEnd - now) / 1000)));
+  }
+  if (s?.restEnd && now >= s.restEnd) {
+    s.restEnd = null;
+    save();
+    buzz([200, 100, 200]);
+    if (ui.view === 'rest') go('work', 1, 0);
+    return;
+  }
+  if (ui.view === 'work') {
+    set('m-time', mmss(elapsed()));
+    set('m-hr', String(pulse()));
+    set('m-kcal', String(burned()));
+    set('m-sets', `${exercises().reduce((n, e) => n + e.log.length, 0)}/${exercises().reduce((n, e) => n + e.sets, 0)}`);
+  }
+  if (ui.view === 'rest') {
+    const left = s.restEnd - now;
+    set('rest-left', mmss(left + 999));
+    const c = 2 * Math.PI * 44;
+    $('rest-ring').querySelector('.arc').setAttribute('stroke-dasharray', `${Math.min(1, left / (REST * 1000)) * c} ${c}`);
+  }
+}
+setInterval(() => DATA && tick(), 250);
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+(function frame(ts) {
+  if (anim?.root.isConnected && !still.matches && !screen.classList.contains('low')) anim.step((1 - Math.cos((2 * Math.PI * ts) / anim.ms)) / 2);
+  requestAnimationFrame(frame);
+})(0);
+
+/* ---------------------------------------------------------------- dokunma, düğme, klavye */
+let drag = null;
+let swiped = false;
+screen.addEventListener('pointerdown', (e) => { swiped = false; drag = { x: e.clientX, y: e.clientY, list: e.target.closest('.scroll') }; });
+addEventListener('pointerup', (e) => {
+  if (!drag || !DATA) return;
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  const across = Math.abs(dx) > Math.abs(dy);
+  const { list } = drag;
+  drag = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+  swiped = true;
+  if (across) move(dx < 0 ? 1 : -1, 0);
+  else if (!list) move(0, dy < 0 ? 1 : -1);
+  else if (e.pointerType === 'mouse') list.scrollBy({ top: -dy * 1.5, behavior: 'smooth' });
+});
+addEventListener('pointercancel', () => (drag = null));
+// Kaydırma bir düğmenin üstünde biterse düğme çalışmaz
+screen.addEventListener('click', (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+
+const crown = $('crown');
+let grip = null;
+crown.addEventListener('pointerdown', (e) => { grip = e.clientY; crown.setPointerCapture(e.pointerId); });
+crown.addEventListener('pointermove', (e) => {
+  if (grip == null || !DATA) return;
+  const steps = Math.trunc((grip - e.clientY) / 14);
+  if (steps) { grip -= steps * 14; turn(steps); }
+});
+for (const t of ['pointerup', 'pointercancel']) crown.addEventListener(t, () => { grip = null; turned = 0; });
+let wheel = 0;
+document.querySelector('.watch').addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (!DATA) return;
+  wheel += e.deltaY;
+  const steps = Math.trunc(wheel / 40);
+  if (steps) { wheel -= steps * 40; turn(-Math.sign(steps) * Math.min(3, Math.abs(steps))); }
+}, { passive: false });
+addEventListener('keydown', (e) => {
+  if (!DATA) return;
+  const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (d) { e.preventDefault(); if (ui.focus || cols[ui.x][ui.y].classList.contains('scroll')) turn(d); else move(0, -d); }
+  if (e.key === 'ArrowLeft') move(-1, 0);
+  if (e.key === 'ArrowRight') move(1, 0);
+});
+
+function fit() {
+  const [w, h] = SIZES[S.size];
+  screen.style.setProperty('--w', `${w / 10}rem`);
+  screen.style.setProperty('--h', `${h / 10}rem`);
+  const k = Math.min(1.9, (innerWidth - 76) / (w + 22), Math.max(1.1, (innerHeight - 260) / (h + 22)));
+  document.documentElement.style.fontSize = `${k * 10}px`;
+  $('sizes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === S.size)));
+}
+addEventListener('resize', fit);
+$('sizes').append(...Object.keys(SIZES).map((k) => el('button', { onclick: () => { S.size = k; save(); fit(); } }, k)));
+$('wrist').onclick = () => {
+  const low = screen.classList.toggle('low');
+  $('wrist').setAttribute('aria-pressed', String(low));
+  $('wrist').textContent = low ? 'Bileği kaldır' : 'Bileği indir';
+  if (DATA) tick();
+};
+$('reset').onclick = () => {
+  if (!confirm('Bu denemede girdiklerin silinsin mi?')) return;
+  S = { ...fresh(), size: S.size };
+  save();
+  go('home');
+};
+fit();
+fetch('data.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((d) => {
+  DATA = d;
+  if (S.session) go(S.session.restEnd ? 'rest' : 'work', S.session.restEnd ? 0 : 1, 0);
+  else go('home');
+}).catch(() => screen.replaceChildren(div('page center', el('div', { className: 'small' }, 'Yüklenemedi. Sayfayı yenile.'))));
