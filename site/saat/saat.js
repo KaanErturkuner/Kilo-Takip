@@ -12,7 +12,7 @@ const GOAL = { water: 2500, kcal: 2200, eaten: 1340 };
 const KEY = 'saat-deneme';
 
 const today = () => new Date().toLocaleDateString('sv');
-const fresh = () => ({ day: today(), water: 750, lastAdd: 0, program: 0, size: '45 mm', kg: {}, session: null, doneDay: null, lastDay: null });
+const fresh = () => ({ day: today(), water: 750, lastAdd: 0, program: 0, size: '45 mm', design: 'mini', kg: {}, session: null, doneDay: null, lastDay: null });
 let S = fresh();
 try {
   S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) };
@@ -74,12 +74,31 @@ function ring(frac, color, r, width) {
   ];
 }
 
+/** Mini'nin yüzü, merkezi (0,0). mood: happy | rest | proud */
+function face(r, mood) {
+  const ink = { fill: 'none', stroke: '#14122E', 'stroke-width': r * 0.11, 'stroke-linecap': 'round' };
+  const eye = (x) => (mood === 'rest' || mood === 'proud'
+    ? svg('path', { ...ink, d: `M${x - r * 0.15} ${-r * 0.02} q${r * 0.15} ${mood === 'rest' ? r * 0.16 : -r * 0.22} ${r * 0.3} 0` })
+    : svg('g', { class: 'eye' }, svg('ellipse', { cx: x, cy: -r * 0.05, rx: r * 0.13, ry: r * 0.18, fill: '#14122E' }), svg('circle', { cx: x + r * 0.05, cy: -r * 0.12, r: r * 0.05, fill: '#fff' })));
+  const cheek = (x) => svg('ellipse', { cx: x, cy: r * 0.22, rx: r * 0.16, ry: r * 0.1, fill: '#F08CB4', opacity: 0.7 });
+  return [svg('circle', { r, fill: 'url(#mini)' }), svg('ellipse', { cx: -r * 0.35, cy: -r * 0.55, rx: r * 0.32, ry: r * 0.17, fill: '#fff', opacity: 0.35, transform: `rotate(-24 ${-r * 0.35} ${-r * 0.55})` }),
+    eye(-r * 0.32), eye(r * 0.32), cheek(-r * 0.58), cheek(r * 0.58),
+    svg('path', { ...ink, d: `M${-r * 0.16} ${r * 0.22} q${r * 0.16} ${mood === 'proud' ? r * 0.34 : r * 0.18} ${r * 0.32} 0` })];
+}
+const mini = (mood) => svg('svg', { class: `draw mini ${mood}`, viewBox: '-50 -50 100 100', 'aria-hidden': 'true' }, ...face(44, mood));
+
 /** Hareket çizimi: iki duruş arasında yumuşak gidip gelir. */
 let anim = null;
-function drawing(id) {
+function drawing(id, withMini) {
   const d = DATA.drawings[id];
   if (!d) return null;
-  const parts = d.lines.map(([at, width, accent, opacity]) => {
+  const parts = d.lines.map(([at, width, accent, opacity], k) => {
+    // Son daire baştır: sade tasarımda hareketi Mini'nin kendisi yapar
+    if (withMini && k === d.lines.length - 1 && at.length === 3) {
+      const r = at[2][0] * 1.5;
+      const g = svg('g', {}, ...face(r, 'happy'));
+      return (w) => { g.setAttribute('transform', `translate(${at[0][0] + (at[0][1] - at[0][0]) * w} ${at[1][0] + (at[1][1] - at[1][0]) * w})`); return g; };
+    }
     const names = at.length === 4 ? ['x1', 'y1', 'x2', 'y2'] : ['cx', 'cy', 'r'];
     const n = svg(at.length === 4 ? 'line' : 'circle', {
       fill: 'none', stroke: accent ? 'var(--teal)' : '#F3F2FB', 'stroke-width': width, 'stroke-opacity': opacity, 'stroke-linecap': 'round',
@@ -89,7 +108,7 @@ function drawing(id) {
   // Kadraj, iki duruşun kapladığı alana göre daralır: küçük ekranda çizim büyür
   const box = [[], []];
   for (const [at, width] of d.lines) {
-    const pad = (at.length === 3 ? at[2][0] : 0) + width / 2 + 1;
+    const pad = (at.length === 3 ? at[2][0] * (withMini ? 1.5 : 1) : 0) + width / 2 + 1;
     at.slice(0, at.length === 3 ? 2 : 4).forEach((v, i) => box[i % 2].push(v[0] - pad, v[1] - pad, v[0] + pad, v[1] + pad));
   }
   const [x0, y0, x1, y1] = [Math.min(...box[0]), Math.min(...box[1]), Math.max(...box[0]), Math.max(...box[1])];
@@ -181,6 +200,78 @@ const addWater = (ml) => {
 };
 
 /* ---------------------------------------------------------------- ekranlar */
+/** Sade tasarım: her ekranda tek iş ve tek büyük düğme, kaydırma yok. */
+const SIMPLE = {
+  home: () => [[simpleHome()]],
+  water: () => [[simpleWater()]],
+  days: () => [[days()]],
+  count: () => [[count()]],
+  work: () => [[simpleWork()]],
+  menu: () => [[simpleMenu()]],
+  rest: () => [[simpleRest()]],
+  summary: () => [[simpleSummary()]],
+};
+const back = (to, label = 'Geri') => btn('back', '‹', () => go(to), label);
+const nextDay = () => { const l = program().days; return l[(l.findIndex((d) => d.name === S.lastDay) + 1) % l.length]; };
+
+function simpleHome() {
+  const left = GOAL.water - S.water;
+  const next = nextDay();
+  const [say, label, act] = S.session ? ['Antrenman sürüyor', 'Devam et', () => go(S.session.restEnd ? 'rest' : 'work')]
+    : !S.doneDay ? [next.name, 'Başla', () => begin(next)]
+    : left > 0 ? ['Biraz su içelim mi?', 'Su içtim', () => go('water')] : ['Bugün tamam', null];
+  return div('page', mini(label ? 'happy' : 'proud'), el('div', { className: 'title', style: 'text-align:center;margin:.3rem 0 .6rem' }, say),
+    label ? btn('cta', label, act) : null,
+    div('row', btn('tile', 'Su', () => go('water')), btn('tile', 'Spor', () => (S.session ? go(S.session.restEnd ? 'rest' : 'work') : go('days')))));
+}
+function simpleWater() {
+  const frac = Math.min(1, S.water / GOAL.water);
+  const wave = (cls) => svg('svg', { class: cls, viewBox: '0 0 100 10', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('path', { fill: '#3F8CF0', d: 'M0 5q12.5-8 25 0t25 0t25 0t25 0V10H0Z' }));
+  const sea = div('sea', wave('wave b'), wave('wave'));
+  sea.style.height = `${8 + frac * 80}%`;
+  // Bir önceki yükseklikten başlasın ki su dolarken görünsün
+  if (ui.seen != null && ui.seen !== S.water) {
+    sea.style.height = `${8 + Math.min(1, ui.seen / GOAL.water) * 80}%`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { sea.style.height = `${8 + frac * 80}%`; }));
+  }
+  ui.seen = S.water;
+  const p = div('page', btn('tapall', '', () => addWater(200), '200 mililitre su ekle'), sea,
+    div('grow center front', el('div', { className: 'big' }, `${num(S.water / 1000)} L`), el('div', { className: 'title', style: 'margin-top:.6rem' }, frac >= 1 ? 'Hedef tamam' : 'Dokun: +200 ml')),
+    S.lastAdd ? btn('tile undo front live', 'Geri al', () => addWater(-S.lastAdd)) : null, back('home'));
+  return p;
+}
+function simpleWork() {
+  // Klasikten duraklatılmış ya da bitmiş harekette gelinmişse: sade tasarımda ikisinin de düğmesi yok
+  const s = S.session;
+  if (s.pausedAt) { s.paused += Date.now() - s.pausedAt; s.pausedAt = null; }
+  if (isDone(current())) s.i = nextIndex();
+  save();
+  const e = current();
+  const shift = (d) => () => { e.kg = Math.min(500, Math.max(0, e.kg + d)); save(); render(); };
+  return div('page tight', back('menu', 'Menü'), drawing(e.id, true),
+    el('div', { className: 'title', style: `text-align:center;${e.name.length > 18 ? 'font-size:1.35rem' : ''}` }, e.name),
+    div('sets', Array.from({ length: e.sets }, (_, i) => el('i', { className: i < e.log.length ? 'on' : '' }))),
+    e.body ? el('div', { className: 'title', style: 'text-align:center;margin-bottom:.6rem' }, `${e.reps} tekrar`)
+      : div('kg', btn('step', '−', shift(-KG_STEP), 'Ağırlığı azalt'), el('div', {}, el('div', { className: 'title' }, `${num(e.kg)} kg`), el('div', { className: 'small' }, `${e.reps} tekrar`)), btn('step', '+', shift(KG_STEP), 'Ağırlığı artır')),
+    btn('cta', 'Bitti', finishSet));
+}
+function simpleMenu() {
+  return div('page', div('grow center', div('stack',
+    btn('cta', 'Devam et', () => go('work')),
+    btn('tile', 'Bu hareketi atla', () => { S.session.i = nextIndex(); save(); go('work'); }),
+    btn('tile', 'Antrenmanı bitir', finish))));
+}
+function simpleRest() {
+  const e = current();
+  return div('page', mini('rest'), el('div', { className: 'big', id: 'rest-left', style: 'text-align:center;margin:.3rem 0' }),
+    el('div', { className: 'small', style: 'text-align:center;margin-bottom:.6rem' }, `Sırada ${e.name}`), btn('cta', 'Hazırım', endRest));
+}
+function simpleSummary() {
+  return div('page', mini('proud'), el('div', { className: 'title', style: 'text-align:center' }, 'Eline sağlık!'),
+    el('div', { className: 'small', style: 'text-align:center;margin:.2rem 0 .6rem' }, `${summary.sets} set · ${Math.max(1, Math.round(summary.time / 60000))} dk`), btn('cta', 'Tamam', () => go('home')));
+}
+
+const simple = () => S.design === 'mini';
 const VIEWS = {
   home: () => [[homeToday(), homeWater(), homeWorkout()]],
   days: () => [[days()]],
@@ -220,7 +311,7 @@ function days() {
   return div('page scroll',
     DATA.programs.map((p, i) => [el('div', { className: 'small' }, p.name),
       p.days.map((d) => btn('tile', [d.name, el('div', { className: 'small' }, `${d.exercises.length} hareket`)], () => { S.program = i; begin(d); }))]),
-    btn('tile', '‹ Geri', () => go('home', 0, 2)));
+    btn('tile', '‹ Geri', () => go('home', 0, simple() ? 0 : 2)));
 }
 function count() {
   return div('page center', el('div', { className: 'big', id: 'count', style: 'font-size:9rem;color:var(--teal)' }, '3'));
@@ -293,7 +384,9 @@ function render() {
   const scroll = cols[ui.x]?.[ui.y]?.scrollTop;
   const same = screen.dataset.view === ui.view;
   anim = null;
-  cols = VIEWS[ui.view]();
+  cols = ((simple() ? SIMPLE : VIEWS)[ui.view])();
+  ui.x = Math.min(ui.x, cols.length - 1);
+  ui.y = Math.min(ui.y, cols[ui.x].length - 1);
   screen.dataset.view = ui.view;
   screen.replaceChildren(div('top', el('span', { id: 'left' }), el('span', { id: 'clock' })), ...cols.flat());
   place();
@@ -311,6 +404,12 @@ function move(dx, dy) {
 /** Döner düğme: seçili değer varsa onu, yoksa listeyi ya da sayfayı çevirir. */
 let turned = 0;
 function turn(steps) {
+  if (simple() && ui.view === 'work' && !current().body) {
+    const e = current();
+    e.kg = Math.min(500, Math.max(0, e.kg + steps * KG_STEP));
+    save();
+    return render();
+  }
   if (ui.focus && S.session) {
     const e = current();
     if (ui.focus === 'kg') e.kg = Math.min(500, Math.max(0, e.kg + steps * KG_STEP));
@@ -336,7 +435,7 @@ function tick() {
   set('clock', new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
   const low = screen.classList.contains('low');
   const s = S.session;
-  set('left', ui.view === 'home' ? ['Bugün', 'Su', 'Spor'][ui.y] : ui.view === 'days' ? 'Antrenman' : ui.view === 'work' ? (s.pausedAt ? 'Durdu' : low ? `${Math.floor(elapsed() / 60000)} dk` : mmss(elapsed())) : ui.view === 'rest' ? 'Dinlen' : '');
+  set('left', simple() ? '' : ui.view === 'home' ? ['Bugün', 'Su', 'Spor'][ui.y] : ui.view === 'days' ? 'Antrenman' : ui.view === 'work' ? (s.pausedAt ? 'Durdu' : low ? `${Math.floor(elapsed() / 60000)} dk` : mmss(elapsed())) : ui.view === 'rest' ? 'Dinlen' : '');
   if (ui.view === 'count') {
     if (now >= countEnd) return start(ui.day);
     set('count', String(Math.ceil((countEnd - now) / 1000)));
@@ -358,7 +457,7 @@ function tick() {
     const left = s.restEnd - now;
     set('rest-left', mmss(left + 999));
     const c = 2 * Math.PI * 44;
-    $('rest-ring').querySelector('.arc').setAttribute('stroke-dasharray', `${Math.min(1, left / (REST * 1000)) * c} ${c}`);
+    $('rest-ring')?.querySelector('.arc').setAttribute('stroke-dasharray', `${Math.min(1, left / (REST * 1000)) * c} ${c}`);
   }
 }
 setInterval(() => DATA && tick(), 250);
@@ -419,12 +518,24 @@ function fit() {
   const [w, h] = SIZES[S.size];
   screen.style.setProperty('--w', `${w / 10}rem`);
   screen.style.setProperty('--h', `${h / 10}rem`);
-  const k = Math.min(1.9, (innerWidth - 76) / (w + 22), Math.max(1.1, (innerHeight - 260) / (h + 22)));
+  const k = Math.min(1.9, (innerWidth - 76) / (w + 22), Math.max(1.1, (innerHeight - 310) / (h + 22)));
   document.documentElement.style.fontSize = `${k * 10}px`;
   $('sizes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === S.size)));
 }
 addEventListener('resize', fit);
 $('sizes').append(...Object.keys(SIZES).map((k) => el('button', { onclick: () => { S.size = k; save(); fit(); } }, k)));
+const DESIGNS = { mini: 'Sade (Mini)', klasik: 'Klasik' };
+const mark = () => $('designs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === DESIGNS[S.design])));
+$('designs').append(...Object.entries(DESIGNS).map(([k, label]) => el('button', { onclick: () => {
+  S.design = k;
+  save();
+  mark();
+  if (!DATA) return;
+  if (ui.view === 'count') render();
+  else if (S.session) go(S.session.restEnd ? 'rest' : 'work', S.session.restEnd ? 0 : 1, 0);
+  else go('home');
+} }, label)));
+mark();
 $('wrist').onclick = () => {
   const low = screen.classList.toggle('low');
   $('wrist').setAttribute('aria-pressed', String(low));
@@ -433,7 +544,7 @@ $('wrist').onclick = () => {
 };
 $('reset').onclick = () => {
   if (!confirm('Bu denemede girdiklerin silinsin mi?')) return;
-  S = { ...fresh(), size: S.size };
+  S = { ...fresh(), size: S.size, design: S.design };
   save();
   go('home');
 };

@@ -69,23 +69,51 @@
     .round { display:block; width:100%; height:4.6rem; border-radius:2.3rem; font-size:2.1rem; font-weight:700; }
     .cell { text-align:center; font-size:1.2rem; }
     .cell .round { margin-bottom:.3rem; }
+    /* Sade tasarım */
+    .back { position:absolute; z-index:4; top:.2rem; left:1.6rem; width:4.4rem; height:3.2rem; font-size:2.6rem; line-height:1; color:var(--teal); text-align:left; }
+    .page > .row { margin-top:.6rem; }
+    .stack { display:flex; flex-direction:column; gap:.7rem; }
+    .stack .tile { text-align:center; }
+    .mini { animation:bob 3.2s ease-in-out infinite; }
+    .mini.rest { animation:breathe 5s ease-in-out infinite; }
+    @keyframes bob { 50% { transform:translateY(-.3rem) } }
+    @keyframes breathe { 0%,100% { transform:scale(.88) } 50% { transform:scale(1) } }
+    .eye { animation:blink 4.5s infinite; transform-box:fill-box; transform-origin:center; }
+    @keyframes blink { 0%,95%,100% { transform:scaleY(1) } 97.5% { transform:scaleY(.1) } }
+    .sets { display:flex; justify-content:center; gap:.5rem; margin:.4rem 0; }
+    .sets i { width:1.6rem; height:.5rem; border-radius:.3rem; background:#fff; opacity:.25; }
+    .sets i.on { background:var(--good); opacity:1; }
+    .kg { display:flex; align-items:center; justify-content:space-between; text-align:center; margin-bottom:.6rem; }
+    .step { width:4.4rem; height:4rem; border-radius:1.4rem; background:var(--tile); font-size:2.4rem; font-weight:700; }
+    .tapall { position:absolute; inset:0; z-index:2; }
+    .front { position:relative; z-index:3; pointer-events:none; }
+    .front.live { pointer-events:auto; }
+    .undo.tile { align-self:center; width:auto; padding:0 1.6rem; background:#0009; }
+    .sea { position:absolute; left:0; right:0; bottom:0; background:linear-gradient(#3F8CF0,#1B4FA8); transition:height .7s cubic-bezier(.2,.9,.3,1.1); }
+    .wave { position:absolute; bottom:calc(100% - .1rem); left:0; width:200%; height:1.2rem; animation:wave 4s linear infinite; }
+    .page.tight { padding-top:2.3rem; }
+    .wave.b { opacity:.45; height:2rem; animation-duration:6.5s; animation-direction:reverse; }
+    @keyframes wave { to { transform:translateX(-50%) } }
+    .low .mini, .low .eye, .low .wave { animation:none; }
     .done { color:var(--good); }
     .now { outline:.2rem solid var(--teal); outline-offset:-.2rem; }
-    @media (prefers-reduced-motion: reduce) { .page { transition:none; } .screen.buzz { animation:none; } }
+    @media (prefers-reduced-motion: reduce) { .mini, .mini.rest, .eye, .wave { animation:none; } .sea { transition:none; } .page { transition:none; } .screen.buzz { animation:none; } }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="mini" cx=".35" cy=".25" r=".85"><stop offset="0" stop-color="#8FB4FF"/><stop offset=".5" stop-color="#5D6BF0"/><stop offset="1" stop-color="#3A2FA8"/></radialGradient></defs></svg>
   <h1>Kilo Takip · saat denemesi</h1>
   <div class="watch">
     <div class="screen" id="screen" aria-live="off"></div>
     <div class="crown" id="crown" role="slider" tabindex="0" aria-label="Döner düğme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
   </div>
+  <div class="bar" id="designs" role="group" aria-label="Tasarım"></div>
   <div class="bar" id="sizes" role="group" aria-label="Saat boyutu"></div>
   <div class="bar">
     <button id="wrist" aria-pressed="false">Bileği indir</button>
     <button id="reset">Baştan başlat</button>
   </div>
-  <p>Ekranı kaydır; sağdaki döner düğmeyi sürükle ya da üstünde tekerleği çevir. Bilgisayarda ok tuşları da çalışır. Nabız, kalori ve günün özeti örnek veridir; girdiklerin yalnızca bu tarayıcıda kalır, hesabına yazılmaz.</p>
+  <p>Sade tasarımda yalnızca dokun. Klasik tasarımda ekranı kaydır, sağdaki döner düğmeyi sürükle. Nabız, kalori ve günün özeti örnek veridir; girdiklerin yalnızca bu tarayıcıda kalır, hesabına yazılmaz.</p>
   <script src="saat.js"></script>
 </body>
 </html>
